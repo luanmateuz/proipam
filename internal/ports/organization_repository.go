@@ -24,4 +24,7 @@ type OrganizationRepository interface {
 
 	// Delete removes an organization from database
 	Delete(ctx context.Context, id int) error
+
+	// Exists verify if organization exists in the database
+	Exists(ctx context.Context, id int) (bool, error)
 }

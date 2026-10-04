@@ -13,6 +13,7 @@ import (
 	httpAdapter "github.com/luanmateuz/proipam/internal/adapter/http"
 	"github.com/luanmateuz/proipam/internal/adapter/http/handler"
 	repo "github.com/luanmateuz/proipam/internal/adapter/repository/gorm"
+	"github.com/luanmateuz/proipam/internal/usecase/network"
 	"github.com/luanmateuz/proipam/internal/usecase/organization"
 )
 
@@ -24,22 +25,30 @@ func main() {
 	log.Println("database initialized")
 
 	// Init Repositories
-	repos := repo.NewOrganizationRepository(db)
+	organiztionRepo := repo.NewOrganizationRepository(db)
+	networkRepo := repo.NewNetworkRepository(db)
 	log.Println("repositories initialized")
 
 	// Init UseCases
-	createOrganizationUC := organization.NewCreateOrganizationUseCase(repos)
-	getOrganizationUC := organization.NewGetOrganizationUseCase(repos)
-	listOrganizationUC := organization.NewListOrganizationUseCase(repos)
-	updateOrganizationUC := organization.NewUpdateOrganizationUseCase(repos)
-	deleteOrganizationUC := organization.NewDeleteOrganizationUseCase(repos)
+	createOrganizationUC := organization.NewCreateOrganizationUseCase(organiztionRepo)
+	getOrganizationUC := organization.NewGetOrganizationUseCase(organiztionRepo)
+	listOrganizationUC := organization.NewListOrganizationUseCase(organiztionRepo)
+	updateOrganizationUC := organization.NewUpdateOrganizationUseCase(organiztionRepo)
+	deleteOrganizationUC := organization.NewDeleteOrganizationUseCase(organiztionRepo)
+
+	createNetworkUC := network.NewCreateNetworkUseCase(networkRepo, organiztionRepo)
+	getNetworkUC := network.NewGetNetworkUseCase(networkRepo)
+	listNetworkUC := network.NewListNetworkUseCase(networkRepo)
+	deleteNetworkUC := network.NewDeleteNetworkUseCase(networkRepo)
+	updateNetworkUC := network.NewUpdateNetworkUseCase(networkRepo)
 	log.Println("usecases initialized")
 
 	// Init Handlers
 	organizationHandler := handler.NewOrganizationHandler(createOrganizationUC, getOrganizationUC, listOrganizationUC, updateOrganizationUC, deleteOrganizationUC)
+	networkHandler := handler.NewNetworkHandler(createNetworkUC, getNetworkUC, listNetworkUC, deleteNetworkUC, updateNetworkUC)
 	log.Println("handlers initialized")
 
-	router := httpAdapter.NewRouter(organizationHandler)
+	router := httpAdapter.NewRouter(organizationHandler, networkHandler)
 	ginEngine := router.Setup()
 
 	srv := &http.Server{

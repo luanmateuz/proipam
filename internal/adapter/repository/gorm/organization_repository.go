@@ -118,6 +118,17 @@ func (r *organizationRepository) Delete(ctx context.Context, id int) error {
 	return nil
 }
 
+func (r *organizationRepository) Exists(ctx context.Context, id int) (bool, error) {
+	var exists int64
+
+	err := r.db.WithContext(ctx).Model(&model.Organization{}).Where("id = ?", id).Count(&exists).Error
+	if err != nil {
+		return false, domainErrors.NewInternalError("failed to check organization existence", err)
+	}
+
+	return true, nil
+}
+
 // domainToOrganizationModel converts a domain to a GORM model
 func domainToOrganizationModel(org *domain.Organization) *model.Organization {
 	return &model.Organization{

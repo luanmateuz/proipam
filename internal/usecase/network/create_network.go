@@ -1,0 +1,56 @@
+package network
+
+import (
+	"context"
+
+	"github.com/luanmateuz/proipam/internal/domain"
+	"github.com/luanmateuz/proipam/internal/ports"
+	"github.com/luanmateuz/proipam/pkg/errors"
+)
+
+type CreateNetworkInput struct {
+	OrganizationID int
+	Network        string // Network Block
+	CIDR           int
+	Description    string
+	Tags           []string
+}
+
+type CreateNetworkOutput struct {
+	Network *domain.Network
+}
+
+type CreateNetworkUseCase struct {
+	networkRepository ports.NetworkRepository
+	orgRepository     ports.OrganizationRepository
+}
+
+func NewCreateNetworkUseCase(networkRepository ports.NetworkRepository, organizationRepository ports.OrganizationRepository) *CreateNetworkUseCase {
+	return &CreateNetworkUseCase{
+		networkRepository: networkRepository,
+		orgRepository:     organizationRepository,
+	}
+}
+
+func (uc *CreateNetworkUseCase) Execute(ctx context.Context, input CreateNetworkInput) (*CreateNetworkOutput, error) {
+	exists, err := uc.orgRepository.Exists(ctx, input.OrganizationID)
+	if err != nil {
+		return nil, err
+	}
+	if !exists {
+		return nil, errors.NewNotFoundError(input.OrganizationID, "organization")
+	}
+
+	networkBlock, err := domain.NewNetwork(input.OrganizationID, input.Network, input.CIDR, input.Description, input.Tags)
+	if err != nil {
+		return nil, err
+	}
+
+	if err = uc.networkRepository.Create(ctx, networkBlock); err != nil {
+		return nil, err
+	}
+
+	return &CreateNetworkOutput{
+		Network: networkBlock,
+	}, nil
+}

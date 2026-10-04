@@ -7,11 +7,13 @@ import (
 
 type Router struct {
 	organizationHandler *handler.OrganizationHandler
+	networkHandler      *handler.NetworkHandler
 }
 
-func NewRouter(organizationHandler *handler.OrganizationHandler) *Router {
+func NewRouter(organizationHandler *handler.OrganizationHandler, networkHandler *handler.NetworkHandler) *Router {
 	return &Router{
 		organizationHandler: organizationHandler,
+		networkHandler:      networkHandler,
 	}
 }
 
@@ -23,6 +25,7 @@ func (r *Router) Setup() *gin.Engine {
 
 	v1 := router.Group("/api/v1")
 	{
+		// Organizations routes
 		organizations := v1.Group("organizations")
 		{
 			organizations.POST("", r.organizationHandler.CreateOrganization)
@@ -30,6 +33,16 @@ func (r *Router) Setup() *gin.Engine {
 			organizations.GET("/:id", r.organizationHandler.GetOrganization)
 			organizations.PUT("/:id", r.organizationHandler.UpdateOrganization)
 			organizations.DELETE("/:id", r.organizationHandler.DeleteOrganization)
+		}
+
+		// Networks routes
+		networks := v1.Group("networks")
+		{
+			networks.POST("", r.networkHandler.CreateNetwork)
+			networks.GET("", r.networkHandler.ListNetworks)
+			networks.GET("/:id", r.networkHandler.GetNetwork)
+			networks.DELETE("/:id", r.networkHandler.DeleteNetwork)
+			networks.PUT("/:id", r.networkHandler.UpdateNetwork)
 		}
 	}
 

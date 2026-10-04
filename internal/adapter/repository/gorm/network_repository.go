@@ -1,0 +1,147 @@
+package gorm
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+
+	"github.com/luanmateuz/proipam/internal/adapter/repository/gorm/model"
+	"github.com/luanmateuz/proipam/internal/domain"
+	"github.com/luanmateuz/proipam/internal/ports"
+	domainErrors "github.com/luanmateuz/proipam/pkg/errors"
+	"gorm.io/gorm"
+)
+
+type networkRepository struct {
+	db *gorm.DB
+}
+
+func NewNetworkRepository(db *gorm.DB) ports.NetworkRepository {
+	return &networkRepository{db: db}
+}
+
+func (r *networkRepository) Create(ctx context.Context, network *domain.Network) error {
+	gormModel := domainToNetworkModel(network)
+
+	if err := r.db.WithContext(ctx).Create(gormModel).Error; err != nil {
+		return domainErrors.NewInternalError("failed to create a network block", err)
+	}
+
+	network.ID = gormModel.ID
+
+	return nil
+}
+
+func (r *networkRepository) FindByID(ctx context.Context, id int) (*domain.Network, error) {
+	var gormModel model.Network
+
+	err := r.db.WithContext(ctx).Where("id = ?", id).First(&gormModel).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, domainErrors.NewNotFoundError(id, "network")
+		}
+
+		return nil, domainErrors.NewInternalError("failed to find network", err)
+	}
+
+	return networkModelToDomain(&gormModel)
+}
+
+func (r *networkRepository) FindAll(ctx context.Context) ([]*domain.Network, error) {
+	var gormModels []model.Network
+
+	err := r.db.WithContext(ctx).Find(&gormModels).Error
+	if err != nil {
+		return nil, domainErrors.NewInternalError("failed to find networks", err)
+	}
+
+	networks := make([]*domain.Network, 0, len(gormModels))
+	for _, gormModel := range gormModels {
+		tempNetwork, err := networkModelToDomain(&gormModel)
+		if err != nil {
+			return nil, err
+		}
+		networks = append(networks, tempNetwork)
+	}
+
+	return networks, nil
+}
+
+func (r *networkRepository) Update(ctx context.Context, network *domain.Network) error {
+	gormModel := domainToNetworkModel(network)
+
+	result := r.db.WithContext(ctx).Model(&model.Network{}).Where("id = ?", network.ID).Updates(map[string]any{
+		"description": gormModel.Description,
+		"tags":        gormModel.Tags,
+		"updated_at":  gormModel.UpdatedAt,
+	})
+
+	if result.Error != nil {
+		return domainErrors.NewInternalError("failed to update network block", result.Error)
+	}
+
+	if result.RowsAffected == 0 {
+		return domainErrors.NewNotFoundError(network.ID, "network")
+	}
+
+	return nil
+}
+
+func (r *networkRepository) Delete(ctx context.Context, id int) error {
+	result := r.db.WithContext(ctx).Delete(&model.Network{}, "id = ?", id)
+	if result.Error != nil {
+		return domainErrors.NewInternalError("failed to delete network block", result.Error)
+	}
+
+	if result.RowsAffected == 0 {
+		return domainErrors.NewNotFoundError(id, "network")
+	}
+
+	return nil
+}
+
+// domainToNetworkModel converts a domain to a GORM model
+func domainToNetworkModel(network *domain.Network) *model.Network {
+	tags := "[]"
+	if len(network.Tags) > 0 {
+		if data, err := json.Marshal(network.Tags); err == nil {
+			tags = string(data)
+		}
+	}
+
+	return &model.Network{
+		ID:             network.ID,
+		OrganizationID: network.OrganizationID,
+		Network:        network.Network,
+		CIDR:           network.CIDR,
+		Description:    network.Description,
+		Tags:           tags,
+		CreatedAt:      network.CreatedAt,
+		UpdatedAt:      network.UpdatedAt,
+	}
+}
+
+// networkModelToDomain converts a GORM model to a domain
+func networkModelToDomain(gormModel *model.Network) (*domain.Network, error) {
+	// Parse tags from JSON string
+	var tags []string
+	if gormModel.Tags != "" && gormModel.Tags != "[]" {
+		if err := json.Unmarshal([]byte(gormModel.Tags), &tags); err != nil {
+			// If parsing fails, use empty slice
+			tags = []string{}
+		}
+	} else {
+		tags = []string{}
+	}
+
+	return &domain.Network{
+		ID:             gormModel.ID,
+		OrganizationID: gormModel.OrganizationID,
+		Network:        gormModel.Network,
+		CIDR:           gormModel.CIDR,
+		Description:    gormModel.Description,
+		Tags:           tags,
+		CreatedAt:      gormModel.CreatedAt,
+		UpdatedAt:      gormModel.UpdatedAt,
+	}, nil
+}

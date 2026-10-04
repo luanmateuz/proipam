@@ -47,3 +47,28 @@ func NewInternalError(message string, cause error) *InternalError {
 		Cause:   cause,
 	}
 }
+
+// ValidationError represents validation failures
+type ValidationError struct {
+	Field   string
+	Message string
+}
+
+func (e *ValidationError) Error() string {
+	if e.Field != "" {
+		return fmt.Sprintf("validation error on field '%s': %s", e.Field, e.Message)
+	}
+	return fmt.Sprintf("validation error: %s", e.Message)
+}
+
+func (e *ValidationError) Code() string {
+	return "VALIDATION_ERROR"
+}
+
+// NewValidationError creates a new validation error
+func NewValidationError(field, message string) *ValidationError {
+	return &ValidationError{
+		Field:   field,
+		Message: message,
+	}
+}
