@@ -22,7 +22,7 @@ type CreateOrganizationUseCase struct {
 	orgRepository ports.OrganizationRepository
 }
 
-func NewOrganizationUseCase(orgRepository ports.OrganizationRepository) *CreateOrganizationUseCase {
+func NewCreateOrganizationUseCase(orgRepository ports.OrganizationRepository) *CreateOrganizationUseCase {
 	return &CreateOrganizationUseCase{
 		orgRepository: orgRepository,
 	}

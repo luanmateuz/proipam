@@ -7,6 +7,7 @@ import (
 	"github.com/luanmateuz/proipam/internal/adapter/repository/gorm/model"
 	"github.com/luanmateuz/proipam/internal/domain"
 	"github.com/luanmateuz/proipam/internal/ports"
+	domainErrors "github.com/luanmateuz/proipam/pkg/errors"
 	"gorm.io/gorm"
 )
 
@@ -22,11 +23,97 @@ func (r *organizationRepository) Create(ctx context.Context, org *domain.Organiz
 	gormModel := domainToOrganizationModel(org)
 
 	if err := r.db.WithContext(ctx).Create(gormModel).Error; err != nil {
-		return errors.New("failed to create organization")
+		return domainErrors.NewInternalError("failed to create organization", err)
 	}
 
 	// Update ID
 	org.ID = gormModel.ID
+
+	return nil
+}
+
+func (r *organizationRepository) FindByID(ctx context.Context, id int) (*domain.Organization, error) {
+	var gormModel model.Organization
+
+	err := r.db.WithContext(ctx).Where("id = ?", id).First(&gormModel).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, domainErrors.NewNotFoundError(id, "organization")
+		}
+
+		return nil, domainErrors.NewInternalError("failed to find organization", err)
+	}
+
+	return organizationModelToDomain(&gormModel), nil
+}
+
+func (r *organizationRepository) FindAll(ctx context.Context) ([]*domain.Organization, error) {
+	var gormModels []model.Organization
+
+	err := r.db.WithContext(ctx).Find(&gormModels).Error
+	if err != nil {
+		return nil, domainErrors.NewInternalError("failed to find organizations", err)
+	}
+
+	organizations := make([]*domain.Organization, 0, len(gormModels))
+	for _, gormModel := range gormModels {
+		organizations = append(organizations, organizationModelToDomain(&gormModel))
+	}
+
+	return organizations, nil
+}
+
+func (r *organizationRepository) FindAllActive(ctx context.Context) ([]*domain.Organization, error) {
+	var gormModels []model.Organization
+
+	err := r.db.WithContext(ctx).Where("active = ?", true).Find(&gormModels).Error
+	if err != nil {
+		return nil, domainErrors.NewInternalError("failed to find active organizations", err)
+	}
+
+	organizations := make([]*domain.Organization, 0, len(gormModels))
+	for _, gormModel := range gormModels {
+		organizations = append(organizations, organizationModelToDomain(&gormModel))
+	}
+
+	return organizations, nil
+}
+
+func (r *organizationRepository) Update(ctx context.Context, org *domain.Organization) error {
+	gormModel := domainToOrganizationModel(org)
+
+	updates := map[string]any{
+		"name":        gormModel.Name,
+		"code":        gormModel.Code,
+		"description": gormModel.Description,
+		"contact":     gormModel.Contact,
+		"active":      gormModel.Active,
+		"updated_at":  gormModel.UpdatedAt,
+	}
+
+	result := r.db.WithContext(ctx).Model(&model.Organization{}).Where("id = ?", org.ID).Updates(updates)
+
+	if result.Error != nil {
+		return domainErrors.NewInternalError("failed to update organization", result.Error)
+	}
+
+	if result.RowsAffected == 0 {
+		return domainErrors.NewNotFoundError(org.ID, "organization")
+	}
+
+	return nil
+}
+
+func (r *organizationRepository) Delete(ctx context.Context, id int) error {
+	result := r.db.WithContext(ctx).Delete(&model.Organization{}, "id = ?", id)
+
+	if result.Error != nil {
+		return domainErrors.NewInternalError("failed to delete organization", result.Error)
+	}
+
+	if result.RowsAffected == 0 {
+		return domainErrors.NewNotFoundError(id, "organization")
+	}
 
 	return nil
 }

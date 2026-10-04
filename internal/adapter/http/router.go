@@ -26,6 +26,10 @@ func (r *Router) Setup() *gin.Engine {
 		organizations := v1.Group("organizations")
 		{
 			organizations.POST("", r.organizationHandler.CreateOrganization)
+			organizations.GET("", r.organizationHandler.ListOrganizations)
+			organizations.GET("/:id", r.organizationHandler.GetOrganization)
+			organizations.PUT("/:id", r.organizationHandler.UpdateOrganization)
+			organizations.DELETE("/:id", r.organizationHandler.DeleteOrganization)
 		}
 	}
 

@@ -28,11 +28,15 @@ func main() {
 	log.Println("repositories initialized")
 
 	// Init UseCases
-	organizationUC := organization.NewOrganizationUseCase(repos)
+	createOrganizationUC := organization.NewCreateOrganizationUseCase(repos)
+	getOrganizationUC := organization.NewGetOrganizationUseCase(repos)
+	listOrganizationUC := organization.NewListOrganizationUseCase(repos)
+	updateOrganizationUC := organization.NewUpdateOrganizationUseCase(repos)
+	deleteOrganizationUC := organization.NewDeleteOrganizationUseCase(repos)
 	log.Println("usecases initialized")
 
 	// Init Handlers
-	organizationHandler := handler.NewOrganizationHandler(organizationUC)
+	organizationHandler := handler.NewOrganizationHandler(createOrganizationUC, getOrganizationUC, listOrganizationUC, updateOrganizationUC, deleteOrganizationUC)
 	log.Println("handlers initialized")
 
 	router := httpAdapter.NewRouter(organizationHandler)
