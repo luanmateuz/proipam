@@ -5,6 +5,7 @@ import (
 
 	"github.com/luanmateuz/proipam/internal/domain"
 	"github.com/luanmateuz/proipam/internal/ports"
+	"github.com/luanmateuz/proipam/pkg/errors"
 )
 
 type UpdateOrganizationInput struct {
@@ -33,6 +34,16 @@ func (uc *UpdateOrganizationUseCase) Execute(ctx context.Context, input UpdateOr
 	org, err := uc.orgRepository.FindByID(ctx, input.ID)
 	if err != nil {
 		return nil, err
+	}
+
+	if input.Code != org.Code {
+		exists, err := uc.orgRepository.ExistsByCode(ctx, input.Code, 0)
+		if err != nil {
+			return nil, err
+		}
+		if exists {
+			return nil, errors.NewConflictError("organization", "organization with this code already exists")
+		}
 	}
 
 	if err := org.Update(input.Name, input.Code, input.Description, input.Contact); err != nil {

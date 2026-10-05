@@ -72,3 +72,50 @@ func NewValidationError(field, message string) *ValidationError {
 		Message: message,
 	}
 }
+
+// ConflictError represents conflicts with existing resources
+type ConflictError struct {
+	Resource string
+	Message  string
+}
+
+func (e *ConflictError) Error() string {
+	return fmt.Sprintf("conflict with %s: %s", e.Resource, e.Message)
+}
+
+func (e *ConflictError) Code() string {
+	return "CONFLICT"
+}
+
+// NewConflictError creates a new conflict error
+func NewConflictError(resource, message string) *ConflictError {
+	return &ConflictError{
+		Resource: resource,
+		Message:  message,
+	}
+}
+
+// CoreRuleError represents core rule violations
+type CoreRuleError struct {
+	Rule    string
+	Message string
+}
+
+func (e *CoreRuleError) Error() string {
+	if e.Rule != "" {
+		return fmt.Sprintf("core rule violation (%s): %s", e.Rule, e.Message)
+	}
+	return fmt.Sprintf("core rule violation: %s", e.Message)
+}
+
+func (e *CoreRuleError) Code() string {
+	return "CORE_RULE_ERROR"
+}
+
+// NewCoreRuleError creates a new core rule error
+func NewCoreRuleError(rule, message string) *CoreRuleError {
+	return &CoreRuleError{
+		Rule:    rule,
+		Message: message,
+	}
+}

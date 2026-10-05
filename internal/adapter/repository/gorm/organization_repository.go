@@ -126,7 +126,34 @@ func (r *organizationRepository) Exists(ctx context.Context, id int) (bool, erro
 		return false, domainErrors.NewInternalError("failed to check organization existence", err)
 	}
 
-	return true, nil
+	return exists > 0, nil
+}
+
+func (r *organizationRepository) ExistsByCode(ctx context.Context, code string, excludeID int) (bool, error) {
+	var exists int64
+
+	query := r.db.WithContext(ctx).Model(&model.Organization{}).Where("code = ?", code)
+	if excludeID > 0 {
+		query = query.Where("id = ?", excludeID)
+	}
+
+	err := query.Count(&exists).Error
+	if err != nil {
+		return false, domainErrors.NewInternalError("failed to check organization code existence", err)
+	}
+
+	return exists > 0, nil
+}
+
+func (r *organizationRepository) CountNetworkBlocks(ctx context.Context, id int) (int64, error) {
+	var count int64
+
+	err := r.db.WithContext(ctx).Model(&model.Network{}).Where("organization_id = ?", id).Count(&count).Error
+	if err != nil {
+		return 0, domainErrors.NewInternalError("failed to count network blocks", err)
+	}
+
+	return count, nil
 }
 
 // domainToOrganizationModel converts a domain to a GORM model

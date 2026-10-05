@@ -2,7 +2,7 @@ package dto
 
 type OrganizationRequest struct {
 	Name        string `json:"name" binding:"required"`
-	Code        string `json:"code"`
+	Code        string `json:"code" binding:"required"`
 	Description string `json:"description"`
 	Contact     string `json:"contact"`
 }

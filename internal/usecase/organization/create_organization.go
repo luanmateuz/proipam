@@ -5,6 +5,7 @@ import (
 
 	"github.com/luanmateuz/proipam/internal/domain"
 	"github.com/luanmateuz/proipam/internal/ports"
+	"github.com/luanmateuz/proipam/pkg/errors"
 )
 
 type CreateOrganizationInput struct {
@@ -29,6 +30,14 @@ func NewCreateOrganizationUseCase(orgRepository ports.OrganizationRepository) *C
 }
 
 func (uc *CreateOrganizationUseCase) Execute(ctx context.Context, input CreateOrganizationInput) (*CreateOrganizationOutput, error) {
+	exists, err := uc.orgRepository.ExistsByCode(ctx, input.Code, 0)
+	if err != nil {
+		return nil, err
+	}
+	if exists {
+		return nil, errors.NewConflictError("organization", "organization with this code already exists")
+	}
+
 	org, err := domain.NewOrganization(
 		input.Name, input.Code, input.Description, input.Contact,
 	)

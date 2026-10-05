@@ -27,4 +27,10 @@ type OrganizationRepository interface {
 
 	// Exists verify if organization exists in the database
 	Exists(ctx context.Context, id int) (bool, error)
+
+	// ExistsByCode verify if organization with given code exists in the database
+	ExistsByCode(ctx context.Context, code string, excludeID int) (bool, error)
+
+	// CountNetworkBlocks returns the number of network blocks belonging to an organization
+	CountNetworkBlocks(ctx context.Context, id int) (int64, error)
 }

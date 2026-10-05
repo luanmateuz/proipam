@@ -27,6 +27,31 @@ func handleError(ctx *gin.Context, err error) {
 		statusCode = http.StatusInternalServerError
 		code = e.Code()
 		message = "An internal error occurred"
+	case *errors.ConflictError:
+		statusCode = http.StatusConflict
+		code = e.Code()
+		message = e.Error()
+		details = map[string]any{
+			"resource": e.Resource,
+		}
+	case *errors.ValidationError:
+		statusCode = http.StatusBadRequest
+		code = e.Code()
+		message = e.Error()
+		if e.Field != "" {
+			details = map[string]any{
+				"field": e.Field,
+			}
+		}
+	case *errors.CoreRuleError:
+		statusCode = http.StatusUnprocessableEntity
+		code = e.Code()
+		message = e.Error()
+		if e.Rule != "" {
+			details = map[string]any{
+				"rule": e.Rule,
+			}
+		}
 	default:
 		statusCode = http.StatusInternalServerError
 		code = "INTERNAL SERVER ERROR"
