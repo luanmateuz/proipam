@@ -191,7 +191,7 @@ func mapOrganizationToResponse(org *domain.Organization) dto.OrganizationRespons
 		Description: org.Description,
 		Contact:     org.Contact,
 		Active:      org.Active,
-		CreatedAt:   org.CreatedAt.Format("2006-01-02T15:04"),
-		UpdatedAt:   org.UpdatedAt.Format("2006-01-02T15:04"),
+		CreatedAt:   org.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
+		UpdatedAt:   org.UpdatedAt.Format("2006-01-02T15:04:05Z07:00"),
 	}
 }

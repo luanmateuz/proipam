@@ -108,7 +108,10 @@ func (h *NetworkHandler) ListNetworks(ctx *gin.Context) {
 		}
 	}
 
-	ctx.JSON(http.StatusOK, networks)
+	ctx.JSON(http.StatusOK, gin.H{
+		"networks": networks,
+		"total": len(networks),
+	})
 }
 
 // UpdateNetwork handles PUT /networks/:id
@@ -186,7 +189,7 @@ func mapNetworkToResponse(network *domain.Network) dto.NetworkResponse {
 		CIDR:           network.CIDR,
 		Description:    network.Description,
 		Tags:           network.Tags,
-		CreatedAt:      network.CreatedAt.Format("2006-01-02T15:04"),
-		UpdatedAt:      network.UpdatedAt.Format("2006-01-02T15:04"),
+		CreatedAt:      network.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
+		UpdatedAt:      network.UpdatedAt.Format("2006-01-02T15:04:05Z07:00"),
 	}
 }
