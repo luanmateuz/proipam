@@ -26,4 +26,8 @@ type NetworkRepository interface {
 	// Delete removes a networks blocks
 	// Returns NotFoundError if network block doesn't exists
 	Delete(ctx context.Context, id int) error
+
+	// ExistsByNetworkCIDR checks if a network block with the given network and CIDR exists for an organization
+	// Returns true if network block already exists
+	ExistsByNetworkCIDR(ctx context.Context, organizationId int, network string, cidr int) (bool, error)
 }

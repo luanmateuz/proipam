@@ -46,6 +46,14 @@ func (uc *CreateNetworkUseCase) Execute(ctx context.Context, input CreateNetwork
 		return nil, err
 	}
 
+	exists, err = uc.networkRepository.ExistsByNetworkCIDR(ctx, input.OrganizationID, input.Network, input.CIDR)
+	if err != nil {
+		return nil, err
+	}
+	if exists {
+		return nil, errors.NewConflictError("network", "a network block with this network and cidr already exists for this organization")
+	}
+
 	if err = uc.networkRepository.Create(ctx, networkBlock); err != nil {
 		return nil, err
 	}

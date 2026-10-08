@@ -100,6 +100,17 @@ func (r *networkRepository) Delete(ctx context.Context, id int) error {
 	return nil
 }
 
+func (r *networkRepository) ExistsByNetworkCIDR(ctx context.Context, organizationId int, network string, cidr int) (bool, error) {
+	var count int64
+
+	err := r.db.WithContext(ctx).Model(&model.Network{}).Where("organization_id = ? AND network = ? AND cidr = ?", organizationId, network, cidr).Count(&count).Error
+	if err != nil {
+		return false, domainErrors.NewInternalError("failed to check network block existence by network/cidr", err)
+	}
+
+	return count > 0, nil
+}
+
 // domainToNetworkModel converts a domain to a GORM model
 func domainToNetworkModel(network *domain.Network) *model.Network {
 	tags := "[]"
