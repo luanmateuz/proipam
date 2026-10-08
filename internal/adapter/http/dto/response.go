@@ -12,14 +12,16 @@ type OrganizationResponse struct {
 }
 
 type NetworkResponse struct {
-	ID             int      `json:"id"`
-	OrganizationID int      `json:"organizationId"`
-	Network        string   `json:"network" binding:"required"`
-	CIDR           int      `json:"cidr" binding:"required,min=8,max=32"`
-	Description    string   `json:"description"`
-	Tags           []string `json:"tags"`
-	CreatedAt      string   `json:"createdAt"`
-	UpdatedAt      string   `json:"updatedAt"`
+	ID               int      `json:"id"`
+	OrganizationID   int      `json:"organizationId"`
+	Network          string   `json:"network"`
+	CIDR             int      `json:"cidr"`
+	CIDRNotation     string   `json:"cidrNotation"`
+	BroadcastAddress string   `json:"broadcastAddress"`
+	Description      string   `json:"description"`
+	Tags             []string `json:"tags"`
+	CreatedAt        string   `json:"createdAt"`
+	UpdatedAt        string   `json:"updatedAt"`
 }
 
 type ErrorResponse struct {

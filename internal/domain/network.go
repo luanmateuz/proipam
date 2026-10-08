@@ -74,3 +74,8 @@ func (n *Network) GetCIDRNotation() string {
 func (n *Network) GetNetworkAddress() string {
 	return n.Network
 }
+
+// GetBroadcastAddress return the broadcast address
+func (n *Network) GetBroadcastAddress() string {
+	return "255.255.255.255"
+}

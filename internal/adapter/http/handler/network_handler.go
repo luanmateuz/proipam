@@ -110,7 +110,7 @@ func (h *NetworkHandler) ListNetworks(ctx *gin.Context) {
 
 	ctx.JSON(http.StatusOK, gin.H{
 		"networks": networks,
-		"total": len(networks),
+		"total":    len(networks),
 	})
 }
 
@@ -183,13 +183,15 @@ func (h *NetworkHandler) DeleteNetwork(ctx *gin.Context) {
 // mapNetworkToResponse maps an organization entity to response DTO
 func mapNetworkToResponse(network *domain.Network) dto.NetworkResponse {
 	return dto.NetworkResponse{
-		ID:             network.ID,
-		OrganizationID: network.OrganizationID,
-		Network:        network.Network,
-		CIDR:           network.CIDR,
-		Description:    network.Description,
-		Tags:           network.Tags,
-		CreatedAt:      network.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
-		UpdatedAt:      network.UpdatedAt.Format("2006-01-02T15:04:05Z07:00"),
+		ID:               network.ID,
+		OrganizationID:   network.OrganizationID,
+		Network:          network.Network,
+		BroadcastAddress: network.GetBroadcastAddress(),  // TODO: move to statics block (impl. temporary)
+		CIDR:             network.CIDR,
+		CIDRNotation:     network.GetCIDRNotation(),
+		Description:      network.Description,
+		Tags:             network.Tags,
+		CreatedAt:        network.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
+		UpdatedAt:        network.UpdatedAt.Format("2006-01-02T15:04:05Z07:00"),
 	}
 }
