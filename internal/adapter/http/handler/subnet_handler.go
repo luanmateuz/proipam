@@ -12,14 +12,18 @@ import (
 // SubnetHandler handles HTTP request for subnet operations
 type SubnetHandler struct {
 	createUC *subnet.CreateSubnetUseCase
+	listUC   *subnet.ListSubnetUseCase
 }
 
-func NewSubnetHandler(createUC *subnet.CreateSubnetUseCase) *SubnetHandler {
+// NewSubnetHandler creates a new subnet handler
+func NewSubnetHandler(createUC *subnet.CreateSubnetUseCase, listUC *subnet.ListSubnetUseCase) *SubnetHandler {
 	return &SubnetHandler{
 		createUC: createUC,
+		listUC:   listUC,
 	}
 }
 
+// CreateSubnet handlers POST /subnets
 func (h *SubnetHandler) CreateSubnet(ctx *gin.Context) {
 	var req dto.CreateSubnetRequest
 
@@ -48,10 +52,33 @@ func (h *SubnetHandler) CreateSubnet(ctx *gin.Context) {
 		return
 	}
 
-	ctx.JSON(http.StatusCreated, mapSubnetResponse(output.Subnet))
+	ctx.JSON(http.StatusCreated, mapSubnetToResponse(output.Subnet))
 }
 
-func mapSubnetResponse(subnet *domain.Subnet) dto.SubnetResponse {
+// ListSubnets handles GET /subnets
+func (h *SubnetHandler) ListSubnets(ctx *gin.Context) {
+	input := subnet.ListSubnetInput{}
+	output, err := h.listUC.Execute(ctx, input)
+	if err != nil {
+		handleError(ctx, err)
+		return
+	}
+
+	subnets := make([]dto.SubnetResponse, 0)
+	if output.Subnets != nil {
+		subnets = make([]dto.SubnetResponse, len(output.Subnets))
+		for i, subnet := range output.Subnets {
+			subnets[i] = mapSubnetToResponse(subnet)
+		}
+	}
+
+	ctx.JSON(http.StatusOK, gin.H{
+		"subnets": subnets,
+		"total":   len(subnets),
+	})
+}
+
+func mapSubnetToResponse(subnet *domain.Subnet) dto.SubnetResponse {
 	return dto.SubnetResponse{
 		ID:           subnet.ID,
 		NetworkID:    subnet.NetworkID,

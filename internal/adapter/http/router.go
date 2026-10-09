@@ -51,6 +51,7 @@ func (r *Router) Setup() *gin.Engine {
 		subnets := v1.Group("subnets")
 		{
 			subnets.POST("", r.subnetHandler.CreateSubnet)
+			subnets.GET("", r.subnetHandler.ListSubnets)
 		}
 	}
 
