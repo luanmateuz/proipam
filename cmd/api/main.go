@@ -15,6 +15,7 @@ import (
 	repo "github.com/luanmateuz/proipam/internal/adapter/repository/gorm"
 	"github.com/luanmateuz/proipam/internal/usecase/network"
 	"github.com/luanmateuz/proipam/internal/usecase/organization"
+	"github.com/luanmateuz/proipam/internal/usecase/subnet"
 )
 
 func main() {
@@ -27,6 +28,7 @@ func main() {
 	// Init Repositories
 	organiztionRepo := repo.NewOrganizationRepository(db)
 	networkRepo := repo.NewNetworkRepository(db)
+	subnetRepo := repo.NewSubnetRepository(db)
 	log.Println("repositories initialized")
 
 	// Init UseCases
@@ -41,14 +43,17 @@ func main() {
 	listNetworkUC := network.NewListNetworkUseCase(networkRepo)
 	deleteNetworkUC := network.NewDeleteNetworkUseCase(networkRepo)
 	updateNetworkUC := network.NewUpdateNetworkUseCase(networkRepo)
+
+	createSubnetUC := subnet.NewCreateSubnetUseCase(networkRepo, subnetRepo)
 	log.Println("usecases initialized")
 
 	// Init Handlers
 	organizationHandler := handler.NewOrganizationHandler(createOrganizationUC, getOrganizationUC, listOrganizationUC, updateOrganizationUC, deleteOrganizationUC)
 	networkHandler := handler.NewNetworkHandler(createNetworkUC, getNetworkUC, listNetworkUC, deleteNetworkUC, updateNetworkUC)
+	subnetHandler := handler.NewSubnetHandler(createSubnetUC)
 	log.Println("handlers initialized")
 
-	router := httpAdapter.NewRouter(organizationHandler, networkHandler)
+	router := httpAdapter.NewRouter(organizationHandler, networkHandler, subnetHandler)
 	ginEngine := router.Setup()
 
 	srv := &http.Server{

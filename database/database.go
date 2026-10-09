@@ -36,6 +36,7 @@ func runMigrations(db *gorm.DB) error {
 	if err := db.AutoMigrate(
 		&model.Organization{},
 		&model.Network{},
+		&model.Subnet{},
 	); err != nil {
 		return err
 	}

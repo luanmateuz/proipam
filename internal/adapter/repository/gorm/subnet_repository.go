@@ -1,0 +1,97 @@
+package gorm
+
+import (
+	"context"
+	"errors"
+
+	"github.com/luanmateuz/proipam/internal/adapter/repository/gorm/model"
+	"github.com/luanmateuz/proipam/internal/domain"
+	"github.com/luanmateuz/proipam/internal/ports"
+	domainErrors "github.com/luanmateuz/proipam/pkg/errors"
+	"gorm.io/gorm"
+)
+
+type subnetRepository struct {
+	db *gorm.DB
+}
+
+func NewSubnetRepository(db *gorm.DB) ports.SubnetRepository {
+	return &subnetRepository{db: db}
+}
+
+func (r *subnetRepository) Create(ctx context.Context, subnet *domain.Subnet) error {
+	gormModel := domainToSubnetModel(subnet)
+
+	if err := r.db.WithContext(ctx).Create(gormModel).Error; err != nil {
+		if errors.Is(err, gorm.ErrDuplicatedKey) {
+			return domainErrors.NewConflictError("subnet", "subnet with this network and cidr already exists in network block")
+		}
+
+		if errors.Is(err, gorm.ErrForeignKeyViolated) {
+			return domainErrors.NewNotFoundError(subnet.NetworkID, "network") // network block
+		}
+
+		return domainErrors.NewInternalError("failed to create subnet", err)
+	}
+
+	subnet.ID = gormModel.ID
+
+	return nil
+}
+
+func (r *subnetRepository) FindAll(ctx context.Context) ([]*domain.Subnet, error) {
+	var gormModels []model.Subnet
+
+	err := r.db.WithContext(ctx).Find(&gormModels).Error
+	if err != nil {
+		return nil, domainErrors.NewInternalError("failed to find subnets", err)
+	}
+
+	subnets := make([]*domain.Subnet, 0, len(gormModels))
+	for _, gormModel := range gormModels {
+		subnet := subnetModelToDomain(&gormModel)
+
+		subnets = append(subnets, subnet)
+	}
+
+	return subnets, nil
+}
+
+func (r *subnetRepository) ExistsByNetworkCIDR(ctx context.Context, networkID int, network string, cidr int) (bool, error) {
+	var count int64
+
+	if err := r.db.WithContext(ctx).Model(&model.Subnet{}).Where("network_id = ?  AND network = ? AND cidr = ?", networkID, network, cidr).Count(&count).Error; err != nil {
+		return false, domainErrors.NewInternalError("failed to check subnet existence by network/cidr", err)
+	}
+
+	return count > 0, nil
+}
+
+// domainToSubnetModel converts a subnet to a GORM model
+func domainToSubnetModel(subnet *domain.Subnet) *model.Subnet {
+	return &model.Subnet{
+		ID:          subnet.ID,
+		NetworkID:   subnet.NetworkID,
+		Network:     subnet.Network,
+		CIDR:        subnet.CIDR,
+		VlanID:      subnet.VlanID,
+		Name:        subnet.Name,
+		Description: subnet.Description,
+		CreatedAt:   subnet.CreatedAt,
+		UpdatedAt:   subnet.UpdatedAt,
+	}
+}
+
+func subnetModelToDomain(gormModel *model.Subnet) *domain.Subnet {
+	return &domain.Subnet{
+		ID:          gormModel.ID,
+		NetworkID:   gormModel.NetworkID,
+		Name:        gormModel.Name,
+		Network:     gormModel.Network,
+		CIDR:        gormModel.CIDR,
+		VlanID:      gormModel.VlanID,
+		Description: gormModel.Description,
+		CreatedAt:   gormModel.CreatedAt,
+		UpdatedAt:   gormModel.UpdatedAt,
+	}
+}

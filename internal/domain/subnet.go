@@ -1,0 +1,108 @@
+package domain
+
+import (
+	"time"
+
+	"github.com/luanmateuz/proipam/pkg/errors"
+	"github.com/luanmateuz/proipam/pkg/iputil"
+)
+
+type Subnet struct {
+	ID          int
+	NetworkID   int // Network Block ID
+	Name        string
+	Network     string
+	CIDR        int
+	VlanID      *int
+	Description string
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
+func NewSubnet(networkID int, name, network string, cidr int, vlanID *int, description string) (*Subnet, error) {
+	subnet := &Subnet{
+		NetworkID:   networkID,
+		Name:        name,
+		Network:     network,
+		CIDR:        cidr,
+		VlanID:      vlanID,
+		Description: description,
+		CreatedAt:   time.Now(),
+		UpdatedAt:   time.Now(),
+	}
+
+	if err := subnet.Validate(); err != nil {
+		return nil, err
+	}
+
+	subnet.Network = iputil.GetNetworkAddress(network, cidr)
+
+	return subnet, nil
+}
+
+func (s *Subnet) Validate() error {
+	if s.NetworkID <= 0 {
+		return errors.NewValidationError("networkID", "subnet networkid is required")
+	}
+
+	if err := iputil.ValidateIPv4(s.Network); err != nil {
+		return errors.NewValidationError("network", err.Error())
+	}
+
+	if err := iputil.ValidateCIRD(s.CIDR); err != nil {
+		return errors.NewValidationError("cidr", err.Error())
+	}
+
+	if s.Name == "" {
+		return errors.NewValidationError("name", "subnet name is required")
+	}
+	if len(s.Name) < 2 {
+		return errors.NewValidationError("name", "subnet name must be at least 2 characters")
+	}
+	if len(s.Name) > 64 {
+		return errors.NewValidationError("name", "subnet name must not exceed 64 characters")
+	}
+
+	if len(s.Description) > 256 {
+		return errors.NewValidationError("description", "subnet description must not exceed 256 characters")
+	}
+
+	networkAddr := iputil.GetNetworkAddress(s.Network, s.CIDR)
+	if s.Network != networkAddr {
+		return errors.NewValidationError("network", "subnet network address does not match cidr boundary, should be "+networkAddr)
+	}
+
+	if s.VlanID != nil {
+		if *s.VlanID < 1 || *s.VlanID > 4094 {
+			return errors.NewValidationError("vlanid", "subnet vlanid must be between 1 and 4094")
+		}
+	}
+
+	return nil
+}
+
+func (s *Subnet) ValidateWithinNetworkBlock(networkBlock *Network) error {
+	if networkBlock == nil {
+		return errors.NewValidationError("network", "network block is required")
+	}
+
+	if s.NetworkID != networkBlock.ID {
+		return errors.NewValidationError("networkid", "subnet does not belong to this network block")
+	}
+
+	contains, err := iputil.IsSubnetWithinNetworkBlock(s.Network, s.CIDR, networkBlock.Network, networkBlock.CIDR)
+	if err != nil {
+		return errors.NewValidationError("network", err.Error())
+	}
+
+	if !contains {
+		return errors.NewCoreRuleError("subnet_containment", "subnet is not within the parent network block boundaries")
+	}
+
+	return nil
+}
+
+// GetCIDRNotation returns the subnet in CIDR notation (e.g., '10.0.0.0/8')
+func (s *Subnet) GetCIDRNotation() string {
+	return iputil.FormatCIDR(s.Network, s.CIDR)
+}

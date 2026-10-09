@@ -8,12 +8,14 @@ import (
 type Router struct {
 	organizationHandler *handler.OrganizationHandler
 	networkHandler      *handler.NetworkHandler
+	subnetHandler       *handler.SubnetHandler
 }
 
-func NewRouter(organizationHandler *handler.OrganizationHandler, networkHandler *handler.NetworkHandler) *Router {
+func NewRouter(organizationHandler *handler.OrganizationHandler, networkHandler *handler.NetworkHandler, subnetHandler *handler.SubnetHandler) *Router {
 	return &Router{
 		organizationHandler: organizationHandler,
 		networkHandler:      networkHandler,
+		subnetHandler:       subnetHandler,
 	}
 }
 
@@ -43,6 +45,12 @@ func (r *Router) Setup() *gin.Engine {
 			networks.GET("/:id", r.networkHandler.GetNetwork)
 			networks.DELETE("/:id", r.networkHandler.DeleteNetwork)
 			networks.PUT("/:id", r.networkHandler.UpdateNetwork)
+		}
+
+		// Subnets routes
+		subnets := v1.Group("subnets")
+		{
+			subnets.POST("", r.subnetHandler.CreateSubnet)
 		}
 	}
 

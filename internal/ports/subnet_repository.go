@@ -1,0 +1,21 @@
+package ports
+
+import (
+	"context"
+
+	"github.com/luanmateuz/proipam/internal/domain"
+)
+
+type SubnetRepository interface {
+	// Create saves a new subnet to the repository
+	// Returns error if subnet with same network/CIDR already exits in the network block
+	Create(ctx context.Context, subnet *domain.Subnet) error
+
+	// FindAll retreives all subnets
+	// Return empty slice if no subnets exists
+	FindAll(ctx context.Context) ([]*domain.Subnet, error)
+
+	// ExistsByNetworkCIDR checks if a subnet with the given network and CIDR exists for an network block
+	// Returns true if subnet already exists
+	ExistsByNetworkCIDR(ctx context.Context, networkID int, network string, cidr int) (bool, error)
+}

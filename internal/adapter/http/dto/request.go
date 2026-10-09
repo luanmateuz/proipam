@@ -19,3 +19,12 @@ type UpdateNetworkRequest struct {
 	Description string   `json:"description"`
 	Tags        []string `json:"tags"`
 }
+
+type CreateSubnetRequest struct {
+	NetworkID   int    `json:"networkId" binding:"required"` // network block id
+	Name        string `json:"name" binding:"required"`
+	Network     string `json:"network" binding:"required"`
+	CIDR        int    `json:"cidr"`
+	VlanID      *int   `json:"vlanId"`
+	Description string `json:"description"`
+}

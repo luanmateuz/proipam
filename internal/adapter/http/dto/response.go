@@ -33,3 +33,16 @@ type ErrorDetail struct {
 	Message string         `json:"message"`
 	Details map[string]any `json:"details,omitempty"`
 }
+
+type SubnetResponse struct {
+	ID           int    `json:"id"`
+	NetworkID    int    `json:"networkId"`
+	Name         string `json:"name"`
+	Network      string `json:"network"`
+	CIDR         int    `json:"cidr"`
+	CIDRNotation string `json:"cidrNotation"`
+	Description  string `json:"description"`
+	VlanID       *int   `json:"vlanId"`
+	CreatedAt    string `json:"createdAt"`
+	UpdatedAt    string `json:"updatedAt"`
+}
