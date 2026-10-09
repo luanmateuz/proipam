@@ -24,3 +24,42 @@ func ValidateCIRD(cidr int) error {
 
 	return nil
 }
+
+func IsSubnetWithinNetworkBlock(subnetNetwork string, subnetCIDR int, blockNetwork string, blockCIDR int) (bool, error) {
+	if err := ValidateIPv4(subnetNetwork); err != nil {
+		return false, err
+	}
+
+	if err := ValidateIPv4(blockNetwork); err != nil {
+		return false, err
+	}
+
+	if err := ValidateCIRD(subnetCIDR); err != nil {
+		return false, err
+	}
+
+	if err := ValidateCIRD(blockCIDR); err != nil {
+		return false, err
+	}
+
+	if subnetCIDR <= blockCIDR {
+		return false, fmt.Errorf("subnet CIDR /%d must be larger than network block CIDR /%d", subnetCIDR, blockCIDR)
+	}
+
+	// Check if subnet start is within network block
+	subnetStart := IPToUint32(subnetNetwork)
+	blockStart := IPToUint32(blockNetwork)
+	blockEnd := IPToUint32(GetBroadcastAddress(blockNetwork, blockCIDR))
+
+	if subnetStart < blockStart || subnetStart > blockEnd {
+		return false, nil
+	}
+
+	// Check if subnet end is within block
+	subnetEnd := IPToUint32(GetBroadcastAddress(subnetNetwork, subnetCIDR))
+	if subnetEnd > blockEnd {
+		return false, nil
+	}
+
+	return true, nil
+}

@@ -15,7 +15,7 @@ func IPToUint32(ip string) uint32 {
 
 	// Convert to IPv4 (4 bytes)
 	ipv4 := parsedIP.To4()
-	if ipv4 != nil {
+	if ipv4 == nil {
 		return 0
 	}
 
