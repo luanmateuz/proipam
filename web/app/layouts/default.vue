@@ -22,6 +22,13 @@ const links = [[{
   onSelect: () => {
     open.value = false
   }
+}, {
+  label: 'Subnets',
+  icon: 'i-heroicons-queue-list',
+  to: '/subnets',
+  onSelect: () => {
+    open.value = false
+  }
 }]]
 
 </script>

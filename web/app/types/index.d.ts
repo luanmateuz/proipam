@@ -37,3 +37,21 @@ export interface NetworkResponse {
   createdAt: string
   updatedAt: string
 }
+
+export interface Subnet {
+  id: number
+  networkId: number
+  name: string
+  network: string
+  cidr: number
+  cidrNotation: string
+  description: string
+  vlanId: number
+  createdAt: string
+  updatedAt: string
+}
+
+export interface SubnetsResponse {
+  subnets: Subnet[]
+  total: number
+}
