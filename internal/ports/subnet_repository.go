@@ -19,6 +19,10 @@ type SubnetRepository interface {
 	// Return empty slice if no subnets exists
 	FindAll(ctx context.Context) ([]*domain.Subnet, error)
 
+	// Delete removes a subnet
+	// Returns NotFoundError if subnet doesn't exists
+	Delete(ctx context.Context, id int) error
+
 	// ExistsByNetworkCIDR checks if a subnet with the given network and CIDR exists for an network block
 	// Returns true if subnet already exists
 	ExistsByNetworkCIDR(ctx context.Context, networkID int, network string, cidr int) (bool, error)

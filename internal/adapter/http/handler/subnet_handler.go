@@ -15,14 +15,16 @@ type SubnetHandler struct {
 	createUC *subnet.CreateSubnetUseCase
 	getUC    *subnet.GetSubnetUseCase
 	listUC   *subnet.ListSubnetUseCase
+	deleteUC *subnet.DeleteSubnetUseCase
 }
 
 // NewSubnetHandler creates a new subnet handler
-func NewSubnetHandler(createUC *subnet.CreateSubnetUseCase, getUC *subnet.GetSubnetUseCase, listUC *subnet.ListSubnetUseCase) *SubnetHandler {
+func NewSubnetHandler(createUC *subnet.CreateSubnetUseCase, getUC *subnet.GetSubnetUseCase, listUC *subnet.ListSubnetUseCase, deleteUC *subnet.DeleteSubnetUseCase) *SubnetHandler {
 	return &SubnetHandler{
 		createUC: createUC,
 		getUC:    getUC,
 		listUC:   listUC,
+		deleteUC: deleteUC,
 	}
 }
 
@@ -105,6 +107,32 @@ func (h *SubnetHandler) ListSubnets(ctx *gin.Context) {
 		"subnets": subnets,
 		"total":   len(subnets),
 	})
+}
+
+// DeleteSubnet handles DELETE /subnets/:id
+func (h *SubnetHandler) DeleteSubnet(ctx *gin.Context) {
+	id, err := strconv.Atoi(ctx.Param("id"))
+	if err != nil {
+		ctx.JSON(http.StatusBadRequest, dto.ErrorResponse{
+			Error: dto.ErrorDetail{
+				Code:    "VALIDATION_ERROR",
+				Message: "id must be a integer",
+			},
+		})
+		return
+	}
+
+	input := subnet.DeleteSubnetInput{
+		SubnetID: id,
+	}
+
+	_, err = h.deleteUC.Execute(ctx.Request.Context(), input)
+	if err != nil {
+		handleError(ctx, err)
+		return
+	}
+
+	ctx.JSON(http.StatusNoContent, nil)
 }
 
 func mapSubnetToResponse(subnet *domain.Subnet) dto.SubnetResponse {

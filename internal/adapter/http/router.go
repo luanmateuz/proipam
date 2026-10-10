@@ -53,6 +53,7 @@ func (r *Router) Setup() *gin.Engine {
 			subnets.POST("", r.subnetHandler.CreateSubnet)
 			subnets.GET("", r.subnetHandler.ListSubnets)
 			subnets.GET("/:id", r.subnetHandler.GetSubnet)
+			subnets.DELETE("/:id", r.subnetHandler.DeleteSubnet)
 		}
 	}
 

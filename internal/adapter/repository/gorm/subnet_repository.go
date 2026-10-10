@@ -72,6 +72,19 @@ func (r *subnetRepository) FindAll(ctx context.Context) ([]*domain.Subnet, error
 	return subnets, nil
 }
 
+func (r *subnetRepository) Delete(ctx context.Context, id int) error {
+	result := r.db.WithContext(ctx).Delete(&model.Subnet{}, "id = ?", id)
+	if result.Error != nil {
+		return domainErrors.NewInternalError("failed to delete subnet", result.Error)
+	}
+
+	if result.RowsAffected == 0 {
+		return domainErrors.NewNotFoundError(id, "subnet")
+	}
+
+	return nil
+}
+
 func (r *subnetRepository) ExistsByNetworkCIDR(ctx context.Context, networkID int, network string, cidr int) (bool, error) {
 	var count int64
 
