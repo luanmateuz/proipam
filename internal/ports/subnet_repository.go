@@ -11,6 +11,10 @@ type SubnetRepository interface {
 	// Returns error if subnet with same network/CIDR already exits in the network block
 	Create(ctx context.Context, subnet *domain.Subnet) error
 
+	// FindByID retrieves a subnet by its ID
+	// Returns NotFoundError if subnet not exits
+	FindByID(ctx context.Context, id int) (*domain.Subnet, error)
+
 	// FindAll retreives all subnets
 	// Return empty slice if no subnets exists
 	FindAll(ctx context.Context) ([]*domain.Subnet, error)

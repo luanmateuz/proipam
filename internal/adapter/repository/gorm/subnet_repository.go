@@ -39,6 +39,21 @@ func (r *subnetRepository) Create(ctx context.Context, subnet *domain.Subnet) er
 	return nil
 }
 
+func (r *subnetRepository) FindByID(ctx context.Context, id int) (*domain.Subnet, error) {
+	var gormModel model.Subnet
+
+	err := r.db.WithContext(ctx).Where("id = ?", id).First(&gormModel).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, domainErrors.NewNotFoundError(id, "subnet")
+		}
+
+		return nil, domainErrors.NewInternalError("failed to find subnet", err)
+	}
+
+	return subnetModelToDomain(&gormModel), nil
+}
+
 func (r *subnetRepository) FindAll(ctx context.Context) ([]*domain.Subnet, error) {
 	var gormModels []model.Subnet
 

@@ -2,6 +2,7 @@ package handler
 
 import (
 	"net/http"
+	"strconv"
 
 	"github.com/gin-gonic/gin"
 	"github.com/luanmateuz/proipam/internal/adapter/http/dto"
@@ -12,13 +13,15 @@ import (
 // SubnetHandler handles HTTP request for subnet operations
 type SubnetHandler struct {
 	createUC *subnet.CreateSubnetUseCase
+	getUC    *subnet.GetSubnetUseCase
 	listUC   *subnet.ListSubnetUseCase
 }
 
 // NewSubnetHandler creates a new subnet handler
-func NewSubnetHandler(createUC *subnet.CreateSubnetUseCase, listUC *subnet.ListSubnetUseCase) *SubnetHandler {
+func NewSubnetHandler(createUC *subnet.CreateSubnetUseCase, getUC *subnet.GetSubnetUseCase, listUC *subnet.ListSubnetUseCase) *SubnetHandler {
 	return &SubnetHandler{
 		createUC: createUC,
+		getUC:    getUC,
 		listUC:   listUC,
 	}
 }
@@ -53,6 +56,32 @@ func (h *SubnetHandler) CreateSubnet(ctx *gin.Context) {
 	}
 
 	ctx.JSON(http.StatusCreated, mapSubnetToResponse(output.Subnet))
+}
+
+// GetSubnet handles GET /subnets/:id
+func (h *SubnetHandler) GetSubnet(ctx *gin.Context) {
+	id, err := strconv.Atoi(ctx.Param("id"))
+	if err != nil {
+		ctx.JSON(http.StatusBadRequest, dto.ErrorResponse{
+			Error: dto.ErrorDetail{
+				Code:    "VALIDATION_ERROR",
+				Message: "id must be a integer",
+			},
+		})
+		return
+	}
+
+	input := subnet.GetSubnetInput{
+		ID: id,
+	}
+
+	output, err := h.getUC.Execute(ctx.Request.Context(), input)
+	if err != nil {
+		handleError(ctx, err)
+		return
+	}
+
+	ctx.JSON(http.StatusOK, mapSubnetToResponse(output.Subnet))
 }
 
 // ListSubnets handles GET /subnets
