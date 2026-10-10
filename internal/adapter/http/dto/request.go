@@ -28,3 +28,9 @@ type CreateSubnetRequest struct {
 	VlanID      *int   `json:"vlanId"`
 	Description string `json:"description"`
 }
+
+type UpdateSubnetRequest struct {
+	Name        string `json:"name" binding:"required"`
+	VlanID      *int   `json:"vlanId"`
+	Description string `json:"description"`
+}

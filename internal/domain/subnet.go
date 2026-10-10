@@ -1,6 +1,7 @@
 package domain
 
 import (
+	"strings"
 	"time"
 
 	"github.com/luanmateuz/proipam/pkg/errors"
@@ -22,11 +23,11 @@ type Subnet struct {
 func NewSubnet(networkID int, name, network string, cidr int, vlanID *int, description string) (*Subnet, error) {
 	subnet := &Subnet{
 		NetworkID:   networkID,
-		Name:        name,
-		Network:     network,
+		Name:        strings.TrimSpace(name),
+		Network:     strings.TrimSpace(network),
 		CIDR:        cidr,
 		VlanID:      vlanID,
-		Description: description,
+		Description: strings.TrimSpace(description),
 		CreatedAt:   time.Now(),
 		UpdatedAt:   time.Now(),
 	}
@@ -38,6 +39,13 @@ func NewSubnet(networkID int, name, network string, cidr int, vlanID *int, descr
 	subnet.Network = iputil.GetNetworkAddress(network, cidr)
 
 	return subnet, nil
+}
+
+func (s *Subnet) Update(name, description string, vlanID *int) {
+	s.Name = strings.TrimSpace(name)
+	s.Description = strings.TrimSpace(description)
+	s.VlanID = vlanID
+	s.UpdatedAt = time.Now()
 }
 
 func (s *Subnet) Validate() error {

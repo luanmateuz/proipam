@@ -48,12 +48,13 @@ func main() {
 	getSubnetUC := subnet.NewGetSubnetUseCase(subnetRepo)
 	listSubnetUC := subnet.NewListSubnetUseCase(subnetRepo)
 	deleteSubnetUC := subnet.NewDeleteSubnetUseCase(subnetRepo)
+	updateSubnetUC := subnet.NewUpdateSubnetUseCase(subnetRepo)
 	log.Println("usecases initialized")
 
 	// Init Handlers
 	organizationHandler := handler.NewOrganizationHandler(createOrganizationUC, getOrganizationUC, listOrganizationUC, updateOrganizationUC, deleteOrganizationUC)
 	networkHandler := handler.NewNetworkHandler(createNetworkUC, getNetworkUC, listNetworkUC, deleteNetworkUC, updateNetworkUC)
-	subnetHandler := handler.NewSubnetHandler(createSubnetUC, getSubnetUC, listSubnetUC, deleteSubnetUC)
+	subnetHandler := handler.NewSubnetHandler(createSubnetUC, getSubnetUC, listSubnetUC, deleteSubnetUC, updateSubnetUC)
 	log.Println("handlers initialized")
 
 	router := httpAdapter.NewRouter(organizationHandler, networkHandler, subnetHandler)

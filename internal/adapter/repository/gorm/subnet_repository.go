@@ -72,6 +72,29 @@ func (r *subnetRepository) FindAll(ctx context.Context) ([]*domain.Subnet, error
 	return subnets, nil
 }
 
+func (r *subnetRepository) Update(ctx context.Context, subnet *domain.Subnet) error {
+	gormModel := domainToSubnetModel(subnet)
+
+	updates := map[string]any{
+		"name":        gormModel.Name,
+		"description": gormModel.Description,
+		"vlan_id":     gormModel.VlanID,
+		"updated_at":  gormModel.UpdatedAt,
+	}
+
+	result := r.db.WithContext(ctx).Model(&model.Subnet{}).Where("id = ?", subnet.ID).Updates(updates)
+
+	if result.Error != nil {
+		return domainErrors.NewInternalError("failed to update subnet", result.Error)
+	}
+
+	if result.RowsAffected == 0 {
+		return domainErrors.NewNotFoundError(subnet.ID, "subnet")
+	}
+
+	return nil
+}
+
 func (r *subnetRepository) Delete(ctx context.Context, id int) error {
 	result := r.db.WithContext(ctx).Delete(&model.Subnet{}, "id = ?", id)
 	if result.Error != nil {
