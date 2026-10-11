@@ -9,13 +9,15 @@ type Router struct {
 	organizationHandler *handler.OrganizationHandler
 	networkHandler      *handler.NetworkHandler
 	subnetHandler       *handler.SubnetHandler
+	ipHandler           *handler.IPHandler
 }
 
-func NewRouter(organizationHandler *handler.OrganizationHandler, networkHandler *handler.NetworkHandler, subnetHandler *handler.SubnetHandler) *Router {
+func NewRouter(organizationHandler *handler.OrganizationHandler, networkHandler *handler.NetworkHandler, subnetHandler *handler.SubnetHandler, ipHandler *handler.IPHandler) *Router {
 	return &Router{
 		organizationHandler: organizationHandler,
 		networkHandler:      networkHandler,
 		subnetHandler:       subnetHandler,
+		ipHandler:           ipHandler,
 	}
 }
 
@@ -55,6 +57,12 @@ func (r *Router) Setup() *gin.Engine {
 			subnets.GET("/:id", r.subnetHandler.GetSubnet)
 			subnets.DELETE("/:id", r.subnetHandler.DeleteSubnet)
 			subnets.PUT("/:id", r.subnetHandler.UpdateSubnet)
+		}
+
+		ips := v1.Group("ips")
+		{
+			ips.POST("", r.ipHandler.AllocateIP)
+			ips.DELETE("/:id", r.ipHandler.ReleaseIP)
 		}
 	}
 

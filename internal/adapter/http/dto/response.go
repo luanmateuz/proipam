@@ -46,3 +46,15 @@ type SubnetResponse struct {
 	CreatedAt    string `json:"createdAt"`
 	UpdatedAt    string `json:"updatedAt"`
 }
+
+type AllocateIPResponse struct {
+	ID         int    `json:"id"`
+	SubnetID   int    `json:"subnetId"`
+	IPAddress  string `json:"ipAddress"`
+	MACAddress string `json:"macAddress"`
+	Status     string `json:"status"`
+	Hostname   string `json:"hostname"`
+	Note       string `json:"note"`
+	CreatedAt  string `json:"createdAt"`
+	UpdatedAt  string `json:"updatedAt"`
+}

@@ -1,0 +1,95 @@
+package handler
+
+import (
+	"net/http"
+	"strconv"
+
+	"github.com/gin-gonic/gin"
+	"github.com/luanmateuz/proipam/internal/adapter/http/dto"
+	"github.com/luanmateuz/proipam/internal/domain"
+	"github.com/luanmateuz/proipam/internal/usecase/ip"
+)
+
+type IPHandler struct {
+	allocateUC *ip.AllocateIPUseCase
+	releaseUC  *ip.ReleaseIPUseCase
+}
+
+func NewIPHandler(allocateUC *ip.AllocateIPUseCase, releaseUC *ip.ReleaseIPUseCase) *IPHandler {
+	return &IPHandler{
+		allocateUC: allocateUC,
+		releaseUC:   releaseUC,
+	}
+}
+
+// AllocateIP handles POST /ips
+func (h *IPHandler) AllocateIP(ctx *gin.Context) {
+	var req dto.AllocateIPRequest
+
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		ctx.JSON(http.StatusBadRequest, dto.ErrorResponse{
+			Error: dto.ErrorDetail{
+				Code:    "VALIDATION_ERROR",
+				Message: err.Error(),
+			},
+		})
+		return
+	}
+
+	input := ip.AllocateIPInput{
+		SubnetID:   req.SubnetID,
+		IPAddress:  req.IPAddress,
+		MACAddress: req.MACAddress,
+		Status:     domain.AllocationStatus(req.Status),
+		Hostname:   req.Hostname,
+		Note:       req.Note,
+	}
+
+	output, err := h.allocateUC.Execute(ctx.Request.Context(), input)
+	if err != nil {
+		handleError(ctx, err)
+		return
+	}
+
+	ctx.JSON(http.StatusCreated, mapIPToResponse(output.IP))
+}
+
+// ReleaseIP handles DELETE /ips/:id
+func (h *IPHandler) ReleaseIP(ctx *gin.Context) {
+	id, err := strconv.Atoi(ctx.Param("id"))
+	if err != nil {
+		ctx.JSON(http.StatusBadRequest, dto.ErrorResponse{
+			Error: dto.ErrorDetail{
+				Code:    "VALIDATION_ERROR",
+				Message: "id must be a integer",
+			},
+		})
+		return
+	}
+
+	input := ip.ReleaseIPInput{
+		ID: id,
+	}
+
+	_, err = h.releaseUC.Execute(ctx.Request.Context(), input)
+	if err != nil {
+		handleError(ctx, err)
+		return
+	}
+
+	ctx.JSON(http.StatusNoContent, nil)
+}
+
+func mapIPToResponse(ip *domain.IP) *dto.AllocateIPResponse {
+	return &dto.AllocateIPResponse{
+		ID:         ip.ID,
+		SubnetID:   ip.SubnetID,
+		IPAddress:  ip.IPAddress,
+		MACAddress: ip.MACAddress,
+		Status:     string(ip.Status),
+		Hostname:   ip.Hostname,
+		Note:       ip.Note,
+		CreatedAt:  ip.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
+		UpdatedAt:  ip.UpdatedAt.Format("2006-01-02T15:04:05Z07:00"),
+	}
+}

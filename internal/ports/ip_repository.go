@@ -1,0 +1,17 @@
+package ports
+
+import (
+	"context"
+
+	"github.com/luanmateuz/proipam/internal/domain"
+)
+
+type IPRepository interface {
+	// Create saves a new IP allocation to the repository
+	// Returns error if IP is already allocated in the subnet
+	Create(ctx context.Context, ip *domain.IP) error
+
+	// Delete removes an IP allocation from the repository (release IP)
+	// Returns NotFoundError if allocation doesnt exists
+	Delete(ctx context.Context, id int) error
+}

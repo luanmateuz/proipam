@@ -34,3 +34,12 @@ type UpdateSubnetRequest struct {
 	VlanID      *int   `json:"vlanId"`
 	Description string `json:"description"`
 }
+
+type AllocateIPRequest struct {
+	SubnetID   int    `json:"subnetId" binding:"required"`
+	IPAddress  string `json:"ipAddress" binding:"required"`
+	MACAddress string `json:"macAddress"`
+	Hostname   string `json:"hostname" binding:"required"`
+	Note       string `json:"note"`
+	Status     string `json:"status" binding:"required,oneof=reserved assigned"`
+}
