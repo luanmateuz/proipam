@@ -25,6 +25,59 @@ func ValidateCIRD(cidr int) error {
 	return nil
 }
 
+// IsNetworkAddress checks if an IP is the network address for the given CIDR
+func IsNetworkAddress(ip string, cidr int) (bool, error) {
+	if err := ValidateIPv4(ip); err != nil {
+		return false, err
+	}
+
+	if err := ValidateCIRD(cidr); err != nil {
+		return false, err
+	}
+
+	networkIP := GetNetworkAddress(ip, cidr)
+	return ip == networkIP, nil
+}
+
+// IsBroadcastAddress check if an IP is the broadcast address for the given CIDR
+func IsBroadcastAddress(ip string, network string, cidr int) (bool, error) {
+	if err := ValidateIPv4(ip); err != nil {
+		return false, err
+	}
+
+	if err := ValidateIPv4(network); err != nil {
+		return false, err
+	}
+
+	if err := ValidateCIRD(cidr); err != nil {
+		return false, err
+	}
+
+	broadcastIP := GetBroadcastAddress(network, cidr)
+	return ip == broadcastIP, nil
+}
+
+// IsIPInRange checks if an IP address is within a network block
+func IsIPInRange(ip string, network string, cidr int) (bool, error) {
+	if err := ValidateIPv4(ip); err != nil {
+		return false, err
+	}
+
+	if err := ValidateIPv4(network); err != nil {
+		return false, err
+	}
+
+	if err := ValidateCIRD(cidr); err != nil {
+		return false, err
+	}
+
+	ipUnit := IPToUint32(ip)
+	networkUnit := IPToUint32(network)
+	broadcastUnit := IPToUint32(GetBroadcastAddress(network, cidr))
+
+	return ipUnit >= networkUnit && ipUnit <= broadcastUnit, nil
+}
+
 func IsSubnetWithinNetworkBlock(subnetNetwork string, subnetCIDR int, blockNetwork string, blockCIDR int) (bool, error) {
 	if err := ValidateIPv4(subnetNetwork); err != nil {
 		return false, err
