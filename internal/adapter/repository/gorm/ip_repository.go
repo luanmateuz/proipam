@@ -52,6 +52,38 @@ func (r *ipRepository) Delete(ctx context.Context, id int) error {
 	return nil
 }
 
+func (r *ipRepository) FindBySubnetID(ctx context.Context, subnetID int) ([]*domain.IP, error) {
+	var gormModels []model.IP
+
+	err := r.db.WithContext(ctx).Where("subnet_id = ?", subnetID).Order("created_at DESC").Find(&gormModels).Error
+	if err != nil {
+		return nil, domainErrors.NewInternalError("failed to find ip allocations", err)
+	}
+
+	allocations := make([]*domain.IP, 0, len(gormModels))
+	for _, dbModel := range gormModels {
+		allocations = append(allocations, ipModelToDomain(&dbModel))
+	}
+
+	return allocations, nil
+}
+
+func (r *ipRepository) FindAll(ctx context.Context) ([]*domain.IP, error) {
+	var gormModels []model.IP
+
+	err := r.db.WithContext(ctx).Order("created_at DESC").Find(&gormModels).Error
+	if err != nil {
+		return nil, domainErrors.NewInternalError("failed to find ip allocations", err)
+	}
+
+	allocations := make([]*domain.IP, 0, len(gormModels))
+	for _, dbModel := range gormModels {
+		allocations = append(allocations, ipModelToDomain(&dbModel))
+	}
+
+	return allocations, nil
+}
+
 func domainToIPModel(ip *domain.IP) *model.IP {
 	return &model.IP{
 		ID:         ip.ID,
@@ -63,5 +95,19 @@ func domainToIPModel(ip *domain.IP) *model.IP {
 		Note:       ip.Note,
 		CreatedAt:  ip.CreatedAt,
 		UpdatedAt:  ip.UpdatedAt,
+	}
+}
+
+func ipModelToDomain(gormModel *model.IP) *domain.IP {
+	return &domain.IP{
+		ID:         gormModel.ID,
+		SubnetID:   gormModel.SubnetID,
+		IPAddress:  gormModel.IPAddress,
+		MACAddress: gormModel.MACAddress,
+		Status:     domain.AllocationStatus(gormModel.Status),
+		Hostname:   gormModel.Hostname,
+		Note:       gormModel.Note,
+		CreatedAt:  gormModel.CreatedAt,
+		UpdatedAt:  gormModel.UpdatedAt,
 	}
 }

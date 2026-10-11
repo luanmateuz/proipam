@@ -13,12 +13,14 @@ import (
 type IPHandler struct {
 	allocateUC *ip.AllocateIPUseCase
 	releaseUC  *ip.ReleaseIPUseCase
+	listUC     *ip.ListIPUseCase
 }
 
-func NewIPHandler(allocateUC *ip.AllocateIPUseCase, releaseUC *ip.ReleaseIPUseCase) *IPHandler {
+func NewIPHandler(allocateUC *ip.AllocateIPUseCase, releaseUC *ip.ReleaseIPUseCase, listUC *ip.ListIPUseCase) *IPHandler {
 	return &IPHandler{
 		allocateUC: allocateUC,
-		releaseUC:   releaseUC,
+		releaseUC:  releaseUC,
+		listUC:     listUC,
 	}
 }
 
@@ -80,8 +82,52 @@ func (h *IPHandler) ReleaseIP(ctx *gin.Context) {
 	ctx.JSON(http.StatusNoContent, nil)
 }
 
-func mapIPToResponse(ip *domain.IP) *dto.AllocateIPResponse {
-	return &dto.AllocateIPResponse{
+// ListIPs handles GET /ips
+func (h *IPHandler) ListIPs(ctx *gin.Context) {
+	querySubnetID := ctx.Query("subnetId")
+
+	var subnetID int
+	var err error
+
+	if querySubnetID == "" {
+		subnetID = 0
+	} else {
+		subnetID, err = strconv.Atoi(querySubnetID)
+		if err != nil {
+			print(err)
+			ctx.JSON(http.StatusBadRequest, dto.ErrorResponse{
+				Error: dto.ErrorDetail{
+					Code:    "VALIDATION_ERROR",
+					Message: "id must be a integer",
+				},
+			})
+			return
+		}
+	}
+
+	input := ip.ListIPInput{
+		SubnetID: subnetID,
+	}
+
+	output, err := h.listUC.Execute(ctx, input)
+	if err != nil {
+		handleError(ctx, err)
+		return
+	}
+
+	allocations := make([]dto.AllocationSummaryResponse, len(output.IPs))
+	for i, allocationSummary := range output.IPs {
+		allocations[i] = toAllocationSummaryResponse(allocationSummary)
+	}
+
+	ctx.JSON(http.StatusOK, gin.H{
+		"allocations": allocations,
+		"total":       output.Total,
+	})
+}
+
+func mapIPToResponse(ip *domain.IP) dto.AllocateIPResponse {
+	return dto.AllocateIPResponse{
 		ID:         ip.ID,
 		SubnetID:   ip.SubnetID,
 		IPAddress:  ip.IPAddress,
@@ -91,5 +137,12 @@ func mapIPToResponse(ip *domain.IP) *dto.AllocateIPResponse {
 		Note:       ip.Note,
 		CreatedAt:  ip.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
 		UpdatedAt:  ip.UpdatedAt.Format("2006-01-02T15:04:05Z07:00"),
+	}
+}
+
+func toAllocationSummaryResponse(ip *ip.AllocationSummary) dto.AllocationSummaryResponse {
+	return dto.AllocationSummaryResponse{
+		Allocation: mapIPToResponse(ip.Allocation),
+		Subnet:     mapSubnetToResponse(ip.Subnet),
 	}
 }

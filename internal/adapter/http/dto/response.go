@@ -58,3 +58,8 @@ type AllocateIPResponse struct {
 	CreatedAt  string `json:"createdAt"`
 	UpdatedAt  string `json:"updatedAt"`
 }
+
+type AllocationSummaryResponse struct {
+	Allocation AllocateIPResponse `json:"allocation"`
+	Subnet     SubnetResponse     `json:"subnet"`
+}

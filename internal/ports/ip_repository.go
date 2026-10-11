@@ -14,4 +14,12 @@ type IPRepository interface {
 	// Delete removes an IP allocation from the repository (release IP)
 	// Returns NotFoundError if allocation doesnt exists
 	Delete(ctx context.Context, id int) error
+
+	// FindBySubnetID retrives all IP allocations for specific subnet
+	// Returns empty slice if no allocations exists
+	FindBySubnetID(ctx context.Context, id int) ([]*domain.IP, error)
+
+	// FindAll retrives all IP allocations from the repository
+	// Returns empty slice if no allocations exists
+	FindAll(ctx context.Context) ([]*domain.IP, error)
 }
