@@ -9,6 +9,8 @@ import (
 
 type ListIPInput struct {
 	SubnetID int // optional: filter by subnet ID
+	Page     int
+	Limit    int
 }
 
 type AllocationSummary struct {
@@ -37,10 +39,20 @@ func (uc *ListIPUseCase) Execute(ctx context.Context, input ListIPInput) (*ListI
 	var allocations []*domain.IP // ip allocations
 	var err error
 
+	var totalCount int64
+
+	if input.Page < 1 {
+		input.Page = 1
+	}
+	offset := (input.Page - 1) * input.Limit
+
 	if input.SubnetID > 0 {
-		allocations, err = uc.ipRepo.FindBySubnetID(ctx, input.SubnetID)
+		allocations, totalCount, err = uc.ipRepo.FindBySubnetID(ctx, input.SubnetID, input.Limit, offset)
 	} else {
-		allocations, err = uc.ipRepo.FindAll(ctx)
+		allocations, totalCount, err = uc.ipRepo.FindAll(ctx, input.Limit, offset)
+		if err != nil {
+			return nil, err
+		}
 	}
 
 	if err != nil {
@@ -70,6 +82,6 @@ func (uc *ListIPUseCase) Execute(ctx context.Context, input ListIPInput) (*ListI
 
 	return &ListIPOutput{
 		IPs:   summaries,
-		Total: len(summaries),
+		Total: int(totalCount),
 	}, nil
 }

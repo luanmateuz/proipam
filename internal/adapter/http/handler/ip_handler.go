@@ -84,15 +84,27 @@ func (h *IPHandler) ReleaseIP(ctx *gin.Context) {
 
 // ListIPs handles GET /ips
 func (h *IPHandler) ListIPs(ctx *gin.Context) {
-	querySubnetID := ctx.Query("subnetId")
+	subnetIDStr := ctx.Query("subnetId")
+	pageStr := ctx.DefaultQuery("page", "1")
+	limitStr := ctx.DefaultQuery("limit", "10")
+
+	page, _ := strconv.Atoi(pageStr)
+	limit, _ := strconv.Atoi(limitStr)
+
+	if page < 1 {
+		page = 1
+	}
+	if limit < 1 || limit > 100 {
+		limit = 10
+	}
 
 	var subnetID int
 	var err error
 
-	if querySubnetID == "" {
+	if subnetIDStr == "" {
 		subnetID = 0
 	} else {
-		subnetID, err = strconv.Atoi(querySubnetID)
+		subnetID, err = strconv.Atoi(subnetIDStr)
 		if err != nil {
 			print(err)
 			ctx.JSON(http.StatusBadRequest, dto.ErrorResponse{
@@ -107,6 +119,8 @@ func (h *IPHandler) ListIPs(ctx *gin.Context) {
 
 	input := ip.ListIPInput{
 		SubnetID: subnetID,
+		Page: page,
+		Limit: limit,
 	}
 
 	output, err := h.listUC.Execute(ctx, input)

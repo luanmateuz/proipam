@@ -52,12 +52,24 @@ func (r *ipRepository) Delete(ctx context.Context, id int) error {
 	return nil
 }
 
-func (r *ipRepository) FindBySubnetID(ctx context.Context, subnetID int) ([]*domain.IP, error) {
+func (r *ipRepository) FindBySubnetID(ctx context.Context, subnetID int, limit, offset int) ([]*domain.IP, int64, error) {
 	var gormModels []model.IP
+	var total int64
 
-	err := r.db.WithContext(ctx).Where("subnet_id = ?", subnetID).Order("created_at DESC").Find(&gormModels).Error
+	err := r.db.WithContext(ctx).Model(&model.IP{}).Where("subnet_id = ?", subnetID).Count(&total).Error
 	if err != nil {
-		return nil, domainErrors.NewInternalError("failed to find ip allocations", err)
+		return nil, 0, domainErrors.NewInternalError("failed to count ip allocations for subnet", err)
+	}
+
+	err = r.db.WithContext(ctx).
+		Where("subnet_id = ?", subnetID).
+		Order("created_at DESC").
+		Limit(limit).
+		Offset(offset).
+		Find(&gormModels).Error
+
+	if err != nil {
+		return nil, 0, domainErrors.NewInternalError("failed to find ip allocations", err)
 	}
 
 	allocations := make([]*domain.IP, 0, len(gormModels))
@@ -65,15 +77,22 @@ func (r *ipRepository) FindBySubnetID(ctx context.Context, subnetID int) ([]*dom
 		allocations = append(allocations, ipModelToDomain(&dbModel))
 	}
 
-	return allocations, nil
+	return allocations, total, nil
 }
 
-func (r *ipRepository) FindAll(ctx context.Context) ([]*domain.IP, error) {
+func (r *ipRepository) FindAll(ctx context.Context, limit, offset int) ([]*domain.IP, int64, error) {
 	var gormModels []model.IP
+	var total int64
 
-	err := r.db.WithContext(ctx).Order("created_at DESC").Find(&gormModels).Error
+	err := r.db.WithContext(ctx).Model(&model.IP{}).Count(&total).Error
 	if err != nil {
-		return nil, domainErrors.NewInternalError("failed to find ip allocations", err)
+		return nil, 0, domainErrors.NewInternalError("failed to count ip allocations", err)
+
+	}
+
+	err = r.db.WithContext(ctx).Order("created_at DESC").Limit(limit).Offset(offset).Find(&gormModels).Error
+	if err != nil {
+		return nil, 0, domainErrors.NewInternalError("failed to find ip allocations", err)
 	}
 
 	allocations := make([]*domain.IP, 0, len(gormModels))
@@ -81,7 +100,7 @@ func (r *ipRepository) FindAll(ctx context.Context) ([]*domain.IP, error) {
 		allocations = append(allocations, ipModelToDomain(&dbModel))
 	}
 
-	return allocations, nil
+	return allocations, total, nil
 }
 
 func domainToIPModel(ip *domain.IP) *model.IP {
