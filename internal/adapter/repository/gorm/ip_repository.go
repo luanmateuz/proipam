@@ -103,6 +103,17 @@ func (r *ipRepository) FindAll(ctx context.Context, limit, offset int) ([]*domai
 	return allocations, total, nil
 }
 
+func (r *ipRepository) ExistsInSubnet(ctx context.Context, subnetID int, ipAddress string) (bool, error) {
+	var count int64
+
+	err := r.db.WithContext(ctx).Model(&model.IP{}).Where("subnet_id = ? AND ip_address = ?", subnetID, ipAddress).Count(&count).Error
+	if err != nil {
+		return false, domainErrors.NewInternalError("failed to check IP existence in subnet", err)
+	}
+
+	return count > 0, nil
+}
+
 func domainToIPModel(ip *domain.IP) *model.IP {
 	return &model.IP{
 		ID:         ip.ID,

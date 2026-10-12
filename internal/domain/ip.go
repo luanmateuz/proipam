@@ -32,6 +32,7 @@ type IP struct {
 	UpdatedAt  time.Time
 }
 
+// NewIP creates a new IP allocation
 func NewIP(subnetID int, ipAddress, macAddress string, status AllocationStatus, hostname, note string) (*IP, error) {
 	ip := &IP{
 		SubnetID:   subnetID,
@@ -51,6 +52,7 @@ func NewIP(subnetID int, ipAddress, macAddress string, status AllocationStatus, 
 	return ip, nil
 }
 
+// Validate validates the IP allocation
 func (ip IP) Validate() error {
 	if ip.SubnetID <= 0 {
 		return errors.NewValidationError("subnetID", "subnet ID is required")
@@ -68,8 +70,8 @@ func (ip IP) Validate() error {
 		return errors.NewValidationError("hostname", "hostname must not exceed 32 characters")
 	}
 
-	if len(ip.MACAddress) > 12 {
-		return errors.NewValidationError("macAddress", "mac address must not exceed 12 characters")
+	if len(ip.MACAddress) > 17 {
+		return errors.NewValidationError("macAddress", "mac address must not exceed 17 characters")
 	}
 
 	if len(ip.Note) > 128 {
@@ -78,6 +80,43 @@ func (ip IP) Validate() error {
 
 	if !ip.Status.IsValid() {
 		return errors.NewValidationError("status", "status must be 'assigned' or 'reserved'")
+	}
+
+	return nil
+}
+
+// ValidateWithinSubnet validates that this IP is within the given subnet
+func (ip *IP) ValidateWithinSubnet(subnet *Subnet) error {
+	if subnet == nil {
+		return errors.NewValidationError("subnet", "subnet is required")
+	}
+
+	if ip.SubnetID != subnet.ID {
+		return errors.NewValidationError("subnetId", "allocation does not belong to this subnet")
+	}
+
+	// Check if IP is within subnet range
+	contains, err := subnet.ContainsIP(ip.IPAddress)
+	if err != nil {
+		return errors.NewValidationError("ipAddress", err.Error())
+	}
+
+	if !contains {
+		return errors.NewCoreRuleError("ip_containment", "ip aaddress is not within the subnet range")
+	}
+
+	return nil
+}
+
+// IsNotReservedAddress validates that the IP is not the network or broadcast address
+func (ip *IP) IsNotReservedAddress(subnet *Subnet) error {
+	if subnet == nil {
+		return errors.NewValidationError("subnet", "subnet is required")
+	}
+
+	isReserved := subnet.IsReserved(ip.IPAddress)
+	if isReserved {
+		return errors.NewCoreRuleError("reserved_address", "cannot allocate network or broadcast address")
 	}
 
 	return nil

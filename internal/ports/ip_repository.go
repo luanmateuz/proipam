@@ -22,4 +22,8 @@ type IPRepository interface {
 	// FindAll retrives all IP allocations from the repository
 	// Returns empty slice if no allocations exists
 	FindAll(ctx context.Context, limit, offset int) ([]*domain.IP, int64, error)
+
+	// ExistsInSubnet checks if an IP address is already allocated in a subnet
+	// Used to prevent duplicate IP allocations
+	ExistsInSubnet(ctx context.Context, subnetID int, ipAddress string) (bool, error)
 }

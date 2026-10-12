@@ -5,6 +5,7 @@ import (
 
 	"github.com/luanmateuz/proipam/internal/domain"
 	"github.com/luanmateuz/proipam/internal/ports"
+	"github.com/luanmateuz/proipam/pkg/errors"
 )
 
 type AllocateIPInput struct {
@@ -51,7 +52,15 @@ func (uc *AllocateIPUseCase) Execute(ctx context.Context, input AllocateIPInput)
 	}
 
 	// TODO: validate ip allocation in subnet
-	// TODO: check ip already allocated
+	// Check ip already allocated
+	exists, err := uc.ipRepo.ExistsInSubnet(ctx, input.SubnetID, input.IPAddress)
+	if err != nil {
+		return nil, err
+	}
+
+	if exists {
+		return nil, errors.NewConflictError("ip", "ip address is already allocated in this subnet")
+	}
 
 	if err := uc.ipRepo.Create(ctx, ip); err != nil {
 		return nil, err
