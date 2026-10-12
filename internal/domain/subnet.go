@@ -114,3 +114,38 @@ func (s *Subnet) ValidateWithinNetworkBlock(networkBlock *Network) error {
 func (s *Subnet) GetCIDRNotation() string {
 	return iputil.FormatCIDR(s.Network, s.CIDR)
 }
+
+func (s *Subnet) GetTotalIPs() int {
+	return iputil.GetTotalIPs(s.CIDR)
+}
+
+func (s *Subnet) GetUsableIPs() int {
+	return iputil.GetUsableIPs(s.CIDR)
+}
+
+func (s *Subnet) GetFirstUsableIP() string {
+	return iputil.GetFirstUsableIP(s.Network, s.CIDR)
+}
+
+func (s *Subnet) GetLastUsableIP() string {
+	return iputil.GetLastUsableIP(s.Network, s.CIDR)
+}
+
+func (s *Subnet) GetNetworkAddress() string {
+	return s.Network
+}
+
+func (s *Subnet) GetBroadcastAddress() string {
+	return iputil.GetBroadcastAddress(s.Network, s.CIDR)
+}
+
+func (s *Subnet) ContainsIP(ip string) (bool, error) {
+	return iputil.IsIPInRange(ip, s.Network, s.CIDR)
+}
+
+func (s *Subnet) IsReserved(ip string) bool {
+	networkAddr := s.GetNetworkAddress()
+	broadcastAddr := s.GetBroadcastAddress()
+
+	return ip == networkAddr || ip == broadcastAddr
+}
