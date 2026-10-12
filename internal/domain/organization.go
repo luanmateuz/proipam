@@ -1,11 +1,14 @@
 package domain
 
 import (
+	"regexp"
 	"strings"
 	"time"
 
 	"github.com/luanmateuz/proipam/pkg/errors"
 )
+
+var orgCodePattern = regexp.MustCompile(`^[A-Z0-9][A-Z0-9-]{1,18}[A-Z0-9]$`)
 
 // Organization represents a top-level organizational unit that owns IP's network block
 type Organization struct {
@@ -53,9 +56,10 @@ func (o *Organization) Update(name, code, description, contact string) error {
 	return nil
 }
 
+// Validate validates the organization
 func (o *Organization) Validate() error {
 	if o.Name == "" {
-		return errors.NewValidationError("name", "organization name is empty")
+		return errors.NewValidationError("name", "organization name is required")
 	}
 	if len(o.Name) < 2 {
 		return errors.NewValidationError("name", "organization name must be at least 2 characters")
@@ -65,13 +69,14 @@ func (o *Organization) Validate() error {
 	}
 
 	if o.Code == "" {
-		return errors.NewValidationError("code", "organization code is empty")
+		return errors.NewValidationError("code", "organization code is required")
 	}
-	if len(o.Code) < 2 {
-		return errors.NewValidationError("code", "organization code must be at least 2 characters")
+	if len(o.Code) < 2 || len(o.Code) > 10 {
+		return errors.NewValidationError("code", "organization code must be 2-10 characters")
 	}
-	if len(o.Code) > 10 {
-		return errors.NewValidationError("code", "organization code must not exceed 10 characters")
+	if !orgCodePattern.MatchString(o.Code) {
+		return errors.NewValidationError("code",
+			"organization code must contain only letters, numbers, and hyphens (no leading/trailing hyphens)")
 	}
 
 	if len(o.Description) > 256 {
@@ -90,11 +95,13 @@ func (o *Organization) IsActive() bool {
 	return o.Active
 }
 
+// Active marks the organization as active
 func (o *Organization) Activate() {
 	o.Active = true
 	o.UpdatedAt = time.Now()
 }
 
+// Dectivate marks the organization as inactive
 func (o *Organization) Dectivate() {
 	o.Active = false
 	o.UpdatedAt = time.Now()
