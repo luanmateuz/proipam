@@ -14,10 +14,10 @@ type OrganizationRepository interface {
 	FindByID(ctx context.Context, id int) (*domain.Organization, error)
 
 	// FindAll retrieves all organizations
-	FindAll(ctx context.Context) ([]*domain.Organization, error)
+	FindAll(ctx context.Context, limit, offset int) ([]*domain.Organization, int64, error)
 
 	// FindAllActive retrieves all active organizations
-	FindAllActive(ctx context.Context) ([]*domain.Organization, error)
+	FindAllActive(ctx context.Context, limit, offset int) ([]*domain.Organization, int64, error)
 
 	// Update updates an existing organization in the database
 	Update(ctx context.Context, org *domain.Organization) error

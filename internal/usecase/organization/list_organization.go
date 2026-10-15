@@ -9,6 +9,8 @@ import (
 
 type ListOrganizationInput struct {
 	ActiveOnly bool
+	Page       int
+	Limit      int
 }
 
 type ListOrganizationOutput struct {
@@ -30,10 +32,17 @@ func (uc *ListOrganizationUseCase) Execute(ctx context.Context, input ListOrgani
 	var organizations []*domain.Organization
 	var err error
 
+	var totalCount int64
+
+	if input.Page < 1 {
+		input.Page = 1
+	}
+	offset := (input.Page - 1) * input.Limit
+
 	if input.ActiveOnly {
-		organizations, err = uc.orgRepository.FindAllActive(ctx)
+		organizations, totalCount, err = uc.orgRepository.FindAllActive(ctx, input.Limit, offset)
 	} else {
-		organizations, err = uc.orgRepository.FindAll(ctx)
+		organizations, totalCount, err = uc.orgRepository.FindAll(ctx, input.Limit, offset)
 	}
 
 	if err != nil {
@@ -42,6 +51,6 @@ func (uc *ListOrganizationUseCase) Execute(ctx context.Context, input ListOrgani
 
 	return &ListOrganizationOutput{
 		Organizations: organizations,
-		Total:         len(organizations),
+		Total:         int(totalCount),
 	}, nil
 }

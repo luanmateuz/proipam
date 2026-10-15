@@ -47,12 +47,17 @@ func (r *organizationRepository) FindByID(ctx context.Context, id int) (*domain.
 	return organizationModelToDomain(&gormModel), nil
 }
 
-func (r *organizationRepository) FindAll(ctx context.Context) ([]*domain.Organization, error) {
+func (r *organizationRepository) FindAll(ctx context.Context, limit, offset int) ([]*domain.Organization, int64, error) {
 	var gormModels []model.Organization
+	var total int64
 
-	err := r.db.WithContext(ctx).Find(&gormModels).Error
+	if err := r.db.WithContext(ctx).Model(&model.Organization{}).Count(&total).Error; err != nil {
+		return nil, 0, domainErrors.NewInternalError("failed to count organizations", err)
+	}
+
+	err := r.db.WithContext(ctx).Limit(limit).Offset(offset).Find(&gormModels).Error
 	if err != nil {
-		return nil, domainErrors.NewInternalError("failed to find organizations", err)
+		return nil, 0, domainErrors.NewInternalError("failed to find organizations", err)
 	}
 
 	organizations := make([]*domain.Organization, 0, len(gormModels))
@@ -60,15 +65,20 @@ func (r *organizationRepository) FindAll(ctx context.Context) ([]*domain.Organiz
 		organizations = append(organizations, organizationModelToDomain(&gormModel))
 	}
 
-	return organizations, nil
+	return organizations, total, nil
 }
 
-func (r *organizationRepository) FindAllActive(ctx context.Context) ([]*domain.Organization, error) {
+func (r *organizationRepository) FindAllActive(ctx context.Context, limit, offset int) ([]*domain.Organization, int64, error) {
 	var gormModels []model.Organization
+	var total int64
 
-	err := r.db.WithContext(ctx).Where("active = ?", true).Find(&gormModels).Error
+	if err := r.db.WithContext(ctx).Model(&model.Organization{}).Where("active = ?", true).Count(&total).Error; err != nil {
+		return nil, 0, domainErrors.NewInternalError("failed to count active organizations", err)
+	}
+
+	err := r.db.WithContext(ctx).Limit(limit).Offset(offset).Where("active = ?", true).Find(&gormModels).Error
 	if err != nil {
-		return nil, domainErrors.NewInternalError("failed to find active organizations", err)
+		return nil, 0, domainErrors.NewInternalError("failed to find active organizations", err)
 	}
 
 	organizations := make([]*domain.Organization, 0, len(gormModels))
@@ -76,7 +86,7 @@ func (r *organizationRepository) FindAllActive(ctx context.Context) ([]*domain.O
 		organizations = append(organizations, organizationModelToDomain(&gormModel))
 	}
 
-	return organizations, nil
+	return organizations, total, nil
 }
 
 func (r *organizationRepository) Update(ctx context.Context, org *domain.Organization) error {

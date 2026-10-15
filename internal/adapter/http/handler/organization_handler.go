@@ -90,8 +90,23 @@ func (h *OrganizationHandler) GetOrganization(ctx *gin.Context) {
 func (h *OrganizationHandler) ListOrganizations(ctx *gin.Context) {
 	activeOnly := ctx.Query("active") == "true"
 
+	pageStr := ctx.DefaultQuery("page", "1")
+	limitStr := ctx.DefaultQuery("limit", "10")
+
+	page, _ := strconv.Atoi(pageStr)
+	limit, _ := strconv.Atoi(limitStr)
+
+	if page < 1 {
+		page = 1
+	}
+	if limit < 1 || limit > 100 {
+		limit = 10
+	}
+
 	input := organization.ListOrganizationInput{
 		ActiveOnly: activeOnly,
+		Page:       page,
+		Limit:      limit,
 	}
 
 	output, err := h.listUC.Execute(ctx, input)
