@@ -51,9 +51,11 @@ func TestListOrganizationUseCase_AllOrganizations(t *testing.T) {
 
 	input := ListOrganizationInput{
 		ActiveOnly: false,
+		Page:       1,
+		Limit:      10,
 	}
 
-	mockOrgRepo.EXPECT().FindAll(ctx).Return(expectedOrganizations, nil).Once()
+	mockOrgRepo.EXPECT().FindAll(ctx, 10, 0).Return(expectedOrganizations, int64(3), nil).Once()
 
 	useCase := NewListOrganizationUseCase(mockOrgRepo)
 
@@ -105,9 +107,11 @@ func TestListOrganizationUseCase_ActiveOnlyOrganizations(t *testing.T) {
 
 	input := ListOrganizationInput{
 		ActiveOnly: true,
+		Page:       1,
+		Limit:      10,
 	}
 
-	mockOrgRepo.EXPECT().FindAllActive(ctx).Return(expectedOrganizations, nil).Once()
+	mockOrgRepo.EXPECT().FindAllActive(ctx, 10, 0).Return(expectedOrganizations, int64(2), nil).Once()
 
 	useCase := NewListOrganizationUseCase(mockOrgRepo)
 
@@ -135,9 +139,11 @@ func TestListOrganizationUseCase_EmptyList(t *testing.T) {
 
 	input := ListOrganizationInput{
 		ActiveOnly: false,
+		Page:       1,
+		Limit:      10,
 	}
 
-	mockOrgRepo.EXPECT().FindAll(ctx).Return(emptyList, nil).Once()
+	mockOrgRepo.EXPECT().FindAll(ctx, 10, 0).Return(emptyList, int64(0), nil).Once()
 
 	useCase := NewListOrganizationUseCase(mockOrgRepo)
 
@@ -160,9 +166,11 @@ func TestListOrganizationUseCase_ActiveEmptyList(t *testing.T) {
 
 	input := ListOrganizationInput{
 		ActiveOnly: true,
+		Page:       1,
+		Limit:      10,
 	}
 
-	mockOrgRepo.EXPECT().FindAllActive(ctx).Return(emptyList, nil).Once()
+	mockOrgRepo.EXPECT().FindAllActive(ctx, 10, 0).Return(emptyList, int64(0), nil).Once()
 
 	useCase := NewListOrganizationUseCase(mockOrgRepo)
 
@@ -185,9 +193,11 @@ func TestListOrganizationUseCase_AllOrganizationsError(t *testing.T) {
 
 	input := ListOrganizationInput{
 		ActiveOnly: false,
+		Page:       1,
+		Limit:      10,
 	}
 
-	mockOrgRepo.EXPECT().FindAll(ctx).Return(nil, dbError).Once()
+	mockOrgRepo.EXPECT().FindAll(ctx, 10, 0).Return(nil, int64(0), dbError).Once()
 
 	useCase := NewListOrganizationUseCase(mockOrgRepo)
 
@@ -208,9 +218,11 @@ func TestListOrganizationUseCase_ActiveOnlyOrganizationsError(t *testing.T) {
 
 	input := ListOrganizationInput{
 		ActiveOnly: true,
+		Page:       1,
+		Limit:      10,
 	}
 
-	mockOrgRepo.EXPECT().FindAllActive(ctx).Return(nil, dbError).Once()
+	mockOrgRepo.EXPECT().FindAllActive(ctx, 10, 0).Return(nil, int64(0), dbError).Once()
 
 	useCase := NewListOrganizationUseCase(mockOrgRepo)
 
@@ -219,6 +231,121 @@ func TestListOrganizationUseCase_ActiveOnlyOrganizationsError(t *testing.T) {
 	require.Error(t, err)
 	require.Nil(t, output)
 	assert.Equal(t, dbError, err)
+
+	mockOrgRepo.AssertExpectations(t)
+}
+
+func TestListOrganizationUseCase_PaginationFirstPage(t *testing.T) {
+	mockOrgRepo := mocks.NewOrganizationRepositoryMock(t)
+	ctx := context.Background()
+
+	// simulate a database with 25 organizations, returning first 10
+	firstPageOrgs := make([]*domain.Organization, 10)
+	for i := 0; i < 10; i++ {
+		firstPageOrgs[i] = &domain.Organization{
+			ID:          i + 1,
+			Name:        "Organization " + string(rune('A'+i)),
+			Code:        "ORG-" + string(rune('A'+i)),
+			Description: "Test Organization",
+			Active:      true,
+			CreatedAt:   time.Now(),
+			UpdatedAt:   time.Now(),
+		}
+	}
+
+	input := ListOrganizationInput{
+		ActiveOnly: false,
+		Page:       1,
+		Limit:      10,
+	}
+
+	mockOrgRepo.EXPECT().FindAll(ctx, 10, 0).Return(firstPageOrgs, int64(25), nil).Once()
+
+	useCase := NewListOrganizationUseCase(mockOrgRepo)
+
+	output, err := useCase.Execute(ctx, input)
+
+	require.NoError(t, err)
+	require.NotNil(t, output)
+
+	assert.Equal(t, 25, output.Total)
+	assert.Len(t, output.Organizations, 10)
+	assert.Equal(t, "Organization A", output.Organizations[0].Name)
+
+	mockOrgRepo.AssertExpectations(t)
+}
+
+func TestListOrganizationUseCase_PaginationSecondPage(t *testing.T) {
+	mockOrgRepo := mocks.NewOrganizationRepositoryMock(t)
+	ctx := context.Background()
+
+	secondPageOrgs := make([]*domain.Organization, 10)
+	for i := 0; i < 10; i++ {
+		secondPageOrgs[i] = &domain.Organization{
+			ID:          i + 11,
+			Name:        "Organization " + string(rune('K'+i)),
+			Code:        "ORG-" + string(rune('K'+i)),
+			Description: "Test Organization",
+			Active:      true,
+			CreatedAt:   time.Now(),
+			UpdatedAt:   time.Now(),
+		}
+	}
+
+	input := ListOrganizationInput{
+		ActiveOnly: false,
+		Page:       2,
+		Limit:      10,
+	}
+
+	mockOrgRepo.EXPECT().FindAll(ctx, 10, 10).Return(secondPageOrgs, int64(25), nil).Once()
+
+	useCase := NewListOrganizationUseCase(mockOrgRepo)
+
+	output, err := useCase.Execute(ctx, input)
+
+	require.NoError(t, err)
+	require.NotNil(t, output)
+
+	assert.Equal(t, 25, output.Total)
+	assert.Len(t, output.Organizations, 10)
+	assert.Equal(t, "Organization K", output.Organizations[0].Name)
+
+	mockOrgRepo.AssertExpectations(t)
+}
+
+func TestListOrganizationUseCase_PaginationDefaultsToPageOne(t *testing.T) {
+	mockOrgRepo := mocks.NewOrganizationRepositoryMock(t)
+	ctx := context.Background()
+
+	expectedOrganizations := []*domain.Organization{
+		{
+			ID:        1,
+			Name:      "Test Organization",
+			Code:      "TEST-ORG",
+			Active:    true,
+			CreatedAt: time.Now(),
+			UpdatedAt: time.Now(),
+		},
+	}
+
+	input := ListOrganizationInput{
+		ActiveOnly: false,
+		Page:       0, // Invalid page (should default to 1)
+		Limit:      10,
+	}
+
+	mockOrgRepo.EXPECT().FindAll(ctx, 10, 0).Return(expectedOrganizations, int64(1), nil).Once()
+
+	useCase := NewListOrganizationUseCase(mockOrgRepo)
+
+	output, err := useCase.Execute(ctx, input)
+
+	require.NoError(t, err)
+	require.NotNil(t, output)
+
+	assert.Equal(t, 1, output.Total)
+	assert.Len(t, output.Organizations, 1)
 
 	mockOrgRepo.AssertExpectations(t)
 }

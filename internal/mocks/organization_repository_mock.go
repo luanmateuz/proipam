@@ -366,31 +366,37 @@ func (_c *OrganizationRepositoryMock_ExistsByCode_Call) RunAndReturn(run func(ct
 }
 
 // FindAll provides a mock function for the type OrganizationRepositoryMock
-func (_mock *OrganizationRepositoryMock) FindAll(ctx context.Context) ([]*domain.Organization, error) {
-	ret := _mock.Called(ctx)
+func (_mock *OrganizationRepositoryMock) FindAll(ctx context.Context, limit int, offset int) ([]*domain.Organization, int64, error) {
+	ret := _mock.Called(ctx, limit, offset)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FindAll")
 	}
 
 	var r0 []*domain.Organization
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context) ([]*domain.Organization, error)); ok {
-		return returnFunc(ctx)
+	var r1 int64
+	var r2 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int, int) ([]*domain.Organization, int64, error)); ok {
+		return returnFunc(ctx, limit, offset)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context) []*domain.Organization); ok {
-		r0 = returnFunc(ctx)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int, int) []*domain.Organization); ok {
+		r0 = returnFunc(ctx, limit, offset)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]*domain.Organization)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
-		r1 = returnFunc(ctx)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, int, int) int64); ok {
+		r1 = returnFunc(ctx, limit, offset)
 	} else {
-		r1 = ret.Error(1)
+		r1 = ret.Get(1).(int64)
 	}
-	return r0, r1
+	if returnFunc, ok := ret.Get(2).(func(context.Context, int, int) error); ok {
+		r2 = returnFunc(ctx, limit, offset)
+	} else {
+		r2 = ret.Error(2)
+	}
+	return r0, r1, r2
 }
 
 // OrganizationRepositoryMock_FindAll_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindAll'
@@ -400,59 +406,77 @@ type OrganizationRepositoryMock_FindAll_Call struct {
 
 // FindAll is a helper method to define mock.On call
 //   - ctx context.Context
-func (_e *OrganizationRepositoryMock_Expecter) FindAll(ctx any) *OrganizationRepositoryMock_FindAll_Call {
-	return &OrganizationRepositoryMock_FindAll_Call{Call: _e.mock.On("FindAll", ctx)}
+//   - limit int
+//   - offset int
+func (_e *OrganizationRepositoryMock_Expecter) FindAll(ctx any, limit any, offset any) *OrganizationRepositoryMock_FindAll_Call {
+	return &OrganizationRepositoryMock_FindAll_Call{Call: _e.mock.On("FindAll", ctx, limit, offset)}
 }
 
-func (_c *OrganizationRepositoryMock_FindAll_Call) Run(run func(ctx context.Context)) *OrganizationRepositoryMock_FindAll_Call {
+func (_c *OrganizationRepositoryMock_FindAll_Call) Run(run func(ctx context.Context, limit int, offset int)) *OrganizationRepositoryMock_FindAll_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
+		var arg1 int
+		if args[1] != nil {
+			arg1 = args[1].(int)
+		}
+		var arg2 int
+		if args[2] != nil {
+			arg2 = args[2].(int)
+		}
 		run(
 			arg0,
+			arg1,
+			arg2,
 		)
 	})
 	return _c
 }
 
-func (_c *OrganizationRepositoryMock_FindAll_Call) Return(organizations []*domain.Organization, err error) *OrganizationRepositoryMock_FindAll_Call {
-	_c.Call.Return(organizations, err)
+func (_c *OrganizationRepositoryMock_FindAll_Call) Return(organizations []*domain.Organization, n int64, err error) *OrganizationRepositoryMock_FindAll_Call {
+	_c.Call.Return(organizations, n, err)
 	return _c
 }
 
-func (_c *OrganizationRepositoryMock_FindAll_Call) RunAndReturn(run func(ctx context.Context) ([]*domain.Organization, error)) *OrganizationRepositoryMock_FindAll_Call {
+func (_c *OrganizationRepositoryMock_FindAll_Call) RunAndReturn(run func(ctx context.Context, limit int, offset int) ([]*domain.Organization, int64, error)) *OrganizationRepositoryMock_FindAll_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // FindAllActive provides a mock function for the type OrganizationRepositoryMock
-func (_mock *OrganizationRepositoryMock) FindAllActive(ctx context.Context) ([]*domain.Organization, error) {
-	ret := _mock.Called(ctx)
+func (_mock *OrganizationRepositoryMock) FindAllActive(ctx context.Context, limit int, offset int) ([]*domain.Organization, int64, error) {
+	ret := _mock.Called(ctx, limit, offset)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FindAllActive")
 	}
 
 	var r0 []*domain.Organization
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context) ([]*domain.Organization, error)); ok {
-		return returnFunc(ctx)
+	var r1 int64
+	var r2 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int, int) ([]*domain.Organization, int64, error)); ok {
+		return returnFunc(ctx, limit, offset)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context) []*domain.Organization); ok {
-		r0 = returnFunc(ctx)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int, int) []*domain.Organization); ok {
+		r0 = returnFunc(ctx, limit, offset)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]*domain.Organization)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
-		r1 = returnFunc(ctx)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, int, int) int64); ok {
+		r1 = returnFunc(ctx, limit, offset)
 	} else {
-		r1 = ret.Error(1)
+		r1 = ret.Get(1).(int64)
 	}
-	return r0, r1
+	if returnFunc, ok := ret.Get(2).(func(context.Context, int, int) error); ok {
+		r2 = returnFunc(ctx, limit, offset)
+	} else {
+		r2 = ret.Error(2)
+	}
+	return r0, r1, r2
 }
 
 // OrganizationRepositoryMock_FindAllActive_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindAllActive'
@@ -462,29 +486,41 @@ type OrganizationRepositoryMock_FindAllActive_Call struct {
 
 // FindAllActive is a helper method to define mock.On call
 //   - ctx context.Context
-func (_e *OrganizationRepositoryMock_Expecter) FindAllActive(ctx any) *OrganizationRepositoryMock_FindAllActive_Call {
-	return &OrganizationRepositoryMock_FindAllActive_Call{Call: _e.mock.On("FindAllActive", ctx)}
+//   - limit int
+//   - offset int
+func (_e *OrganizationRepositoryMock_Expecter) FindAllActive(ctx any, limit any, offset any) *OrganizationRepositoryMock_FindAllActive_Call {
+	return &OrganizationRepositoryMock_FindAllActive_Call{Call: _e.mock.On("FindAllActive", ctx, limit, offset)}
 }
 
-func (_c *OrganizationRepositoryMock_FindAllActive_Call) Run(run func(ctx context.Context)) *OrganizationRepositoryMock_FindAllActive_Call {
+func (_c *OrganizationRepositoryMock_FindAllActive_Call) Run(run func(ctx context.Context, limit int, offset int)) *OrganizationRepositoryMock_FindAllActive_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
+		var arg1 int
+		if args[1] != nil {
+			arg1 = args[1].(int)
+		}
+		var arg2 int
+		if args[2] != nil {
+			arg2 = args[2].(int)
+		}
 		run(
 			arg0,
+			arg1,
+			arg2,
 		)
 	})
 	return _c
 }
 
-func (_c *OrganizationRepositoryMock_FindAllActive_Call) Return(organizations []*domain.Organization, err error) *OrganizationRepositoryMock_FindAllActive_Call {
-	_c.Call.Return(organizations, err)
+func (_c *OrganizationRepositoryMock_FindAllActive_Call) Return(organizations []*domain.Organization, n int64, err error) *OrganizationRepositoryMock_FindAllActive_Call {
+	_c.Call.Return(organizations, n, err)
 	return _c
 }
 
-func (_c *OrganizationRepositoryMock_FindAllActive_Call) RunAndReturn(run func(ctx context.Context) ([]*domain.Organization, error)) *OrganizationRepositoryMock_FindAllActive_Call {
+func (_c *OrganizationRepositoryMock_FindAllActive_Call) RunAndReturn(run func(ctx context.Context, limit int, offset int) ([]*domain.Organization, int64, error)) *OrganizationRepositoryMock_FindAllActive_Call {
 	_c.Call.Return(run)
 	return _c
 }
