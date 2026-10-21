@@ -1,6 +1,7 @@
 package domain
 
 import (
+	"strings"
 	"time"
 
 	"github.com/luanmateuz/proipam/pkg/errors"
@@ -21,10 +22,10 @@ type Network struct {
 func NewNetwork(organizationID int, network_block string, cidr int, description string, tags []string) (*Network, error) {
 	network := &Network{
 		OrganizationID: organizationID,
-		Network:        network_block,
+		Network:        strings.TrimSpace(network_block),
 		CIDR:           cidr,
-		Tags:           tags,
-		Description:    description,
+		Tags:           emptyTag(tags),
+		Description:    strings.TrimSpace(description),
 		CreatedAt:      time.Now(),
 		UpdatedAt:      time.Now(),
 	}
@@ -37,8 +38,8 @@ func NewNetwork(organizationID int, network_block string, cidr int, description 
 }
 
 func (n *Network) Update(description string, tags []string) {
-	n.Description = description
-	n.Tags = tags
+	n.Description = strings.TrimSpace(description)
+	n.Tags = emptyTag(tags)
 	n.UpdatedAt = time.Now()
 }
 
@@ -56,13 +57,25 @@ func (n *Network) Validate() error {
 		return errors.NewValidationError("cidr", err.Error())
 	}
 
-	// networkAddress := iputil.GetNetworkAddress(n.Network, n.CIDR)
-	// if n.Network != networkAddress {
-	// 	return errors.NewValidationError("network", "network address does not match CIDR boundary, should be "+networkAddress)
-	//
-	// }
+	networkAddress := iputil.GetNetworkAddress(n.Network, n.CIDR)
+	if n.Network != networkAddress {
+		return errors.NewValidationError("network", "network address does not match CIDR boundary, should be "+networkAddress)
+	}
 
 	return nil
+}
+
+func emptyTag(tags []string) []string {
+	var tags_filter []string
+	for _, t := range tags {
+		t = strings.TrimSpace(t)
+		if t == "" {
+			continue
+		}
+		tags_filter = append(tags_filter, t)
+	}
+
+	return tags_filter
 }
 
 // GetCIDRNotation returns the network block in CIDR notation (e.g., '10.0.0.0/8')
@@ -77,5 +90,5 @@ func (n *Network) GetNetworkAddress() string {
 
 // GetBroadcastAddress return the broadcast address
 func (n *Network) GetBroadcastAddress() string {
-	return "255.255.255.255"
+	return iputil.GetBroadcastAddress(n.Network, n.CIDR)
 }
