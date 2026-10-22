@@ -27,6 +27,10 @@ type NetworkRepository interface {
 	// Returns NotFoundError if network block doesn't exists
 	Delete(ctx context.Context, id int) error
 
+	// CountSubnets returns the number of subnets in a network block
+	// Used to enforce core rule: network blocks with subnets cannot be deleted
+	CountSubnets(ctx context.Context, blockID int) (int64, error)
+
 	// ExistsByNetworkCIDR checks if a network block with the given network and CIDR exists for an organization
 	// Returns true if network block already exists
 	ExistsByNetworkCIDR(ctx context.Context, organizationId int, network string, cidr int) (bool, error)

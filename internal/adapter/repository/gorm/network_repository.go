@@ -100,6 +100,17 @@ func (r *networkRepository) Delete(ctx context.Context, id int) error {
 	return nil
 }
 
+func (r *networkRepository) CountSubnets(ctx context.Context, blockID int) (int64, error) {
+	var count int64
+
+	err := r.db.WithContext(ctx).Model(&model.Subnet{}).Where("network_id = ?", blockID).Count(&count).Error
+	if err != nil {
+		return 0, domainErrors.NewInternalError("failed to count subnets", err)
+	}
+
+	return count, nil
+}
+
 func (r *networkRepository) ExistsByNetworkCIDR(ctx context.Context, organizationId int, network string, cidr int) (bool, error) {
 	var count int64
 

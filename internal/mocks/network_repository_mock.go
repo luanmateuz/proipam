@@ -38,6 +38,72 @@ func (_m *NetworkRepositoryMock) EXPECT() *NetworkRepositoryMock_Expecter {
 	return &NetworkRepositoryMock_Expecter{mock: &_m.Mock}
 }
 
+// CountSubnets provides a mock function for the type NetworkRepositoryMock
+func (_mock *NetworkRepositoryMock) CountSubnets(ctx context.Context, blockID int) (int64, error) {
+	ret := _mock.Called(ctx, blockID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CountSubnets")
+	}
+
+	var r0 int64
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int) (int64, error)); ok {
+		return returnFunc(ctx, blockID)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int) int64); ok {
+		r0 = returnFunc(ctx, blockID)
+	} else {
+		r0 = ret.Get(0).(int64)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, int) error); ok {
+		r1 = returnFunc(ctx, blockID)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// NetworkRepositoryMock_CountSubnets_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CountSubnets'
+type NetworkRepositoryMock_CountSubnets_Call struct {
+	*mock.Call
+}
+
+// CountSubnets is a helper method to define mock.On call
+//   - ctx context.Context
+//   - blockID int
+func (_e *NetworkRepositoryMock_Expecter) CountSubnets(ctx any, blockID any) *NetworkRepositoryMock_CountSubnets_Call {
+	return &NetworkRepositoryMock_CountSubnets_Call{Call: _e.mock.On("CountSubnets", ctx, blockID)}
+}
+
+func (_c *NetworkRepositoryMock_CountSubnets_Call) Run(run func(ctx context.Context, blockID int)) *NetworkRepositoryMock_CountSubnets_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 int
+		if args[1] != nil {
+			arg1 = args[1].(int)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *NetworkRepositoryMock_CountSubnets_Call) Return(n int64, err error) *NetworkRepositoryMock_CountSubnets_Call {
+	_c.Call.Return(n, err)
+	return _c
+}
+
+func (_c *NetworkRepositoryMock_CountSubnets_Call) RunAndReturn(run func(ctx context.Context, blockID int) (int64, error)) *NetworkRepositoryMock_CountSubnets_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // Create provides a mock function for the type NetworkRepositoryMock
 func (_mock *NetworkRepositoryMock) Create(ctx context.Context, network *domain.Network) error {
 	ret := _mock.Called(ctx, network)
