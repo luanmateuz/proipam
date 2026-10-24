@@ -47,24 +47,31 @@ func (r *networkRepository) FindByID(ctx context.Context, id int) (*domain.Netwo
 	return networkModelToDomain(&gormModel)
 }
 
-func (r *networkRepository) FindAll(ctx context.Context) ([]*domain.Network, error) {
+func (r *networkRepository) FindAll(ctx context.Context, limit, offset int) ([]*domain.Network, int64, error) {
 	var gormModels []model.Network
+	var total int64
 
-	err := r.db.WithContext(ctx).Find(&gormModels).Error
+	// Get total count
+	if err := r.db.WithContext(ctx).Model(&model.Network{}).Count(&total).Error; err != nil {
+		return nil, 0, domainErrors.NewInternalError("failed to count networks", err)
+	}
+
+	// Get paginated results
+	err := r.db.WithContext(ctx).Limit(limit).Offset(offset).Find(&gormModels).Error
 	if err != nil {
-		return nil, domainErrors.NewInternalError("failed to find networks", err)
+		return nil, 0, domainErrors.NewInternalError("failed to find networks", err)
 	}
 
 	networks := make([]*domain.Network, 0, len(gormModels))
 	for _, gormModel := range gormModels {
 		tempNetwork, err := networkModelToDomain(&gormModel)
 		if err != nil {
-			return nil, err
+			return nil, 0, err
 		}
 		networks = append(networks, tempNetwork)
 	}
 
-	return networks, nil
+	return networks, total, nil
 }
 
 func (r *networkRepository) Update(ctx context.Context, network *domain.Network) error {

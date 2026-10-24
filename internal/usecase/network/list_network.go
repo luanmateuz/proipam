@@ -7,10 +7,14 @@ import (
 	"github.com/luanmateuz/proipam/internal/ports"
 )
 
-type ListNetworkInput struct{}
+type ListNetworkInput struct {
+	Page  int
+	Limit int
+}
 
 type ListNetworkOuput struct {
 	Networks []*domain.Network
+	Total    int
 }
 
 type ListNetworkUseCase struct {
@@ -27,12 +31,20 @@ func (uc *ListNetworkUseCase) Execute(ctx context.Context, input ListNetworkInpu
 	var networks []*domain.Network
 	var err error
 
-	networks, err = uc.networkRepository.FindAll(ctx)
+	var totalCount int64
+
+	if input.Page < 1 {
+		input.Page = 1
+	}
+	offset := (input.Page - 1) * input.Limit
+
+	networks, totalCount, err = uc.networkRepository.FindAll(ctx, input.Limit, offset)
 	if err != nil {
 		return nil, err
 	}
 
 	return &ListNetworkOuput{
 		Networks: networks,
+		Total:    int(totalCount),
 	}, nil
 }

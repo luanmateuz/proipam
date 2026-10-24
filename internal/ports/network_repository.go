@@ -15,9 +15,9 @@ type NetworkRepository interface {
 	// Returns NotFoundError if network blocks not exits
 	FindByID(ctx context.Context, id int) (*domain.Network, error)
 
-	// FindAll retrieves all networks blocks
+	// FindAll retrieves all networks blocks with pagination
 	// Returns empty slice if no network blocks exists
-	FindAll(ctx context.Context) ([]*domain.Network, error)
+	FindAll(ctx context.Context, limit, offset int) ([]*domain.Network, int64, error)
 
 	// Update updates an existing block in the repository
 	// Returns NotFoundError if block doesn't exist

@@ -93,7 +93,20 @@ func (h *NetworkHandler) GetNetwork(ctx *gin.Context) {
 
 // ListNetworks handles GET /networks
 func (h *NetworkHandler) ListNetworks(ctx *gin.Context) {
-	input := network.ListNetworkInput{}
+	limit, err := strconv.Atoi(ctx.DefaultQuery("limit", "10"))
+	if err != nil || limit < 1 || limit > 100 {
+		limit = 10
+	}
+	page, err := strconv.Atoi(ctx.DefaultQuery("page", "1"))
+	if err != nil || page < 1 {
+		page = 1
+	}
+
+	input := network.ListNetworkInput{
+		Limit: limit,
+		Page:  page,
+	}
+
 	output, err := h.listUC.Execute(ctx, input)
 	if err != nil {
 		handleError(ctx, err)
@@ -110,7 +123,7 @@ func (h *NetworkHandler) ListNetworks(ctx *gin.Context) {
 
 	ctx.JSON(http.StatusOK, gin.H{
 		"networks": networks,
-		"total":    len(networks),
+		"total":    output.Total,
 	})
 }
 
@@ -186,7 +199,7 @@ func mapNetworkToResponse(network *domain.Network) dto.NetworkResponse {
 		ID:               network.ID,
 		OrganizationID:   network.OrganizationID,
 		Network:          network.Network,
-		BroadcastAddress: network.GetBroadcastAddress(),  // TODO: move to statics block (impl. temporary)
+		BroadcastAddress: network.GetBroadcastAddress(), // TODO: move to statics block (impl. temporary)
 		CIDR:             network.CIDR,
 		CIDRNotation:     network.GetCIDRNotation(),
 		Description:      network.Description,

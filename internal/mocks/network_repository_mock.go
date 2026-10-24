@@ -297,31 +297,37 @@ func (_c *NetworkRepositoryMock_ExistsByNetworkCIDR_Call) RunAndReturn(run func(
 }
 
 // FindAll provides a mock function for the type NetworkRepositoryMock
-func (_mock *NetworkRepositoryMock) FindAll(ctx context.Context) ([]*domain.Network, error) {
-	ret := _mock.Called(ctx)
+func (_mock *NetworkRepositoryMock) FindAll(ctx context.Context, limit int, offset int) ([]*domain.Network, int64, error) {
+	ret := _mock.Called(ctx, limit, offset)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FindAll")
 	}
 
 	var r0 []*domain.Network
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context) ([]*domain.Network, error)); ok {
-		return returnFunc(ctx)
+	var r1 int64
+	var r2 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int, int) ([]*domain.Network, int64, error)); ok {
+		return returnFunc(ctx, limit, offset)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context) []*domain.Network); ok {
-		r0 = returnFunc(ctx)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int, int) []*domain.Network); ok {
+		r0 = returnFunc(ctx, limit, offset)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]*domain.Network)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
-		r1 = returnFunc(ctx)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, int, int) int64); ok {
+		r1 = returnFunc(ctx, limit, offset)
 	} else {
-		r1 = ret.Error(1)
+		r1 = ret.Get(1).(int64)
 	}
-	return r0, r1
+	if returnFunc, ok := ret.Get(2).(func(context.Context, int, int) error); ok {
+		r2 = returnFunc(ctx, limit, offset)
+	} else {
+		r2 = ret.Error(2)
+	}
+	return r0, r1, r2
 }
 
 // NetworkRepositoryMock_FindAll_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindAll'
@@ -331,29 +337,41 @@ type NetworkRepositoryMock_FindAll_Call struct {
 
 // FindAll is a helper method to define mock.On call
 //   - ctx context.Context
-func (_e *NetworkRepositoryMock_Expecter) FindAll(ctx any) *NetworkRepositoryMock_FindAll_Call {
-	return &NetworkRepositoryMock_FindAll_Call{Call: _e.mock.On("FindAll", ctx)}
+//   - limit int
+//   - offset int
+func (_e *NetworkRepositoryMock_Expecter) FindAll(ctx any, limit any, offset any) *NetworkRepositoryMock_FindAll_Call {
+	return &NetworkRepositoryMock_FindAll_Call{Call: _e.mock.On("FindAll", ctx, limit, offset)}
 }
 
-func (_c *NetworkRepositoryMock_FindAll_Call) Run(run func(ctx context.Context)) *NetworkRepositoryMock_FindAll_Call {
+func (_c *NetworkRepositoryMock_FindAll_Call) Run(run func(ctx context.Context, limit int, offset int)) *NetworkRepositoryMock_FindAll_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
+		var arg1 int
+		if args[1] != nil {
+			arg1 = args[1].(int)
+		}
+		var arg2 int
+		if args[2] != nil {
+			arg2 = args[2].(int)
+		}
 		run(
 			arg0,
+			arg1,
+			arg2,
 		)
 	})
 	return _c
 }
 
-func (_c *NetworkRepositoryMock_FindAll_Call) Return(networks []*domain.Network, err error) *NetworkRepositoryMock_FindAll_Call {
-	_c.Call.Return(networks, err)
+func (_c *NetworkRepositoryMock_FindAll_Call) Return(networks []*domain.Network, n int64, err error) *NetworkRepositoryMock_FindAll_Call {
+	_c.Call.Return(networks, n, err)
 	return _c
 }
 
-func (_c *NetworkRepositoryMock_FindAll_Call) RunAndReturn(run func(ctx context.Context) ([]*domain.Network, error)) *NetworkRepositoryMock_FindAll_Call {
+func (_c *NetworkRepositoryMock_FindAll_Call) RunAndReturn(run func(ctx context.Context, limit int, offset int) ([]*domain.Network, int64, error)) *NetworkRepositoryMock_FindAll_Call {
 	_c.Call.Return(run)
 	return _c
 }
