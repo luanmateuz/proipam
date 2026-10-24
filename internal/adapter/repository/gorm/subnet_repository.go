@@ -118,6 +118,22 @@ func (r *subnetRepository) ExistsByNetworkCIDR(ctx context.Context, networkID in
 	return count > 0, nil
 }
 
+func (r *subnetRepository) FindByNetworkBlockID(ctx context.Context, networkID int) ([]*entity.Subnet, error) {
+	var gormModels []model.Subnet
+
+	err := r.db.WithContext(ctx).Where("network_id = ?", networkID).Order("created_at DESC").Find(&gormModels).Error
+	if err != nil {
+		return nil, domainErrors.NewInternalError("failed to find subnets by network block", err)
+	}
+
+	subnets := make([]*entity.Subnet, 0, len(gormModels))
+	for _, gormModel := range gormModels {
+		subnets = append(subnets, subnetModelToDomain(&gormModel))
+	}
+
+	return subnets, nil
+}
+
 // domainToSubnetModel converts a subnet to a GORM model
 func domainToSubnetModel(subnet *entity.Subnet) *model.Subnet {
 	return &model.Subnet{

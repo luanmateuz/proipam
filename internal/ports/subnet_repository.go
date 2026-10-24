@@ -30,4 +30,8 @@ type SubnetRepository interface {
 	// ExistsByNetworkCIDR checks if a subnet with the given network and CIDR exists for an network block
 	// Returns true if subnet already exists
 	ExistsByNetworkCIDR(ctx context.Context, networkID int, network string, cidr int) (bool, error)
+
+	// FindByNetworkBlockID retrives all subnets belonging to a specific network block
+	// Returns a empty slice if no subnets exists for the network block
+	FindByNetworkBlockID(ctx context.Context, networkID int) ([]*entity.Subnet, error)
 }
