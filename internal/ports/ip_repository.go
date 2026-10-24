@@ -26,4 +26,8 @@ type IPRepository interface {
 	// ExistsInSubnet checks if an IP address is already allocated in a subnet
 	// Used to prevent duplicate IP allocations
 	ExistsInSubnet(ctx context.Context, subnetID int, ipAddress string) (bool, error)
+
+	// CountByNetworkBlockID counts the number of allocaations acrros all subnets in a network block
+	// Used for network block utilization calculations
+	CountByNetworkBlockID(ctx context.Context, networkID int) (int64, error)
 }

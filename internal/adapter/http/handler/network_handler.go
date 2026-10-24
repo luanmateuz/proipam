@@ -7,7 +7,6 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/luanmateuz/proipam/internal/adapter/http/dto"
-	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/usecase/network"
 )
 
@@ -60,7 +59,7 @@ func (h *NetworkHandler) CreateNetwork(ctx *gin.Context) {
 		return
 	}
 
-	networkResponse := mapNetworkToResponse(output.Network)
+	networkResponse := dto.MapNetworkToResponse(output.Network)
 	// TODO: Add OrganizationName in networkResponse
 	ctx.JSON(http.StatusCreated, networkResponse)
 }
@@ -88,7 +87,7 @@ func (h *NetworkHandler) GetNetwork(ctx *gin.Context) {
 		return
 	}
 
-	ctx.JSON(http.StatusOK, mapNetworkToResponse(output.Network))
+	ctx.JSON(http.StatusOK, dto.MapNetworkToResponse(output.Network))
 }
 
 // ListNetworks handles GET /networks
@@ -113,11 +112,12 @@ func (h *NetworkHandler) ListNetworks(ctx *gin.Context) {
 		return
 	}
 
-	networks := make([]dto.NetworkResponse, 0)
+	networks := make([]dto.NetworkSummaryResponse, 0)
 	if output.Networks != nil {
-		networks = make([]dto.NetworkResponse, len(output.Networks))
+		networks = make([]dto.NetworkSummaryResponse, len(output.Networks))
 		for i, network := range output.Networks {
-			networks[i] = mapNetworkToResponse(network)
+			// TODO: Add organization info
+			networks[i] = dto.MapNetworkSummaryToResponse(network)
 		}
 	}
 
@@ -163,7 +163,7 @@ func (h *NetworkHandler) UpdateNetwork(ctx *gin.Context) {
 		return
 	}
 
-	response := mapNetworkToResponse(output.Network)
+	response := dto.MapNetworkToResponse(output.Network)
 	ctx.JSON(http.StatusOK, response)
 }
 
@@ -191,20 +191,4 @@ func (h *NetworkHandler) DeleteNetwork(ctx *gin.Context) {
 	}
 
 	ctx.JSON(http.StatusNoContent, nil)
-}
-
-// mapNetworkToResponse maps an organization entity to response DTO
-func mapNetworkToResponse(network *entity.Network) dto.NetworkResponse {
-	return dto.NetworkResponse{
-		ID:               network.ID,
-		OrganizationID:   network.OrganizationID,
-		Network:          network.Network,
-		BroadcastAddress: network.GetBroadcastAddress(), // TODO: move to statics block (impl. temporary)
-		CIDR:             network.CIDR,
-		CIDRNotation:     network.GetCIDRNotation(),
-		Description:      network.Description,
-		Tags:             network.Tags,
-		CreatedAt:        network.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
-		UpdatedAt:        network.UpdatedAt.Format("2006-01-02T15:04:05Z07:00"),
-	}
 }

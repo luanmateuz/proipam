@@ -1,5 +1,10 @@
 package dto
 
+import (
+	"github.com/luanmateuz/proipam/internal/domain/entity"
+	networkUC "github.com/luanmateuz/proipam/internal/usecase/network"
+)
+
 type OrganizationResponse struct {
 	ID          int    `json:"id"`
 	Name        string `json:"name"`
@@ -22,6 +27,44 @@ type NetworkResponse struct {
 	Tags             []string `json:"tags"`
 	CreatedAt        string   `json:"createdAt"`
 	UpdatedAt        string   `json:"updatedAt"`
+}
+
+type NetworkSummaryResponse struct {
+	Network       NetworkResponse `json:"network"`
+	TotalIPs      uint32          `json:"totalIPs"`
+	UsableIPs     uint32          `json:"usableIPs"`
+	AllocatedIPPs uint32          `json:"allocatedIPs"`
+	AvailableIPs  uint32          `json:"availableIPs"`
+	SubnetCount   uint32          `json:"subnetCount"`
+	Utilization   float64         `json:"utilization"`
+}
+
+// MapNetworkToResponse maps an organization entity to response DTO
+func MapNetworkToResponse(network *entity.Network) NetworkResponse {
+	return NetworkResponse{
+		ID:               network.ID,
+		OrganizationID:   network.OrganizationID,
+		Network:          network.Network,
+		BroadcastAddress: network.GetBroadcastAddress(), // TODO: move to statics block (impl. temporary)
+		CIDR:             network.CIDR,
+		CIDRNotation:     network.GetCIDRNotation(),
+		Description:      network.Description,
+		Tags:             network.Tags,
+		CreatedAt:        network.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
+		UpdatedAt:        network.UpdatedAt.Format("2006-01-02T15:04:05Z07:00"),
+	}
+}
+
+func MapNetworkSummaryToResponse(summary *networkUC.NetworkSummary) NetworkSummaryResponse {
+	return NetworkSummaryResponse{
+		Network:       MapNetworkToResponse(summary.Network),
+		TotalIPs:      summary.TotalIPs,
+		UsableIPs:     summary.UsableIPs,
+		AllocatedIPPs: summary.AllocatedIPs,
+		AvailableIPs:  summary.AvailableIPs,
+		SubnetCount:   summary.SubnetCount,
+		Utilization:   summary.Utilization,
+	}
 }
 
 type ErrorResponse struct {

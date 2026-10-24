@@ -114,6 +114,17 @@ func (r *ipRepository) ExistsInSubnet(ctx context.Context, subnetID int, ipAddre
 	return count > 0, nil
 }
 
+func (r *ipRepository) CountByNetworkBlockID(ctx context.Context, networkID int) (int64, error) {
+	var count int64
+
+	err := r.db.WithContext(ctx).Model(&entity.IP{}).Joins("JOIN subnets ON subnets.id = ips.subnet_id").Where("subnets.network_id = ?", networkID).Count(&count).Error
+	if err != nil {
+		return 0, domainErrors.NewInternalError("failed to count ip allocations by network block", err)
+	}
+
+	return count, nil
+}
+
 func domainToIPModel(ip *entity.IP) *model.IP {
 	return &model.IP{
 		ID:         ip.ID,
