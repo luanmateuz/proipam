@@ -5,7 +5,7 @@ import (
 	"errors"
 
 	"github.com/luanmateuz/proipam/internal/adapter/repository/gorm/model"
-	"github.com/luanmateuz/proipam/internal/domain"
+	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/ports"
 	domainErrors "github.com/luanmateuz/proipam/pkg/errors"
 	"gorm.io/gorm"
@@ -19,7 +19,7 @@ func NewOrganizationRepository(db *gorm.DB) ports.OrganizationRepository {
 	return &organizationRepository{db: db}
 }
 
-func (r *organizationRepository) Create(ctx context.Context, org *domain.Organization) error {
+func (r *organizationRepository) Create(ctx context.Context, org *entity.Organization) error {
 	gormModel := domainToOrganizationModel(org)
 
 	if err := r.db.WithContext(ctx).Create(gormModel).Error; err != nil {
@@ -32,7 +32,7 @@ func (r *organizationRepository) Create(ctx context.Context, org *domain.Organiz
 	return nil
 }
 
-func (r *organizationRepository) FindByID(ctx context.Context, id int) (*domain.Organization, error) {
+func (r *organizationRepository) FindByID(ctx context.Context, id int) (*entity.Organization, error) {
 	var gormModel model.Organization
 
 	err := r.db.WithContext(ctx).Where("id = ?", id).First(&gormModel).Error
@@ -47,7 +47,7 @@ func (r *organizationRepository) FindByID(ctx context.Context, id int) (*domain.
 	return organizationModelToDomain(&gormModel), nil
 }
 
-func (r *organizationRepository) FindAll(ctx context.Context, limit, offset int) ([]*domain.Organization, int64, error) {
+func (r *organizationRepository) FindAll(ctx context.Context, limit, offset int) ([]*entity.Organization, int64, error) {
 	var gormModels []model.Organization
 	var total int64
 
@@ -60,7 +60,7 @@ func (r *organizationRepository) FindAll(ctx context.Context, limit, offset int)
 		return nil, 0, domainErrors.NewInternalError("failed to find organizations", err)
 	}
 
-	organizations := make([]*domain.Organization, 0, len(gormModels))
+	organizations := make([]*entity.Organization, 0, len(gormModels))
 	for _, gormModel := range gormModels {
 		organizations = append(organizations, organizationModelToDomain(&gormModel))
 	}
@@ -68,7 +68,7 @@ func (r *organizationRepository) FindAll(ctx context.Context, limit, offset int)
 	return organizations, total, nil
 }
 
-func (r *organizationRepository) FindAllActive(ctx context.Context, limit, offset int) ([]*domain.Organization, int64, error) {
+func (r *organizationRepository) FindAllActive(ctx context.Context, limit, offset int) ([]*entity.Organization, int64, error) {
 	var gormModels []model.Organization
 	var total int64
 
@@ -81,7 +81,7 @@ func (r *organizationRepository) FindAllActive(ctx context.Context, limit, offse
 		return nil, 0, domainErrors.NewInternalError("failed to find active organizations", err)
 	}
 
-	organizations := make([]*domain.Organization, 0, len(gormModels))
+	organizations := make([]*entity.Organization, 0, len(gormModels))
 	for _, gormModel := range gormModels {
 		organizations = append(organizations, organizationModelToDomain(&gormModel))
 	}
@@ -89,7 +89,7 @@ func (r *organizationRepository) FindAllActive(ctx context.Context, limit, offse
 	return organizations, total, nil
 }
 
-func (r *organizationRepository) Update(ctx context.Context, org *domain.Organization) error {
+func (r *organizationRepository) Update(ctx context.Context, org *entity.Organization) error {
 	gormModel := domainToOrganizationModel(org)
 
 	updates := map[string]any{
@@ -167,7 +167,7 @@ func (r *organizationRepository) CountNetworkBlocks(ctx context.Context, id int)
 }
 
 // domainToOrganizationModel converts a domain to a GORM model
-func domainToOrganizationModel(org *domain.Organization) *model.Organization {
+func domainToOrganizationModel(org *entity.Organization) *model.Organization {
 	return &model.Organization{
 		ID:          org.ID,
 		Name:        org.Name,
@@ -181,8 +181,8 @@ func domainToOrganizationModel(org *domain.Organization) *model.Organization {
 }
 
 // organizationModelToDomain converts a GORM model to a domain
-func organizationModelToDomain(gormModel *model.Organization) *domain.Organization {
-	return &domain.Organization{
+func organizationModelToDomain(gormModel *model.Organization) *entity.Organization {
+	return &entity.Organization{
 		ID:          gormModel.ID,
 		Name:        gormModel.Name,
 		Code:        gormModel.Code,

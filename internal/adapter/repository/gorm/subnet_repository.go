@@ -5,7 +5,7 @@ import (
 	"errors"
 
 	"github.com/luanmateuz/proipam/internal/adapter/repository/gorm/model"
-	"github.com/luanmateuz/proipam/internal/domain"
+	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/ports"
 	domainErrors "github.com/luanmateuz/proipam/pkg/errors"
 	"gorm.io/gorm"
@@ -19,7 +19,7 @@ func NewSubnetRepository(db *gorm.DB) ports.SubnetRepository {
 	return &subnetRepository{db: db}
 }
 
-func (r *subnetRepository) Create(ctx context.Context, subnet *domain.Subnet) error {
+func (r *subnetRepository) Create(ctx context.Context, subnet *entity.Subnet) error {
 	gormModel := domainToSubnetModel(subnet)
 
 	if err := r.db.WithContext(ctx).Create(gormModel).Error; err != nil {
@@ -39,7 +39,7 @@ func (r *subnetRepository) Create(ctx context.Context, subnet *domain.Subnet) er
 	return nil
 }
 
-func (r *subnetRepository) FindByID(ctx context.Context, id int) (*domain.Subnet, error) {
+func (r *subnetRepository) FindByID(ctx context.Context, id int) (*entity.Subnet, error) {
 	var gormModel model.Subnet
 
 	err := r.db.WithContext(ctx).Where("id = ?", id).First(&gormModel).Error
@@ -54,7 +54,7 @@ func (r *subnetRepository) FindByID(ctx context.Context, id int) (*domain.Subnet
 	return subnetModelToDomain(&gormModel), nil
 }
 
-func (r *subnetRepository) FindAll(ctx context.Context) ([]*domain.Subnet, error) {
+func (r *subnetRepository) FindAll(ctx context.Context) ([]*entity.Subnet, error) {
 	var gormModels []model.Subnet
 
 	err := r.db.WithContext(ctx).Find(&gormModels).Error
@@ -62,7 +62,7 @@ func (r *subnetRepository) FindAll(ctx context.Context) ([]*domain.Subnet, error
 		return nil, domainErrors.NewInternalError("failed to find subnets", err)
 	}
 
-	subnets := make([]*domain.Subnet, 0, len(gormModels))
+	subnets := make([]*entity.Subnet, 0, len(gormModels))
 	for _, gormModel := range gormModels {
 		subnet := subnetModelToDomain(&gormModel)
 
@@ -72,7 +72,7 @@ func (r *subnetRepository) FindAll(ctx context.Context) ([]*domain.Subnet, error
 	return subnets, nil
 }
 
-func (r *subnetRepository) Update(ctx context.Context, subnet *domain.Subnet) error {
+func (r *subnetRepository) Update(ctx context.Context, subnet *entity.Subnet) error {
 	gormModel := domainToSubnetModel(subnet)
 
 	updates := map[string]any{
@@ -119,7 +119,7 @@ func (r *subnetRepository) ExistsByNetworkCIDR(ctx context.Context, networkID in
 }
 
 // domainToSubnetModel converts a subnet to a GORM model
-func domainToSubnetModel(subnet *domain.Subnet) *model.Subnet {
+func domainToSubnetModel(subnet *entity.Subnet) *model.Subnet {
 	return &model.Subnet{
 		ID:          subnet.ID,
 		NetworkID:   subnet.NetworkID,
@@ -133,8 +133,8 @@ func domainToSubnetModel(subnet *domain.Subnet) *model.Subnet {
 	}
 }
 
-func subnetModelToDomain(gormModel *model.Subnet) *domain.Subnet {
-	return &domain.Subnet{
+func subnetModelToDomain(gormModel *model.Subnet) *entity.Subnet {
+	return &entity.Subnet{
 		ID:          gormModel.ID,
 		NetworkID:   gormModel.NetworkID,
 		Name:        gormModel.Name,

@@ -7,7 +7,7 @@ package mocks
 import (
 	"context"
 
-	"github.com/luanmateuz/proipam/internal/domain"
+	"github.com/luanmateuz/proipam/internal/domain/entity"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -105,7 +105,7 @@ func (_c *NetworkRepositoryMock_CountSubnets_Call) RunAndReturn(run func(ctx con
 }
 
 // Create provides a mock function for the type NetworkRepositoryMock
-func (_mock *NetworkRepositoryMock) Create(ctx context.Context, network *domain.Network) error {
+func (_mock *NetworkRepositoryMock) Create(ctx context.Context, network *entity.Network) error {
 	ret := _mock.Called(ctx, network)
 
 	if len(ret) == 0 {
@@ -113,7 +113,7 @@ func (_mock *NetworkRepositoryMock) Create(ctx context.Context, network *domain.
 	}
 
 	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *domain.Network) error); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *entity.Network) error); ok {
 		r0 = returnFunc(ctx, network)
 	} else {
 		r0 = ret.Error(0)
@@ -128,20 +128,20 @@ type NetworkRepositoryMock_Create_Call struct {
 
 // Create is a helper method to define mock.On call
 //   - ctx context.Context
-//   - network *domain.Network
+//   - network *entity.Network
 func (_e *NetworkRepositoryMock_Expecter) Create(ctx any, network any) *NetworkRepositoryMock_Create_Call {
 	return &NetworkRepositoryMock_Create_Call{Call: _e.mock.On("Create", ctx, network)}
 }
 
-func (_c *NetworkRepositoryMock_Create_Call) Run(run func(ctx context.Context, network *domain.Network)) *NetworkRepositoryMock_Create_Call {
+func (_c *NetworkRepositoryMock_Create_Call) Run(run func(ctx context.Context, network *entity.Network)) *NetworkRepositoryMock_Create_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 *domain.Network
+		var arg1 *entity.Network
 		if args[1] != nil {
-			arg1 = args[1].(*domain.Network)
+			arg1 = args[1].(*entity.Network)
 		}
 		run(
 			arg0,
@@ -156,7 +156,7 @@ func (_c *NetworkRepositoryMock_Create_Call) Return(err error) *NetworkRepositor
 	return _c
 }
 
-func (_c *NetworkRepositoryMock_Create_Call) RunAndReturn(run func(ctx context.Context, network *domain.Network) error) *NetworkRepositoryMock_Create_Call {
+func (_c *NetworkRepositoryMock_Create_Call) RunAndReturn(run func(ctx context.Context, network *entity.Network) error) *NetworkRepositoryMock_Create_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -297,24 +297,24 @@ func (_c *NetworkRepositoryMock_ExistsByNetworkCIDR_Call) RunAndReturn(run func(
 }
 
 // FindAll provides a mock function for the type NetworkRepositoryMock
-func (_mock *NetworkRepositoryMock) FindAll(ctx context.Context, limit int, offset int) ([]*domain.Network, int64, error) {
+func (_mock *NetworkRepositoryMock) FindAll(ctx context.Context, limit int, offset int) ([]*entity.Network, int64, error) {
 	ret := _mock.Called(ctx, limit, offset)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FindAll")
 	}
 
-	var r0 []*domain.Network
+	var r0 []*entity.Network
 	var r1 int64
 	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, int, int) ([]*domain.Network, int64, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int, int) ([]*entity.Network, int64, error)); ok {
 		return returnFunc(ctx, limit, offset)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, int, int) []*domain.Network); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int, int) []*entity.Network); ok {
 		r0 = returnFunc(ctx, limit, offset)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).([]*domain.Network)
+			r0 = ret.Get(0).([]*entity.Network)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, int, int) int64); ok {
@@ -366,34 +366,34 @@ func (_c *NetworkRepositoryMock_FindAll_Call) Run(run func(ctx context.Context, 
 	return _c
 }
 
-func (_c *NetworkRepositoryMock_FindAll_Call) Return(networks []*domain.Network, n int64, err error) *NetworkRepositoryMock_FindAll_Call {
+func (_c *NetworkRepositoryMock_FindAll_Call) Return(networks []*entity.Network, n int64, err error) *NetworkRepositoryMock_FindAll_Call {
 	_c.Call.Return(networks, n, err)
 	return _c
 }
 
-func (_c *NetworkRepositoryMock_FindAll_Call) RunAndReturn(run func(ctx context.Context, limit int, offset int) ([]*domain.Network, int64, error)) *NetworkRepositoryMock_FindAll_Call {
+func (_c *NetworkRepositoryMock_FindAll_Call) RunAndReturn(run func(ctx context.Context, limit int, offset int) ([]*entity.Network, int64, error)) *NetworkRepositoryMock_FindAll_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // FindByID provides a mock function for the type NetworkRepositoryMock
-func (_mock *NetworkRepositoryMock) FindByID(ctx context.Context, id int) (*domain.Network, error) {
+func (_mock *NetworkRepositoryMock) FindByID(ctx context.Context, id int) (*entity.Network, error) {
 	ret := _mock.Called(ctx, id)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FindByID")
 	}
 
-	var r0 *domain.Network
+	var r0 *entity.Network
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, int) (*domain.Network, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int) (*entity.Network, error)); ok {
 		return returnFunc(ctx, id)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, int) *domain.Network); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int) *entity.Network); ok {
 		r0 = returnFunc(ctx, id)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*domain.Network)
+			r0 = ret.Get(0).(*entity.Network)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, int) error); ok {
@@ -434,18 +434,18 @@ func (_c *NetworkRepositoryMock_FindByID_Call) Run(run func(ctx context.Context,
 	return _c
 }
 
-func (_c *NetworkRepositoryMock_FindByID_Call) Return(network *domain.Network, err error) *NetworkRepositoryMock_FindByID_Call {
+func (_c *NetworkRepositoryMock_FindByID_Call) Return(network *entity.Network, err error) *NetworkRepositoryMock_FindByID_Call {
 	_c.Call.Return(network, err)
 	return _c
 }
 
-func (_c *NetworkRepositoryMock_FindByID_Call) RunAndReturn(run func(ctx context.Context, id int) (*domain.Network, error)) *NetworkRepositoryMock_FindByID_Call {
+func (_c *NetworkRepositoryMock_FindByID_Call) RunAndReturn(run func(ctx context.Context, id int) (*entity.Network, error)) *NetworkRepositoryMock_FindByID_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Update provides a mock function for the type NetworkRepositoryMock
-func (_mock *NetworkRepositoryMock) Update(ctx context.Context, network *domain.Network) error {
+func (_mock *NetworkRepositoryMock) Update(ctx context.Context, network *entity.Network) error {
 	ret := _mock.Called(ctx, network)
 
 	if len(ret) == 0 {
@@ -453,7 +453,7 @@ func (_mock *NetworkRepositoryMock) Update(ctx context.Context, network *domain.
 	}
 
 	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *domain.Network) error); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *entity.Network) error); ok {
 		r0 = returnFunc(ctx, network)
 	} else {
 		r0 = ret.Error(0)
@@ -468,20 +468,20 @@ type NetworkRepositoryMock_Update_Call struct {
 
 // Update is a helper method to define mock.On call
 //   - ctx context.Context
-//   - network *domain.Network
+//   - network *entity.Network
 func (_e *NetworkRepositoryMock_Expecter) Update(ctx any, network any) *NetworkRepositoryMock_Update_Call {
 	return &NetworkRepositoryMock_Update_Call{Call: _e.mock.On("Update", ctx, network)}
 }
 
-func (_c *NetworkRepositoryMock_Update_Call) Run(run func(ctx context.Context, network *domain.Network)) *NetworkRepositoryMock_Update_Call {
+func (_c *NetworkRepositoryMock_Update_Call) Run(run func(ctx context.Context, network *entity.Network)) *NetworkRepositoryMock_Update_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 *domain.Network
+		var arg1 *entity.Network
 		if args[1] != nil {
-			arg1 = args[1].(*domain.Network)
+			arg1 = args[1].(*entity.Network)
 		}
 		run(
 			arg0,
@@ -496,7 +496,7 @@ func (_c *NetworkRepositoryMock_Update_Call) Return(err error) *NetworkRepositor
 	return _c
 }
 
-func (_c *NetworkRepositoryMock_Update_Call) RunAndReturn(run func(ctx context.Context, network *domain.Network) error) *NetworkRepositoryMock_Update_Call {
+func (_c *NetworkRepositoryMock_Update_Call) RunAndReturn(run func(ctx context.Context, network *entity.Network) error) *NetworkRepositoryMock_Update_Call {
 	_c.Call.Return(run)
 	return _c
 }

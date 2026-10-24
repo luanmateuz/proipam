@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/luanmateuz/proipam/internal/domain"
+	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/mocks"
 	"github.com/luanmateuz/proipam/pkg/errors"
 	"github.com/stretchr/testify/assert"
@@ -17,7 +17,7 @@ func TestUpdateNetworkUseCase_Success(t *testing.T) {
 	mockNetworkRepo := mocks.NewNetworkRepositoryMock(t)
 	ctx := context.Background()
 
-	existingNetwork := &domain.Network{
+	existingNetwork := &entity.Network{
 		ID:             1,
 		OrganizationID: 1,
 		Network:        "172.10.0.0",
@@ -35,7 +35,7 @@ func TestUpdateNetworkUseCase_Success(t *testing.T) {
 	}
 
 	mockNetworkRepo.EXPECT().FindByID(ctx, 1).Return(existingNetwork, nil).Once()
-	mockNetworkRepo.EXPECT().Update(ctx, mock.MatchedBy(func(n *domain.Network) bool {
+	mockNetworkRepo.EXPECT().Update(ctx, mock.MatchedBy(func(n *entity.Network) bool {
 		return n.ID == 1 &&
 			n.Description == "Updated Description" &&
 			len(n.Tags) == 2 &&
@@ -118,7 +118,7 @@ func TestUpdateNetworkUseCase_UpdateError(t *testing.T) {
 	mockNetworkRepo := mocks.NewNetworkRepositoryMock(t)
 	ctx := context.Background()
 
-	existingNetwork := &domain.Network{
+	existingNetwork := &entity.Network{
 		ID:             1,
 		OrganizationID: 1,
 		Network:        "10.0.0.0",
@@ -156,7 +156,7 @@ func TestUpdateNetworkUseCase_EmptyStringInTags(t *testing.T) {
 	mockNetworkRepo := mocks.NewNetworkRepositoryMock(t)
 	ctx := context.Background()
 
-	existingNetwork := &domain.Network{
+	existingNetwork := &entity.Network{
 		ID:             1,
 		OrganizationID: 1,
 		Network:        "172.10.0.0",
@@ -174,7 +174,7 @@ func TestUpdateNetworkUseCase_EmptyStringInTags(t *testing.T) {
 	}
 
 	mockNetworkRepo.EXPECT().FindByID(ctx, 1).Return(existingNetwork, nil).Once()
-	mockNetworkRepo.EXPECT().Update(ctx, mock.AnythingOfType("*domain.Network")).Return(nil).Once()
+	mockNetworkRepo.EXPECT().Update(ctx, mock.AnythingOfType("*entity.Network")).Return(nil).Once()
 
 	useCase := NewUpdateNetworkUseCase(mockNetworkRepo)
 

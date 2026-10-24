@@ -3,25 +3,25 @@ package ports
 import (
 	"context"
 
-	"github.com/luanmateuz/proipam/internal/domain"
+	"github.com/luanmateuz/proipam/internal/domain/entity"
 )
 
 type SubnetRepository interface {
 	// Create saves a new subnet to the repository
 	// Returns error if subnet with same network/CIDR already exits in the network block
-	Create(ctx context.Context, subnet *domain.Subnet) error
+	Create(ctx context.Context, subnet *entity.Subnet) error
 
 	// FindByID retrieves a subnet by its ID
 	// Returns NotFoundError if subnet not exits
-	FindByID(ctx context.Context, id int) (*domain.Subnet, error)
+	FindByID(ctx context.Context, id int) (*entity.Subnet, error)
 
 	// FindAll retreives all subnets
 	// Return empty slice if no subnets exists
-	FindAll(ctx context.Context) ([]*domain.Subnet, error)
+	FindAll(ctx context.Context) ([]*entity.Subnet, error)
 
 	// Update updates an existing subnet in the repository
 	// Returns NotFoundError if subnet doesn't exist
-	Update(ctx context.Context, network *domain.Subnet) error
+	Update(ctx context.Context, network *entity.Subnet) error
 
 	// Delete removes a subnet
 	// Returns NotFoundError if subnet doesn't exists

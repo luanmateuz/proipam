@@ -5,14 +5,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/luanmateuz/proipam/internal/domain"
+	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/mocks"
 	"github.com/luanmateuz/proipam/pkg/errors"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-var existingNetwork = &domain.Network{
+var existingNetwork = &entity.Network{
 	ID:             1,
 	OrganizationID: 1,
 	Network:        "172.10.0.0",

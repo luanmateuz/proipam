@@ -3,7 +3,7 @@ package network
 import (
 	"context"
 
-	"github.com/luanmateuz/proipam/internal/domain"
+	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/ports"
 )
 
@@ -13,7 +13,7 @@ type ListNetworkInput struct {
 }
 
 type ListNetworkOuput struct {
-	Networks []*domain.Network
+	Networks []*entity.Network
 	Total    int
 }
 
@@ -28,7 +28,7 @@ func NewListNetworkUseCase(networkRepository ports.NetworkRepository) *ListNetwo
 }
 
 func (uc *ListNetworkUseCase) Execute(ctx context.Context, input ListNetworkInput) (*ListNetworkOuput, error) {
-	var networks []*domain.Network
+	var networks []*entity.Network
 	var err error
 
 	var totalCount int64

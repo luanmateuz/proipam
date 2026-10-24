@@ -3,7 +3,7 @@ package network
 import (
 	"context"
 
-	"github.com/luanmateuz/proipam/internal/domain"
+	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/ports"
 	"github.com/luanmateuz/proipam/pkg/errors"
 )
@@ -17,7 +17,7 @@ type CreateNetworkInput struct {
 }
 
 type CreateNetworkOutput struct {
-	Network *domain.Network
+	Network *entity.Network
 }
 
 type CreateNetworkUseCase struct {
@@ -41,7 +41,7 @@ func (uc *CreateNetworkUseCase) Execute(ctx context.Context, input CreateNetwork
 		return nil, errors.NewNotFoundError(input.OrganizationID, "organization")
 	}
 
-	networkBlock, err := domain.NewNetwork(input.OrganizationID, input.Network, input.CIDR, input.Description, input.Tags)
+	networkBlock, err := entity.NewNetwork(input.OrganizationID, input.Network, input.CIDR, input.Description, input.Tags)
 	if err != nil {
 		return nil, err
 	}

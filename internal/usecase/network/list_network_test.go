@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/luanmateuz/proipam/internal/domain"
+	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/mocks"
 	"github.com/luanmateuz/proipam/pkg/errors"
 	"github.com/stretchr/testify/assert"
@@ -16,7 +16,7 @@ func TestListNetworkUseCase_Success(t *testing.T) {
 	mockNetworkRepo := mocks.NewNetworkRepositoryMock(t)
 	ctx := context.Background()
 
-	expectedNetworks := []*domain.Network{
+	expectedNetworks := []*entity.Network{
 		{
 			ID:             1,
 			OrganizationID: 1,
@@ -92,7 +92,7 @@ func TestListNetworkUseCase_EmptyList(t *testing.T) {
 		Limit: 10,
 	}
 
-	mockNetworkRepo.EXPECT().FindAll(ctx, 10, 0).Return([]*domain.Network{}, int64(0), nil).Once()
+	mockNetworkRepo.EXPECT().FindAll(ctx, 10, 0).Return([]*entity.Network{}, int64(0), nil).Once()
 
 	useCase := NewListNetworkUseCase(mockNetworkRepo)
 
@@ -138,7 +138,7 @@ func TestListNetworkUseCase_SingleNetwork(t *testing.T) {
 	mockNetworkRepo := mocks.NewNetworkRepositoryMock(t)
 	ctx := context.Background()
 
-	expectedNetworks := []*domain.Network{
+	expectedNetworks := []*entity.Network{
 		{
 			ID:             1,
 			OrganizationID: 1,
@@ -179,7 +179,7 @@ func TestListNetworkUseCase_DefaultLimit(t *testing.T) {
 	mockNetworkRepo := mocks.NewNetworkRepositoryMock(t)
 	ctx := context.Background()
 
-	expectedNetworks := []*domain.Network{
+	expectedNetworks := []*entity.Network{
 		{
 			ID:             1,
 			OrganizationID: 1,
@@ -218,7 +218,7 @@ func TestListNetworkUseCase_WithPagination(t *testing.T) {
 	ctx := context.Background()
 
 	// First page
-	firstPageNetworks := []*domain.Network{
+	firstPageNetworks := []*entity.Network{
 		{
 			ID:             1,
 			OrganizationID: 1,
@@ -268,7 +268,7 @@ func TestListNetworkUseCase_SecondPage(t *testing.T) {
 	ctx := context.Background()
 
 	// Second page
-	secondPageNetworks := []*domain.Network{
+	secondPageNetworks := []*entity.Network{
 		{
 			ID:             3,
 			OrganizationID: 1,

@@ -3,14 +3,14 @@ package subnet
 import (
 	"context"
 
-	"github.com/luanmateuz/proipam/internal/domain"
+	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/ports"
 )
 
 type ListSubnetInput struct{}
 
 type ListSubnetOutput struct {
-	Subnets []*domain.Subnet
+	Subnets []*entity.Subnet
 }
 
 type ListSubnetUseCase struct {
@@ -24,7 +24,7 @@ func NewListSubnetUseCase(subnetRepo ports.SubnetRepository) *ListSubnetUseCase 
 }
 
 func (uc *ListSubnetUseCase) Execute(ctx context.Context, input ListSubnetInput) (*ListSubnetOutput, error) {
-	var subnets []*domain.Subnet
+	var subnets []*entity.Subnet
 	var err error
 
 	subnets, err = uc.subnetRepository.FindAll(ctx)

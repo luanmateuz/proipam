@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/luanmateuz/proipam/internal/domain"
+	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/mocks"
 	"github.com/luanmateuz/proipam/pkg/errors"
 	"github.com/stretchr/testify/assert"
@@ -16,7 +16,7 @@ func TestGetNetworkUseCase_Success(t *testing.T) {
 	mockNetworkRepo := mocks.NewNetworkRepositoryMock(t)
 	ctx := context.Background()
 
-	expectedNetwork := &domain.Network{
+	expectedNetwork := &entity.Network{
 		ID:             1,
 		OrganizationID: 1,
 		Network:        "172.10.0.0",
@@ -103,7 +103,7 @@ func TestGetNetworkUseCase_NetworkWithoutTags(t *testing.T) {
 	mockNetworkRepo := mocks.NewNetworkRepositoryMock(t)
 	ctx := context.Background()
 
-	expectedNetwork := &domain.Network{
+	expectedNetwork := &entity.Network{
 		ID:             2,
 		OrganizationID: 2,
 		Network:        "172.30.0.0",
@@ -148,7 +148,7 @@ func TestGetNetworkUseCase_DifferentNetworkIDs(t *testing.T) {
 
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
-			expectedNetwork := &domain.Network{
+			expectedNetwork := &entity.Network{
 				ID:             tc.networkID,
 				OrganizationID: 2,
 				Network:        "172.30.0.0",

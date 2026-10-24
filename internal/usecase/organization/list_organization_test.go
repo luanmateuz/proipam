@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/luanmateuz/proipam/internal/domain"
+	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/mocks"
 	ipamerrors "github.com/luanmateuz/proipam/pkg/errors"
 	"github.com/stretchr/testify/assert"
@@ -16,7 +16,7 @@ func TestListOrganizationUseCase_AllOrganizations(t *testing.T) {
 	mockOrgRepo := mocks.NewOrganizationRepositoryMock(t)
 	ctx := context.Background()
 
-	expectedOrganizations := []*domain.Organization{
+	expectedOrganizations := []*entity.Organization{
 		{
 			ID:          1,
 			Name:        "Test Organization A",
@@ -82,7 +82,7 @@ func TestListOrganizationUseCase_ActiveOnlyOrganizations(t *testing.T) {
 	mockOrgRepo := mocks.NewOrganizationRepositoryMock(t)
 	ctx := context.Background()
 
-	expectedOrganizations := []*domain.Organization{
+	expectedOrganizations := []*entity.Organization{
 		{
 			ID:          1,
 			Name:        "Test Organization A",
@@ -135,7 +135,7 @@ func TestListOrganizationUseCase_EmptyList(t *testing.T) {
 	mockOrgRepo := mocks.NewOrganizationRepositoryMock(t)
 	ctx := context.Background()
 
-	emptyList := []*domain.Organization{}
+	emptyList := []*entity.Organization{}
 
 	input := ListOrganizationInput{
 		ActiveOnly: false,
@@ -162,7 +162,7 @@ func TestListOrganizationUseCase_ActiveEmptyList(t *testing.T) {
 	mockOrgRepo := mocks.NewOrganizationRepositoryMock(t)
 	ctx := context.Background()
 
-	emptyList := []*domain.Organization{}
+	emptyList := []*entity.Organization{}
 
 	input := ListOrganizationInput{
 		ActiveOnly: true,
@@ -240,9 +240,9 @@ func TestListOrganizationUseCase_PaginationFirstPage(t *testing.T) {
 	ctx := context.Background()
 
 	// simulate a database with 25 organizations, returning first 10
-	firstPageOrgs := make([]*domain.Organization, 10)
+	firstPageOrgs := make([]*entity.Organization, 10)
 	for i := 0; i < 10; i++ {
-		firstPageOrgs[i] = &domain.Organization{
+		firstPageOrgs[i] = &entity.Organization{
 			ID:          i + 1,
 			Name:        "Organization " + string(rune('A'+i)),
 			Code:        "ORG-" + string(rune('A'+i)),
@@ -279,9 +279,9 @@ func TestListOrganizationUseCase_PaginationSecondPage(t *testing.T) {
 	mockOrgRepo := mocks.NewOrganizationRepositoryMock(t)
 	ctx := context.Background()
 
-	secondPageOrgs := make([]*domain.Organization, 10)
+	secondPageOrgs := make([]*entity.Organization, 10)
 	for i := 0; i < 10; i++ {
-		secondPageOrgs[i] = &domain.Organization{
+		secondPageOrgs[i] = &entity.Organization{
 			ID:          i + 11,
 			Name:        "Organization " + string(rune('K'+i)),
 			Code:        "ORG-" + string(rune('K'+i)),
@@ -318,7 +318,7 @@ func TestListOrganizationUseCase_PaginationDefaultsToPageOne(t *testing.T) {
 	mockOrgRepo := mocks.NewOrganizationRepositoryMock(t)
 	ctx := context.Background()
 
-	expectedOrganizations := []*domain.Organization{
+	expectedOrganizations := []*entity.Organization{
 		{
 			ID:        1,
 			Name:      "Test Organization",

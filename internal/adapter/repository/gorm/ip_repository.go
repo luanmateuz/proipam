@@ -5,7 +5,7 @@ import (
 	"errors"
 
 	"github.com/luanmateuz/proipam/internal/adapter/repository/gorm/model"
-	"github.com/luanmateuz/proipam/internal/domain"
+	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/ports"
 	domainErrors "github.com/luanmateuz/proipam/pkg/errors"
 	"gorm.io/gorm"
@@ -19,7 +19,7 @@ func NewIPRepository(db *gorm.DB) ports.IPRepository {
 	return &ipRepository{db: db}
 }
 
-func (r *ipRepository) Create(ctx context.Context, ip *domain.IP) error {
+func (r *ipRepository) Create(ctx context.Context, ip *entity.IP) error {
 	gormModel := domainToIPModel(ip)
 
 	if err := r.db.WithContext(ctx).Create(gormModel).Error; err != nil {
@@ -52,7 +52,7 @@ func (r *ipRepository) Delete(ctx context.Context, id int) error {
 	return nil
 }
 
-func (r *ipRepository) FindBySubnetID(ctx context.Context, subnetID int, limit, offset int) ([]*domain.IP, int64, error) {
+func (r *ipRepository) FindBySubnetID(ctx context.Context, subnetID int, limit, offset int) ([]*entity.IP, int64, error) {
 	var gormModels []model.IP
 	var total int64
 
@@ -72,7 +72,7 @@ func (r *ipRepository) FindBySubnetID(ctx context.Context, subnetID int, limit, 
 		return nil, 0, domainErrors.NewInternalError("failed to find ip allocations", err)
 	}
 
-	allocations := make([]*domain.IP, 0, len(gormModels))
+	allocations := make([]*entity.IP, 0, len(gormModels))
 	for _, dbModel := range gormModels {
 		allocations = append(allocations, ipModelToDomain(&dbModel))
 	}
@@ -80,7 +80,7 @@ func (r *ipRepository) FindBySubnetID(ctx context.Context, subnetID int, limit, 
 	return allocations, total, nil
 }
 
-func (r *ipRepository) FindAll(ctx context.Context, limit, offset int) ([]*domain.IP, int64, error) {
+func (r *ipRepository) FindAll(ctx context.Context, limit, offset int) ([]*entity.IP, int64, error) {
 	var gormModels []model.IP
 	var total int64
 
@@ -95,7 +95,7 @@ func (r *ipRepository) FindAll(ctx context.Context, limit, offset int) ([]*domai
 		return nil, 0, domainErrors.NewInternalError("failed to find ip allocations", err)
 	}
 
-	allocations := make([]*domain.IP, 0, len(gormModels))
+	allocations := make([]*entity.IP, 0, len(gormModels))
 	for _, dbModel := range gormModels {
 		allocations = append(allocations, ipModelToDomain(&dbModel))
 	}
@@ -114,7 +114,7 @@ func (r *ipRepository) ExistsInSubnet(ctx context.Context, subnetID int, ipAddre
 	return count > 0, nil
 }
 
-func domainToIPModel(ip *domain.IP) *model.IP {
+func domainToIPModel(ip *entity.IP) *model.IP {
 	return &model.IP{
 		ID:         ip.ID,
 		SubnetID:   ip.SubnetID,
@@ -128,13 +128,13 @@ func domainToIPModel(ip *domain.IP) *model.IP {
 	}
 }
 
-func ipModelToDomain(gormModel *model.IP) *domain.IP {
-	return &domain.IP{
+func ipModelToDomain(gormModel *model.IP) *entity.IP {
+	return &entity.IP{
 		ID:         gormModel.ID,
 		SubnetID:   gormModel.SubnetID,
 		IPAddress:  gormModel.IPAddress,
 		MACAddress: gormModel.MACAddress,
-		Status:     domain.AllocationStatus(gormModel.Status),
+		Status:     entity.AllocationStatus(gormModel.Status),
 		Hostname:   gormModel.Hostname,
 		Note:       gormModel.Note,
 		CreatedAt:  gormModel.CreatedAt,

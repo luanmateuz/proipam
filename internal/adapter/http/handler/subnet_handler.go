@@ -6,7 +6,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/luanmateuz/proipam/internal/adapter/http/dto"
-	"github.com/luanmateuz/proipam/internal/domain"
+	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/usecase/subnet"
 )
 
@@ -177,7 +177,7 @@ func (h *SubnetHandler) DeleteSubnet(ctx *gin.Context) {
 	ctx.JSON(http.StatusNoContent, nil)
 }
 
-func mapSubnetToResponse(subnet *domain.Subnet) dto.SubnetResponse {
+func mapSubnetToResponse(subnet *entity.Subnet) dto.SubnetResponse {
 	return dto.SubnetResponse{
 		ID:           subnet.ID,
 		NetworkID:    subnet.NetworkID,

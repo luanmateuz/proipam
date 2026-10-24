@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/luanmateuz/proipam/internal/domain"
+	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/mocks"
 	"github.com/luanmateuz/proipam/pkg/errors"
 	"github.com/stretchr/testify/assert"
@@ -27,7 +27,7 @@ func TestCreateNetworkUseCase_Success(t *testing.T) {
 
 	mockOrgRepo.EXPECT().Exists(ctx, 1).Return(true, nil).Once()
 	mockNetworkRepo.EXPECT().ExistsByNetworkCIDR(ctx, 1, "172.10.0.0", 16).Return(false, nil).Once()
-	mockNetworkRepo.EXPECT().Create(ctx, mock.MatchedBy(func(n *domain.Network) bool {
+	mockNetworkRepo.EXPECT().Create(ctx, mock.MatchedBy(func(n *entity.Network) bool {
 		return n.OrganizationID == 1 &&
 			n.Network == "172.10.0.0" &&
 			n.CIDR == 16 &&
@@ -69,7 +69,7 @@ func TestCreateNetworkUseCase_Error(t *testing.T) {
 	dbError := errors.NewInternalError("failed to create network", nil)
 	mockOrgRepo.EXPECT().Exists(ctx, 1).Return(true, nil).Once()
 	mockNetworkRepo.EXPECT().ExistsByNetworkCIDR(ctx, 1, "172.10.0.0", 16).Return(false, nil).Once()
-	mockNetworkRepo.EXPECT().Create(ctx, mock.AnythingOfType("*domain.Network")).Return(dbError).Once()
+	mockNetworkRepo.EXPECT().Create(ctx, mock.AnythingOfType("*entity.Network")).Return(dbError).Once()
 
 	useCase := NewCreateNetworkUseCase(mockNetworkRepo, mockOrgRepo)
 

@@ -6,7 +6,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/luanmateuz/proipam/internal/adapter/http/dto"
-	"github.com/luanmateuz/proipam/internal/domain"
+	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/usecase/ip"
 )
 
@@ -42,7 +42,7 @@ func (h *IPHandler) AllocateIP(ctx *gin.Context) {
 		SubnetID:   req.SubnetID,
 		IPAddress:  req.IPAddress,
 		MACAddress: req.MACAddress,
-		Status:     domain.AllocationStatus(req.Status),
+		Status:     entity.AllocationStatus(req.Status),
 		Hostname:   req.Hostname,
 		Note:       req.Note,
 	}
@@ -119,8 +119,8 @@ func (h *IPHandler) ListIPs(ctx *gin.Context) {
 
 	input := ip.ListIPInput{
 		SubnetID: subnetID,
-		Page: page,
-		Limit: limit,
+		Page:     page,
+		Limit:    limit,
 	}
 
 	output, err := h.listUC.Execute(ctx, input)
@@ -140,7 +140,7 @@ func (h *IPHandler) ListIPs(ctx *gin.Context) {
 	})
 }
 
-func mapIPToResponse(ip *domain.IP) dto.AllocateIPResponse {
+func mapIPToResponse(ip *entity.IP) dto.AllocateIPResponse {
 	return dto.AllocateIPResponse{
 		ID:         ip.ID,
 		SubnetID:   ip.SubnetID,

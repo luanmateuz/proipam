@@ -3,25 +3,25 @@ package ports
 import (
 	"context"
 
-	"github.com/luanmateuz/proipam/internal/domain"
+	"github.com/luanmateuz/proipam/internal/domain/entity"
 )
 
 type NetworkRepository interface {
 	// Create saves a new network block to the repository
 	// Returns error if network block if same network/CIDR already exists
-	Create(ctx context.Context, network *domain.Network) error
+	Create(ctx context.Context, network *entity.Network) error
 
 	// FindByID retrieves a network block by its ID
 	// Returns NotFoundError if network blocks not exits
-	FindByID(ctx context.Context, id int) (*domain.Network, error)
+	FindByID(ctx context.Context, id int) (*entity.Network, error)
 
 	// FindAll retrieves all networks blocks with pagination
 	// Returns empty slice if no network blocks exists
-	FindAll(ctx context.Context, limit, offset int) ([]*domain.Network, int64, error)
+	FindAll(ctx context.Context, limit, offset int) ([]*entity.Network, int64, error)
 
 	// Update updates an existing block in the repository
 	// Returns NotFoundError if block doesn't exist
-	Update(ctx context.Context, network *domain.Network) error
+	Update(ctx context.Context, network *entity.Network) error
 
 	// Delete removes a networks blocks
 	// Returns NotFoundError if network block doesn't exists

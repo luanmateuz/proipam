@@ -3,13 +3,13 @@ package ports
 import (
 	"context"
 
-	"github.com/luanmateuz/proipam/internal/domain"
+	"github.com/luanmateuz/proipam/internal/domain/entity"
 )
 
 type IPRepository interface {
 	// Create saves a new IP allocation to the repository
 	// Returns error if IP is already allocated in the subnet
-	Create(ctx context.Context, ip *domain.IP) error
+	Create(ctx context.Context, ip *entity.IP) error
 
 	// Delete removes an IP allocation from the repository (release IP)
 	// Returns NotFoundError if allocation doesnt exists
@@ -17,11 +17,11 @@ type IPRepository interface {
 
 	// FindBySubnetID retrives all IP allocations for specific subnet
 	// Returns empty slice if no allocations exists
-	FindBySubnetID(ctx context.Context, subnetID int, limit, offset int) ([]*domain.IP, int64, error)
+	FindBySubnetID(ctx context.Context, subnetID int, limit, offset int) ([]*entity.IP, int64, error)
 
 	// FindAll retrives all IP allocations from the repository
 	// Returns empty slice if no allocations exists
-	FindAll(ctx context.Context, limit, offset int) ([]*domain.IP, int64, error)
+	FindAll(ctx context.Context, limit, offset int) ([]*entity.IP, int64, error)
 
 	// ExistsInSubnet checks if an IP address is already allocated in a subnet
 	// Used to prevent duplicate IP allocations

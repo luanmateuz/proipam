@@ -3,7 +3,7 @@ package organization
 import (
 	"context"
 
-	"github.com/luanmateuz/proipam/internal/domain"
+	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/ports"
 	"github.com/luanmateuz/proipam/pkg/errors"
 )
@@ -16,7 +16,7 @@ type CreateOrganizationInput struct {
 }
 
 type CreateOrganizationOutput struct {
-	Organization *domain.Organization
+	Organization *entity.Organization
 }
 
 type CreateOrganizationUseCase struct {
@@ -38,7 +38,7 @@ func (uc *CreateOrganizationUseCase) Execute(ctx context.Context, input CreateOr
 		return nil, errors.NewConflictError("organization", "organization with this code already exists")
 	}
 
-	org, err := domain.NewOrganization(
+	org, err := entity.NewOrganization(
 		input.Name, input.Code, input.Description, input.Contact,
 	)
 	if err != nil {

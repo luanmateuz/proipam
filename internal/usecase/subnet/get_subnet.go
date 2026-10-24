@@ -3,7 +3,7 @@ package subnet
 import (
 	"context"
 
-	"github.com/luanmateuz/proipam/internal/domain"
+	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/ports"
 )
 
@@ -12,7 +12,7 @@ type GetSubnetInput struct {
 }
 
 type GetSubnetOutput struct {
-	Subnet *domain.Subnet
+	Subnet *entity.Subnet
 }
 
 type GetSubnetUseCase struct {

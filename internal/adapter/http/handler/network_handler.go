@@ -7,7 +7,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/luanmateuz/proipam/internal/adapter/http/dto"
-	"github.com/luanmateuz/proipam/internal/domain"
+	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/usecase/network"
 )
 
@@ -194,7 +194,7 @@ func (h *NetworkHandler) DeleteNetwork(ctx *gin.Context) {
 }
 
 // mapNetworkToResponse maps an organization entity to response DTO
-func mapNetworkToResponse(network *domain.Network) dto.NetworkResponse {
+func mapNetworkToResponse(network *entity.Network) dto.NetworkResponse {
 	return dto.NetworkResponse{
 		ID:               network.ID,
 		OrganizationID:   network.OrganizationID,

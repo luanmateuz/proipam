@@ -6,7 +6,7 @@ import (
 	"errors"
 
 	"github.com/luanmateuz/proipam/internal/adapter/repository/gorm/model"
-	"github.com/luanmateuz/proipam/internal/domain"
+	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/ports"
 	domainErrors "github.com/luanmateuz/proipam/pkg/errors"
 	"gorm.io/gorm"
@@ -20,7 +20,7 @@ func NewNetworkRepository(db *gorm.DB) ports.NetworkRepository {
 	return &networkRepository{db: db}
 }
 
-func (r *networkRepository) Create(ctx context.Context, network *domain.Network) error {
+func (r *networkRepository) Create(ctx context.Context, network *entity.Network) error {
 	gormModel := domainToNetworkModel(network)
 
 	if err := r.db.WithContext(ctx).Create(gormModel).Error; err != nil {
@@ -32,7 +32,7 @@ func (r *networkRepository) Create(ctx context.Context, network *domain.Network)
 	return nil
 }
 
-func (r *networkRepository) FindByID(ctx context.Context, id int) (*domain.Network, error) {
+func (r *networkRepository) FindByID(ctx context.Context, id int) (*entity.Network, error) {
 	var gormModel model.Network
 
 	err := r.db.WithContext(ctx).Where("id = ?", id).First(&gormModel).Error
@@ -47,7 +47,7 @@ func (r *networkRepository) FindByID(ctx context.Context, id int) (*domain.Netwo
 	return networkModelToDomain(&gormModel)
 }
 
-func (r *networkRepository) FindAll(ctx context.Context, limit, offset int) ([]*domain.Network, int64, error) {
+func (r *networkRepository) FindAll(ctx context.Context, limit, offset int) ([]*entity.Network, int64, error) {
 	var gormModels []model.Network
 	var total int64
 
@@ -62,7 +62,7 @@ func (r *networkRepository) FindAll(ctx context.Context, limit, offset int) ([]*
 		return nil, 0, domainErrors.NewInternalError("failed to find networks", err)
 	}
 
-	networks := make([]*domain.Network, 0, len(gormModels))
+	networks := make([]*entity.Network, 0, len(gormModels))
 	for _, gormModel := range gormModels {
 		tempNetwork, err := networkModelToDomain(&gormModel)
 		if err != nil {
@@ -74,7 +74,7 @@ func (r *networkRepository) FindAll(ctx context.Context, limit, offset int) ([]*
 	return networks, total, nil
 }
 
-func (r *networkRepository) Update(ctx context.Context, network *domain.Network) error {
+func (r *networkRepository) Update(ctx context.Context, network *entity.Network) error {
 	gormModel := domainToNetworkModel(network)
 
 	result := r.db.WithContext(ctx).Model(&model.Network{}).Where("id = ?", network.ID).Updates(map[string]any{
@@ -130,7 +130,7 @@ func (r *networkRepository) ExistsByNetworkCIDR(ctx context.Context, organizatio
 }
 
 // domainToNetworkModel converts a domain to a GORM model
-func domainToNetworkModel(network *domain.Network) *model.Network {
+func domainToNetworkModel(network *entity.Network) *model.Network {
 	tags := "[]"
 	if len(network.Tags) > 0 {
 		if data, err := json.Marshal(network.Tags); err == nil {
@@ -151,7 +151,7 @@ func domainToNetworkModel(network *domain.Network) *model.Network {
 }
 
 // networkModelToDomain converts a GORM model to a domain
-func networkModelToDomain(gormModel *model.Network) (*domain.Network, error) {
+func networkModelToDomain(gormModel *model.Network) (*entity.Network, error) {
 	// Parse tags from JSON string
 	var tags []string
 	if gormModel.Tags != "" && gormModel.Tags != "[]" {
@@ -163,7 +163,7 @@ func networkModelToDomain(gormModel *model.Network) (*domain.Network, error) {
 		tags = []string{}
 	}
 
-	return &domain.Network{
+	return &entity.Network{
 		ID:             gormModel.ID,
 		OrganizationID: gormModel.OrganizationID,
 		Network:        gormModel.Network,

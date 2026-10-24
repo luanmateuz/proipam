@@ -3,7 +3,7 @@ package subnet
 import (
 	"context"
 
-	"github.com/luanmateuz/proipam/internal/domain"
+	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/ports"
 	"github.com/luanmateuz/proipam/pkg/errors"
 )
@@ -18,7 +18,7 @@ type CreateSubnetInput struct {
 }
 
 type CreateSubnetOutput struct {
-	Subnet *domain.Subnet
+	Subnet *entity.Subnet
 }
 
 type CreateSubnetUseCase struct {
@@ -39,7 +39,7 @@ func (uc *CreateSubnetUseCase) Execute(ctx context.Context, input CreateSubnetIn
 		return nil, err
 	}
 
-	subnet, err := domain.NewSubnet(
+	subnet, err := entity.NewSubnet(
 		input.NetworkID,
 		input.Name,
 		input.Network,

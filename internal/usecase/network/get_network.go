@@ -3,7 +3,7 @@ package network
 import (
 	"context"
 
-	"github.com/luanmateuz/proipam/internal/domain"
+	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/ports"
 )
 
@@ -12,7 +12,7 @@ type GetNetworkInput struct {
 }
 
 type GetNetworkOutput struct {
-	Network *domain.Network
+	Network *entity.Network
 }
 
 type GetNetworkUseCase struct {
