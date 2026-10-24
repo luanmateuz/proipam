@@ -28,3 +28,7 @@ packages:
         config: { }
       NetworkRepository:
         config: { }
+      SubnetRepository:
+        config: { }
+      IPRepository:
+        config: { }

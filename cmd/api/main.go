@@ -45,7 +45,7 @@ func main() {
 	deleteOrganizationUC := organization.NewDeleteOrganizationUseCase(organiztionRepo)
 
 	createNetworkUC := network.NewCreateNetworkUseCase(networkRepo, organiztionRepo)
-	getNetworkUC := network.NewGetNetworkUseCase(networkRepo)
+	getNetworkUC := network.NewGetNetworkUseCase(networkRepo, ipRepo, ipCalculator)
 	listNetworkUC := network.NewListNetworkUseCase(networkRepo, subnetRepo, ipRepo, ipCalculator)
 	deleteNetworkUC := network.NewDeleteNetworkUseCase(networkRepo)
 	updateNetworkUC := network.NewUpdateNetworkUseCase(networkRepo)

@@ -87,7 +87,17 @@ func (h *NetworkHandler) GetNetwork(ctx *gin.Context) {
 		return
 	}
 
-	ctx.JSON(http.StatusOK, dto.MapNetworkToResponse(output.Network))
+	response := dto.NetworkSummaryResponse{
+		Network:       dto.MapNetworkToResponse(output.Network),
+		TotalIPs:      output.Statistics.TotalIPs,
+		UsableIPs:     output.Statistics.UsableIPs,
+		AllocatedIPPs: output.Statistics.AllocatedIPs,
+		AvailableIPs:  output.Statistics.AvailableIPs,
+		SubnetCount:   output.Statistics.SubnetCount,
+		Utilization:   output.Statistics.Utilization,
+	}
+
+	ctx.JSON(http.StatusOK, response)
 }
 
 // ListNetworks handles GET /networks
@@ -116,7 +126,6 @@ func (h *NetworkHandler) ListNetworks(ctx *gin.Context) {
 	if output.Networks != nil {
 		networks = make([]dto.NetworkSummaryResponse, len(output.Networks))
 		for i, network := range output.Networks {
-			// TODO: Add organization info
 			networks[i] = dto.MapNetworkSummaryToResponse(network)
 		}
 	}

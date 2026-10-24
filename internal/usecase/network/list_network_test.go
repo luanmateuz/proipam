@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/luanmateuz/proipam/internal/domain/entity"
+	"github.com/luanmateuz/proipam/internal/domain/service"
 	"github.com/luanmateuz/proipam/internal/mocks"
 	"github.com/luanmateuz/proipam/pkg/errors"
 	"github.com/stretchr/testify/assert"
@@ -14,6 +15,9 @@ import (
 
 func TestListNetworkUseCase_Success(t *testing.T) {
 	mockNetworkRepo := mocks.NewNetworkRepositoryMock(t)
+	mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
+	mockIPRepo := mocks.NewIPRepositoryMock(t)
+	calculator := service.NewIPCalculator()
 	ctx := context.Background()
 
 	expectedNetworks := []*entity.Network{
@@ -56,7 +60,16 @@ func TestListNetworkUseCase_Success(t *testing.T) {
 
 	mockNetworkRepo.EXPECT().FindAll(ctx, 10, 0).Return(expectedNetworks, int64(3), nil).Once()
 
-	useCase := NewListNetworkUseCase(mockNetworkRepo)
+	mockNetworkRepo.EXPECT().CountSubnets(ctx, 1).Return(int64(2), nil).Once()
+	mockIPRepo.EXPECT().CountByNetworkBlockID(ctx, 1).Return(int64(100), nil).Once()
+
+	mockNetworkRepo.EXPECT().CountSubnets(ctx, 2).Return(int64(5), nil).Once()
+	mockIPRepo.EXPECT().CountByNetworkBlockID(ctx, 2).Return(int64(500), nil).Once()
+
+	mockNetworkRepo.EXPECT().CountSubnets(ctx, 3).Return(int64(0), nil).Once()
+	mockIPRepo.EXPECT().CountByNetworkBlockID(ctx, 3).Return(int64(0), nil).Once()
+
+	useCase := NewListNetworkUseCase(mockNetworkRepo, mockSubnetRepo, mockIPRepo, calculator)
 
 	output, err := useCase.Execute(ctx, input)
 
@@ -66,25 +79,36 @@ func TestListNetworkUseCase_Success(t *testing.T) {
 
 	assert.Len(t, output.Networks, 3)
 	assert.Equal(t, 3, output.Total)
-	assert.Equal(t, expectedNetworks, output.Networks)
 
-	assert.Equal(t, 1, output.Networks[0].ID)
-	assert.Equal(t, "172.10.0.0", output.Networks[0].Network)
-	assert.Equal(t, 16, output.Networks[0].CIDR)
+	assert.Equal(t, 1, output.Networks[0].Network.ID)
+	assert.Equal(t, "172.10.0.0", output.Networks[0].Network.Network)
+	assert.Equal(t, 16, output.Networks[0].Network.CIDR)
+	assert.Equal(t, uint32(2), output.Networks[0].SubnetCount)
+	assert.Equal(t, uint32(100), output.Networks[0].AllocatedIPs)
+	assert.Greater(t, output.Networks[0].TotalIPs, uint32(0))
+	assert.Greater(t, output.Networks[0].UsableIPs, uint32(0))
 
-	assert.Equal(t, 2, output.Networks[1].ID)
-	assert.Equal(t, "10.0.0.0", output.Networks[1].Network)
-	assert.Equal(t, 8, output.Networks[1].CIDR)
+	assert.Equal(t, 2, output.Networks[1].Network.ID)
+	assert.Equal(t, "10.0.0.0", output.Networks[1].Network.Network)
+	assert.Equal(t, 8, output.Networks[1].Network.CIDR)
+	assert.Equal(t, uint32(5), output.Networks[1].SubnetCount)
+	assert.Equal(t, uint32(500), output.Networks[1].AllocatedIPs)
 
-	assert.Equal(t, 3, output.Networks[2].ID)
-	assert.Equal(t, "192.168.0.0", output.Networks[2].Network)
-	assert.Equal(t, 16, output.Networks[2].CIDR)
+	assert.Equal(t, 3, output.Networks[2].Network.ID)
+	assert.Equal(t, "192.168.0.0", output.Networks[2].Network.Network)
+	assert.Equal(t, 16, output.Networks[2].Network.CIDR)
+	assert.Equal(t, uint32(0), output.Networks[2].SubnetCount)
+	assert.Equal(t, uint32(0), output.Networks[2].AllocatedIPs)
 
 	mockNetworkRepo.AssertExpectations(t)
+	mockIPRepo.AssertExpectations(t)
 }
 
 func TestListNetworkUseCase_EmptyList(t *testing.T) {
 	mockNetworkRepo := mocks.NewNetworkRepositoryMock(t)
+	mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
+	mockIPRepo := mocks.NewIPRepositoryMock(t)
+	calculator := service.NewIPCalculator()
 	ctx := context.Background()
 
 	input := ListNetworkInput{
@@ -94,7 +118,7 @@ func TestListNetworkUseCase_EmptyList(t *testing.T) {
 
 	mockNetworkRepo.EXPECT().FindAll(ctx, 10, 0).Return([]*entity.Network{}, int64(0), nil).Once()
 
-	useCase := NewListNetworkUseCase(mockNetworkRepo)
+	useCase := NewListNetworkUseCase(mockNetworkRepo, mockSubnetRepo, mockIPRepo, calculator)
 
 	output, err := useCase.Execute(ctx, input)
 
@@ -111,6 +135,9 @@ func TestListNetworkUseCase_EmptyList(t *testing.T) {
 
 func TestListNetworkUseCase_RepositoryError(t *testing.T) {
 	mockNetworkRepo := mocks.NewNetworkRepositoryMock(t)
+	mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
+	mockIPRepo := mocks.NewIPRepositoryMock(t)
+	calculator := service.NewIPCalculator()
 	ctx := context.Background()
 
 	input := ListNetworkInput{
@@ -121,7 +148,7 @@ func TestListNetworkUseCase_RepositoryError(t *testing.T) {
 	dbError := errors.NewInternalError("failed to list networks", nil)
 	mockNetworkRepo.EXPECT().FindAll(ctx, 10, 0).Return(nil, int64(0), dbError).Once()
 
-	useCase := NewListNetworkUseCase(mockNetworkRepo)
+	useCase := NewListNetworkUseCase(mockNetworkRepo, mockSubnetRepo, mockIPRepo, calculator)
 
 	output, err := useCase.Execute(ctx, input)
 
@@ -136,6 +163,9 @@ func TestListNetworkUseCase_RepositoryError(t *testing.T) {
 
 func TestListNetworkUseCase_SingleNetwork(t *testing.T) {
 	mockNetworkRepo := mocks.NewNetworkRepositoryMock(t)
+	mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
+	mockIPRepo := mocks.NewIPRepositoryMock(t)
+	calculator := service.NewIPCalculator()
 	ctx := context.Background()
 
 	expectedNetworks := []*entity.Network{
@@ -157,8 +187,10 @@ func TestListNetworkUseCase_SingleNetwork(t *testing.T) {
 	}
 
 	mockNetworkRepo.EXPECT().FindAll(ctx, 10, 0).Return(expectedNetworks, int64(1), nil).Once()
+	mockNetworkRepo.EXPECT().CountSubnets(ctx, 1).Return(int64(1), nil).Once()
+	mockIPRepo.EXPECT().CountByNetworkBlockID(ctx, 1).Return(int64(50), nil).Once()
 
-	useCase := NewListNetworkUseCase(mockNetworkRepo)
+	useCase := NewListNetworkUseCase(mockNetworkRepo, mockSubnetRepo, mockIPRepo, calculator)
 
 	output, err := useCase.Execute(ctx, input)
 
@@ -168,15 +200,21 @@ func TestListNetworkUseCase_SingleNetwork(t *testing.T) {
 
 	assert.Len(t, output.Networks, 1)
 	assert.Equal(t, 1, output.Total)
-	assert.Equal(t, 1, output.Networks[0].ID)
-	assert.Equal(t, "172.10.0.0", output.Networks[0].Network)
-	assert.Equal(t, 16, output.Networks[0].CIDR)
+	assert.Equal(t, 1, output.Networks[0].Network.ID)
+	assert.Equal(t, "172.10.0.0", output.Networks[0].Network.Network)
+	assert.Equal(t, 16, output.Networks[0].Network.CIDR)
+	assert.Equal(t, uint32(1), output.Networks[0].SubnetCount)
+	assert.Equal(t, uint32(50), output.Networks[0].AllocatedIPs)
 
 	mockNetworkRepo.AssertExpectations(t)
+	mockIPRepo.AssertExpectations(t)
 }
 
 func TestListNetworkUseCase_DefaultLimit(t *testing.T) {
 	mockNetworkRepo := mocks.NewNetworkRepositoryMock(t)
+	mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
+	mockIPRepo := mocks.NewIPRepositoryMock(t)
+	calculator := service.NewIPCalculator()
 	ctx := context.Background()
 
 	expectedNetworks := []*entity.Network{
@@ -199,8 +237,10 @@ func TestListNetworkUseCase_DefaultLimit(t *testing.T) {
 	}
 
 	mockNetworkRepo.EXPECT().FindAll(ctx, 10, 0).Return(expectedNetworks, int64(1), nil).Once()
+	mockNetworkRepo.EXPECT().CountSubnets(ctx, 1).Return(int64(0), nil).Once()
+	mockIPRepo.EXPECT().CountByNetworkBlockID(ctx, 1).Return(int64(0), nil).Once()
 
-	useCase := NewListNetworkUseCase(mockNetworkRepo)
+	useCase := NewListNetworkUseCase(mockNetworkRepo, mockSubnetRepo, mockIPRepo, calculator)
 
 	output, err := useCase.Execute(ctx, input)
 
@@ -211,10 +251,14 @@ func TestListNetworkUseCase_DefaultLimit(t *testing.T) {
 	assert.Equal(t, 1, output.Total)
 
 	mockNetworkRepo.AssertExpectations(t)
+	mockIPRepo.AssertExpectations(t)
 }
 
 func TestListNetworkUseCase_WithPagination(t *testing.T) {
 	mockNetworkRepo := mocks.NewNetworkRepositoryMock(t)
+	mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
+	mockIPRepo := mocks.NewIPRepositoryMock(t)
+	calculator := service.NewIPCalculator()
 	ctx := context.Background()
 
 	// First page
@@ -247,8 +291,12 @@ func TestListNetworkUseCase_WithPagination(t *testing.T) {
 	}
 
 	mockNetworkRepo.EXPECT().FindAll(ctx, 2, 0).Return(firstPageNetworks, int64(5), nil).Once()
+	mockNetworkRepo.EXPECT().CountSubnets(ctx, 1).Return(int64(1), nil).Once()
+	mockIPRepo.EXPECT().CountByNetworkBlockID(ctx, 1).Return(int64(10), nil).Once()
+	mockNetworkRepo.EXPECT().CountSubnets(ctx, 2).Return(int64(3), nil).Once()
+	mockIPRepo.EXPECT().CountByNetworkBlockID(ctx, 2).Return(int64(200), nil).Once()
 
-	useCase := NewListNetworkUseCase(mockNetworkRepo)
+	useCase := NewListNetworkUseCase(mockNetworkRepo, mockSubnetRepo, mockIPRepo, calculator)
 
 	output, err := useCase.Execute(ctx, input)
 
@@ -257,14 +305,18 @@ func TestListNetworkUseCase_WithPagination(t *testing.T) {
 
 	assert.Len(t, output.Networks, 2)
 	assert.Equal(t, 5, output.Total) // Total records in database
-	assert.Equal(t, 1, output.Networks[0].ID)
-	assert.Equal(t, 2, output.Networks[1].ID)
+	assert.Equal(t, 1, output.Networks[0].Network.ID)
+	assert.Equal(t, 2, output.Networks[1].Network.ID)
 
 	mockNetworkRepo.AssertExpectations(t)
+	mockIPRepo.AssertExpectations(t)
 }
 
 func TestListNetworkUseCase_SecondPage(t *testing.T) {
 	mockNetworkRepo := mocks.NewNetworkRepositoryMock(t)
+	mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
+	mockIPRepo := mocks.NewIPRepositoryMock(t)
+	calculator := service.NewIPCalculator()
 	ctx := context.Background()
 
 	// Second page
@@ -297,8 +349,12 @@ func TestListNetworkUseCase_SecondPage(t *testing.T) {
 	}
 
 	mockNetworkRepo.EXPECT().FindAll(ctx, 2, 2).Return(secondPageNetworks, int64(5), nil).Once()
+	mockNetworkRepo.EXPECT().CountSubnets(ctx, 3).Return(int64(2), nil).Once()
+	mockIPRepo.EXPECT().CountByNetworkBlockID(ctx, 3).Return(int64(150), nil).Once()
+	mockNetworkRepo.EXPECT().CountSubnets(ctx, 4).Return(int64(0), nil).Once()
+	mockIPRepo.EXPECT().CountByNetworkBlockID(ctx, 4).Return(int64(0), nil).Once()
 
-	useCase := NewListNetworkUseCase(mockNetworkRepo)
+	useCase := NewListNetworkUseCase(mockNetworkRepo, mockSubnetRepo, mockIPRepo, calculator)
 
 	output, err := useCase.Execute(ctx, input)
 
@@ -307,8 +363,9 @@ func TestListNetworkUseCase_SecondPage(t *testing.T) {
 
 	assert.Len(t, output.Networks, 2)
 	assert.Equal(t, 5, output.Total)
-	assert.Equal(t, 3, output.Networks[0].ID)
-	assert.Equal(t, 4, output.Networks[1].ID)
+	assert.Equal(t, 3, output.Networks[0].Network.ID)
+	assert.Equal(t, 4, output.Networks[1].Network.ID)
 
 	mockNetworkRepo.AssertExpectations(t)
+	mockIPRepo.AssertExpectations(t)
 }
