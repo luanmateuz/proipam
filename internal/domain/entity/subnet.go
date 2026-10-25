@@ -36,7 +36,7 @@ func NewSubnet(networkID int, name, network string, cidr int, vlanID *int, descr
 		return nil, err
 	}
 
-	subnet.Network = iputil.GetNetworkAddress(network, cidr)
+	subnet.Network = iputil.GetNetworkAddress(subnet.Network, cidr)
 
 	return subnet, nil
 }
