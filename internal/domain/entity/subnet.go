@@ -149,3 +149,8 @@ func (s *Subnet) IsReserved(ip string) bool {
 
 	return ip == networkAddr || ip == broadcastAddr
 }
+
+func (s *Subnet) CalculateUtilization(allocatedIPs int) float64 {
+	usableIPs := s.GetUsableIPs()
+	return iputil.CalculateUtilization(allocatedIPs, usableIPs)
+}
