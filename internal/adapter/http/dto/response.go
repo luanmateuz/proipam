@@ -1,5 +1,12 @@
 package dto
 
+import (
+	"github.com/luanmateuz/proipam/internal/domain/entity"
+	"github.com/luanmateuz/proipam/internal/domain/service"
+	networkUC "github.com/luanmateuz/proipam/internal/usecase/network"
+	subnetUC "github.com/luanmateuz/proipam/internal/usecase/subnet"
+)
+
 type OrganizationResponse struct {
 	ID          int    `json:"id"`
 	Name        string `json:"name"`
@@ -24,6 +31,44 @@ type NetworkResponse struct {
 	UpdatedAt        string   `json:"updatedAt"`
 }
 
+type NetworkSummaryResponse struct {
+	Network       NetworkResponse `json:"network"`
+	TotalIPs      uint32          `json:"totalIPs"`
+	UsableIPs     uint32          `json:"usableIPs"`
+	AllocatedIPPs uint32          `json:"allocatedIPs"`
+	AvailableIPs  uint32          `json:"availableIPs"`
+	SubnetCount   uint32          `json:"subnetCount"`
+	Utilization   float64         `json:"utilization"`
+}
+
+// MapNetworkToResponse maps an organization entity to response DTO
+func MapNetworkToResponse(network *entity.Network) NetworkResponse {
+	return NetworkResponse{
+		ID:               network.ID,
+		OrganizationID:   network.OrganizationID,
+		Network:          network.Network,
+		BroadcastAddress: network.GetBroadcastAddress(), // TODO: move to statics block (impl. temporary)
+		CIDR:             network.CIDR,
+		CIDRNotation:     network.GetCIDRNotation(),
+		Description:      network.Description,
+		Tags:             network.Tags,
+		CreatedAt:        network.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
+		UpdatedAt:        network.UpdatedAt.Format("2006-01-02T15:04:05Z07:00"),
+	}
+}
+
+func MapNetworkSummaryToResponse(summary *networkUC.NetworkSummary) NetworkSummaryResponse {
+	return NetworkSummaryResponse{
+		Network:       MapNetworkToResponse(summary.Network),
+		TotalIPs:      summary.TotalIPs,
+		UsableIPs:     summary.UsableIPs,
+		AllocatedIPPs: summary.AllocatedIPs,
+		AvailableIPs:  summary.AvailableIPs,
+		SubnetCount:   summary.SubnetCount,
+		Utilization:   summary.Utilization,
+	}
+}
+
 type ErrorResponse struct {
 	Error ErrorDetail `json:"error"`
 }
@@ -45,6 +90,85 @@ type SubnetResponse struct {
 	VlanID       *int   `json:"vlanId"`
 	CreatedAt    string `json:"createdAt"`
 	UpdatedAt    string `json:"updatedAt"`
+}
+
+type SubnetSummaryResponse struct {
+	Subnet       SubnetResponse `json:"subnet"`
+	TotalIPs     uint32         `json:"totalIPs"`
+	UsableIPs    uint32         `json:"usableIPs"`
+	AllocatedIPs uint32         `json:"allocatedIPs"`
+	AvailableIPs uint32         `json:"availableIPs"`
+	Utilization  float64        `json:"utilization"`
+}
+
+type SubnetStatisticsResponse struct {
+	TotalIPs         uint32  `json:"totalIPs"`
+	UsableIPs        uint32  `json:"usableIPs"`
+	AllocatedIPPs    uint32  `json:"allocatedIPs"`
+	AvailableIPs     uint32  `json:"availableIPs"`
+	ReservedIPs      uint32  `json:"reservedIPs"`
+	AssignedIPs      uint32  `json:"assignedIPs"`
+	Utilization      float64 `json:"utilization"`
+	NetworkAddress   string  `json:"networkAddress"`
+	BroadcastAddress string  `json:"broadcastAddress"`
+	FirstUsableIP    string  `json:"firstUsableIP"`
+	LastUsableIP     string  `json:"lastUsableIP"`
+}
+
+type SubnetDetailResponse struct {
+	Subnet     SubnetResponse           `json:"subnet"`
+	Network    NetworkResponse          `json:"network"`
+	Statistics SubnetStatisticsResponse `json:"statistics"`
+}
+
+func MapSubnetToResponse(subnet *entity.Subnet) SubnetResponse {
+	return SubnetResponse{
+		ID:           subnet.ID,
+		NetworkID:    subnet.NetworkID,
+		Name:         subnet.Name,
+		Network:      subnet.Network,
+		CIDR:         subnet.CIDR,
+		CIDRNotation: subnet.GetCIDRNotation(),
+		Description:  subnet.Description,
+		VlanID:       subnet.VlanID,
+		CreatedAt:    subnet.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
+		UpdatedAt:    subnet.UpdatedAt.Format("2006-01-02T15:04:05Z07:00"),
+	}
+}
+
+func MapSubnetSummaryToResponse(summary *subnetUC.SubnetSummary) SubnetSummaryResponse {
+	return SubnetSummaryResponse{
+		Subnet:       MapSubnetToResponse(summary.Subnet),
+		TotalIPs:     summary.TotalIPs,
+		UsableIPs:    summary.UsableIPs,
+		AllocatedIPs: summary.AllocatedIPs,
+		AvailableIPs: summary.AvailableIPs,
+		Utilization:  summary.Utilization,
+	}
+}
+
+func MapSubnetStatisticsResponse(stats *service.SubnetStatistics) SubnetStatisticsResponse {
+	return SubnetStatisticsResponse{
+		TotalIPs:         stats.TotalIPs,
+		UsableIPs:        stats.UsableIPs,
+		AllocatedIPPs:    stats.AllocatedIPs,
+		AvailableIPs:     stats.AvailableIPs,
+		ReservedIPs:      stats.ReservedIPs,
+		AssignedIPs:      stats.AssignedIPs,
+		Utilization:      stats.Utilization,
+		NetworkAddress:   stats.NetworkAddress,
+		BroadcastAddress: stats.BroadcastAddress,
+		FirstUsableIP:    stats.FirstUsableIP,
+		LastUsableIP:     stats.LastUsableIP,
+	}
+}
+
+func MapSubnetDetailResponse(output *subnetUC.GetSubnetOutput) SubnetDetailResponse {
+	return SubnetDetailResponse{
+		Subnet:     MapSubnetToResponse(output.Subnet),
+		Network:    MapNetworkToResponse(output.Network),
+		Statistics: MapSubnetStatisticsResponse(output.Statistics),
+	}
 }
 
 type AllocateIPResponse struct {

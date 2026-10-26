@@ -13,6 +13,7 @@ import (
 	httpAdapter "github.com/luanmateuz/proipam/internal/adapter/http"
 	"github.com/luanmateuz/proipam/internal/adapter/http/handler"
 	repo "github.com/luanmateuz/proipam/internal/adapter/repository/gorm"
+	"github.com/luanmateuz/proipam/internal/domain/service"
 	"github.com/luanmateuz/proipam/internal/usecase/ip"
 	"github.com/luanmateuz/proipam/internal/usecase/network"
 	"github.com/luanmateuz/proipam/internal/usecase/organization"
@@ -33,6 +34,9 @@ func main() {
 	ipRepo := repo.NewIPRepository(db)
 	log.Println("repositories initialized")
 
+	// Init Services
+	ipCalculator := service.NewIPCalculator()
+
 	// Init UseCases
 	createOrganizationUC := organization.NewCreateOrganizationUseCase(organiztionRepo)
 	getOrganizationUC := organization.NewGetOrganizationUseCase(organiztionRepo)
@@ -41,14 +45,14 @@ func main() {
 	deleteOrganizationUC := organization.NewDeleteOrganizationUseCase(organiztionRepo)
 
 	createNetworkUC := network.NewCreateNetworkUseCase(networkRepo, organiztionRepo)
-	getNetworkUC := network.NewGetNetworkUseCase(networkRepo)
-	listNetworkUC := network.NewListNetworkUseCase(networkRepo)
+	getNetworkUC := network.NewGetNetworkUseCase(networkRepo, ipRepo, ipCalculator)
+	listNetworkUC := network.NewListNetworkUseCase(networkRepo, subnetRepo, ipRepo, ipCalculator)
 	deleteNetworkUC := network.NewDeleteNetworkUseCase(networkRepo)
 	updateNetworkUC := network.NewUpdateNetworkUseCase(networkRepo)
 
 	createSubnetUC := subnet.NewCreateSubnetUseCase(networkRepo, subnetRepo)
-	getSubnetUC := subnet.NewGetSubnetUseCase(subnetRepo)
-	listSubnetUC := subnet.NewListSubnetUseCase(subnetRepo)
+	getSubnetUC := subnet.NewGetSubnetUseCase(subnetRepo, networkRepo, ipCalculator)
+	listSubnetUC := subnet.NewListSubnetUseCase(subnetRepo, ipCalculator)
 	deleteSubnetUC := subnet.NewDeleteSubnetUseCase(subnetRepo)
 	updateSubnetUC := subnet.NewUpdateSubnetUseCase(subnetRepo)
 

@@ -1,4 +1,4 @@
-package domain
+package entity
 
 import (
 	"strings"
@@ -78,6 +78,14 @@ func emptyTag(tags []string) []string {
 	return tags_filter
 }
 
+func (n *Network) GetTotalIPs() int {
+	return iputil.GetTotalIPs(n.CIDR)
+}
+
+func (n *Network) GetUsableIPs() int {
+	return iputil.GetUsableIPs(n.CIDR)
+}
+
 // GetCIDRNotation returns the network block in CIDR notation (e.g., '10.0.0.0/8')
 func (n *Network) GetCIDRNotation() string {
 	return iputil.FormatCIDR(n.Network, n.CIDR)
@@ -91,4 +99,9 @@ func (n *Network) GetNetworkAddress() string {
 // GetBroadcastAddress return the broadcast address
 func (n *Network) GetBroadcastAddress() string {
 	return iputil.GetBroadcastAddress(n.Network, n.CIDR)
+}
+
+func (n *Network) CalculateUtilization(allocatedIPs int) float64 {
+	usableIPs := n.GetUsableIPs()
+	return iputil.CalculateUtilization(allocatedIPs, usableIPs)
 }

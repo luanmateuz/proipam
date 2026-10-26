@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/luanmateuz/proipam/internal/domain"
+	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/mocks"
 	"github.com/luanmateuz/proipam/pkg/errors"
 	"github.com/stretchr/testify/assert"
@@ -16,7 +16,7 @@ func TestGetOrganizationUseCase_Success(t *testing.T) {
 	mockOrgRepo := mocks.NewOrganizationRepositoryMock(t)
 	ctx := context.Background()
 
-	expectedOrg := &domain.Organization{
+	expectedOrg := &entity.Organization{
 		ID:          1,
 		Name:        "Test Organization",
 		Code:        "TEST-ORG",

@@ -3,7 +3,7 @@ package organization
 import (
 	"context"
 
-	"github.com/luanmateuz/proipam/internal/domain"
+	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/ports"
 	"github.com/luanmateuz/proipam/pkg/errors"
 )
@@ -17,7 +17,7 @@ type UpdateOrganizationInput struct {
 }
 
 type UpdateOrganizationOutput struct {
-	Organization *domain.Organization
+	Organization *entity.Organization
 }
 
 type UpdateOrganizationUseCase struct {

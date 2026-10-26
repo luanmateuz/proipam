@@ -3,7 +3,7 @@ package network
 import (
 	"context"
 
-	"github.com/luanmateuz/proipam/internal/domain"
+	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/ports"
 )
 
@@ -14,7 +14,7 @@ type UpdateNetworkInput struct {
 }
 
 type UpdateNetworkOutput struct {
-	Network *domain.Network
+	Network *entity.Network
 }
 
 type UpdateNetworkUseCase struct {

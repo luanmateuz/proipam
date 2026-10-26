@@ -3,7 +3,7 @@ package organization
 import (
 	"context"
 
-	"github.com/luanmateuz/proipam/internal/domain"
+	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/ports"
 )
 
@@ -14,7 +14,7 @@ type ListOrganizationInput struct {
 }
 
 type ListOrganizationOutput struct {
-	Organizations []*domain.Organization
+	Organizations []*entity.Organization
 	Total         int
 }
 
@@ -29,7 +29,7 @@ func NewListOrganizationUseCase(orgRepository ports.OrganizationRepository) *Lis
 }
 
 func (uc *ListOrganizationUseCase) Execute(ctx context.Context, input ListOrganizationInput) (*ListOrganizationOutput, error) {
-	var organizations []*domain.Organization
+	var organizations []*entity.Organization
 	var err error
 
 	var totalCount int64

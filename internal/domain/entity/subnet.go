@@ -1,4 +1,4 @@
-package domain
+package entity
 
 import (
 	"strings"
@@ -36,7 +36,7 @@ func NewSubnet(networkID int, name, network string, cidr int, vlanID *int, descr
 		return nil, err
 	}
 
-	subnet.Network = iputil.GetNetworkAddress(network, cidr)
+	subnet.Network = iputil.GetNetworkAddress(subnet.Network, cidr)
 
 	return subnet, nil
 }
@@ -148,4 +148,9 @@ func (s *Subnet) IsReserved(ip string) bool {
 	broadcastAddr := s.GetBroadcastAddress()
 
 	return ip == networkAddr || ip == broadcastAddr
+}
+
+func (s *Subnet) CalculateUtilization(allocatedIPs int) float64 {
+	usableIPs := s.GetUsableIPs()
+	return iputil.CalculateUtilization(allocatedIPs, usableIPs)
 }

@@ -3,7 +3,7 @@ package ip
 import (
 	"context"
 
-	"github.com/luanmateuz/proipam/internal/domain"
+	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/ports"
 )
 
@@ -14,8 +14,8 @@ type ListIPInput struct {
 }
 
 type AllocationSummary struct {
-	Allocation *domain.IP
-	Subnet     *domain.Subnet
+	Allocation *entity.IP
+	Subnet     *entity.Subnet
 }
 
 type ListIPOutput struct {
@@ -36,7 +36,7 @@ func NewListIPUseCase(ipRepo ports.IPRepository, subnetRepo ports.SubnetReposito
 }
 
 func (uc *ListIPUseCase) Execute(ctx context.Context, input ListIPInput) (*ListIPOutput, error) {
-	var allocations []*domain.IP // ip allocations
+	var allocations []*entity.IP // ip allocations
 	var err error
 
 	var totalCount int64
@@ -62,7 +62,7 @@ func (uc *ListIPUseCase) Execute(ctx context.Context, input ListIPInput) (*ListI
 	summaries := make([]*AllocationSummary, 0, len(allocations))
 
 	// keep track of fetched subnets to avoid duplicates queries (simple cache)
-	subnetCache := make(map[int]*domain.Subnet)
+	subnetCache := make(map[int]*entity.Subnet)
 	for _, allocation := range allocations {
 		subnet, exists := subnetCache[allocation.SubnetID]
 		if !exists {

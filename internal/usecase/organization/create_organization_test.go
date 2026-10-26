@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/luanmateuz/proipam/internal/domain"
+	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/mocks"
 	ipamerrors "github.com/luanmateuz/proipam/pkg/errors"
 	"github.com/stretchr/testify/assert"
@@ -25,7 +25,7 @@ func TestCreateOrganizationUseCase_Success(t *testing.T) {
 
 	mockOrgRepo.EXPECT().ExistsByCode(ctx, "TEST-ORG", 0).Return(false, nil).Once()
 
-	mockOrgRepo.EXPECT().Create(ctx, mock.MatchedBy(func(org *domain.Organization) bool {
+	mockOrgRepo.EXPECT().Create(ctx, mock.MatchedBy(func(org *entity.Organization) bool {
 		return org.Name == "Test Organization" && org.Code == "TEST-ORG" && org.Description == "Description about Organization." && org.Contact == "test@organization.com" && org.Active == true
 	})).Return(nil).Once()
 
@@ -123,7 +123,7 @@ func TestCreateOrganizationUseCase_CodeNormalization(t *testing.T) {
 
 	mockOrgRepo.EXPECT().ExistsByCode(ctx, "test-org", 0).Return(false, nil).Once()
 
-	mockOrgRepo.EXPECT().Create(ctx, mock.MatchedBy(func(organization *domain.Organization) bool {
+	mockOrgRepo.EXPECT().Create(ctx, mock.MatchedBy(func(organization *entity.Organization) bool {
 		return organization.Code == "TEST-ORG"
 	})).Return(nil).Once()
 

@@ -7,7 +7,6 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/luanmateuz/proipam/internal/adapter/http/dto"
-	"github.com/luanmateuz/proipam/internal/domain"
 	"github.com/luanmateuz/proipam/internal/usecase/network"
 )
 
@@ -60,7 +59,7 @@ func (h *NetworkHandler) CreateNetwork(ctx *gin.Context) {
 		return
 	}
 
-	networkResponse := mapNetworkToResponse(output.Network)
+	networkResponse := dto.MapNetworkToResponse(output.Network)
 	// TODO: Add OrganizationName in networkResponse
 	ctx.JSON(http.StatusCreated, networkResponse)
 }
@@ -88,29 +87,52 @@ func (h *NetworkHandler) GetNetwork(ctx *gin.Context) {
 		return
 	}
 
-	ctx.JSON(http.StatusOK, mapNetworkToResponse(output.Network))
+	response := dto.NetworkSummaryResponse{
+		Network:       dto.MapNetworkToResponse(output.Network),
+		TotalIPs:      output.Statistics.TotalIPs,
+		UsableIPs:     output.Statistics.UsableIPs,
+		AllocatedIPPs: output.Statistics.AllocatedIPs,
+		AvailableIPs:  output.Statistics.AvailableIPs,
+		SubnetCount:   output.Statistics.SubnetCount,
+		Utilization:   output.Statistics.Utilization,
+	}
+
+	ctx.JSON(http.StatusOK, response)
 }
 
 // ListNetworks handles GET /networks
 func (h *NetworkHandler) ListNetworks(ctx *gin.Context) {
-	input := network.ListNetworkInput{}
+	limit, err := strconv.Atoi(ctx.DefaultQuery("limit", "10"))
+	if err != nil || limit < 1 || limit > 100 {
+		limit = 10
+	}
+	page, err := strconv.Atoi(ctx.DefaultQuery("page", "1"))
+	if err != nil || page < 1 {
+		page = 1
+	}
+
+	input := network.ListNetworkInput{
+		Limit: limit,
+		Page:  page,
+	}
+
 	output, err := h.listUC.Execute(ctx, input)
 	if err != nil {
 		handleError(ctx, err)
 		return
 	}
 
-	networks := make([]dto.NetworkResponse, 0)
+	networks := make([]dto.NetworkSummaryResponse, 0)
 	if output.Networks != nil {
-		networks = make([]dto.NetworkResponse, len(output.Networks))
+		networks = make([]dto.NetworkSummaryResponse, len(output.Networks))
 		for i, network := range output.Networks {
-			networks[i] = mapNetworkToResponse(network)
+			networks[i] = dto.MapNetworkSummaryToResponse(network)
 		}
 	}
 
 	ctx.JSON(http.StatusOK, gin.H{
 		"networks": networks,
-		"total":    len(networks),
+		"total":    output.Total,
 	})
 }
 
@@ -150,7 +172,7 @@ func (h *NetworkHandler) UpdateNetwork(ctx *gin.Context) {
 		return
 	}
 
-	response := mapNetworkToResponse(output.Network)
+	response := dto.MapNetworkToResponse(output.Network)
 	ctx.JSON(http.StatusOK, response)
 }
 
@@ -178,20 +200,4 @@ func (h *NetworkHandler) DeleteNetwork(ctx *gin.Context) {
 	}
 
 	ctx.JSON(http.StatusNoContent, nil)
-}
-
-// mapNetworkToResponse maps an organization entity to response DTO
-func mapNetworkToResponse(network *domain.Network) dto.NetworkResponse {
-	return dto.NetworkResponse{
-		ID:               network.ID,
-		OrganizationID:   network.OrganizationID,
-		Network:          network.Network,
-		BroadcastAddress: network.GetBroadcastAddress(),  // TODO: move to statics block (impl. temporary)
-		CIDR:             network.CIDR,
-		CIDRNotation:     network.GetCIDRNotation(),
-		Description:      network.Description,
-		Tags:             network.Tags,
-		CreatedAt:        network.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
-		UpdatedAt:        network.UpdatedAt.Format("2006-01-02T15:04:05Z07:00"),
-	}
 }

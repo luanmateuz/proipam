@@ -6,7 +6,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/luanmateuz/proipam/internal/adapter/http/dto"
-	"github.com/luanmateuz/proipam/internal/domain"
+	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/usecase/organization"
 )
 
@@ -198,7 +198,7 @@ func (h *OrganizationHandler) DeleteOrganization(ctx *gin.Context) {
 }
 
 // mapOrganizationToResponse maps an organization entity to response DTO
-func mapOrganizationToResponse(org *domain.Organization) dto.OrganizationResponse {
+func mapOrganizationToResponse(org *entity.Organization) dto.OrganizationResponse {
 	return dto.OrganizationResponse{
 		ID:          org.ID,
 		Name:        org.Name,

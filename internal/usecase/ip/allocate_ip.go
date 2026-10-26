@@ -3,7 +3,7 @@ package ip
 import (
 	"context"
 
-	"github.com/luanmateuz/proipam/internal/domain"
+	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/ports"
 	"github.com/luanmateuz/proipam/pkg/errors"
 )
@@ -12,13 +12,13 @@ type AllocateIPInput struct {
 	SubnetID   int
 	IPAddress  string
 	MACAddress string
-	Status     domain.AllocationStatus
+	Status     entity.AllocationStatus
 	Hostname   string
 	Note       string
 }
 
 type AllocateIPOutput struct {
-	IP *domain.IP
+	IP *entity.IP
 }
 
 type AllocateIPUseCase struct {
@@ -39,7 +39,7 @@ func (uc *AllocateIPUseCase) Execute(ctx context.Context, input AllocateIPInput)
 		return nil, err
 	}
 
-	ip, err := domain.NewIP(
+	ip, err := entity.NewIP(
 		input.SubnetID,
 		input.IPAddress,
 		input.MACAddress,

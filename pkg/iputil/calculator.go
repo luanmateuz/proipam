@@ -46,9 +46,19 @@ func GetFirstUsableIP(network string, cidr int) string {
 	return Uint32ToIP(firstUsable)
 }
 
+// GetLastUsableIP returns the last usable IP address (broadcast - 1)
 func GetLastUsableIP(network string, cidr int) string {
 	broadcastIP := GetBroadcastAddress(network, cidr)
 	broadcastUnit := IPToUint32(broadcastIP)
 	lastUsable := broadcastUnit - 1
 	return Uint32ToIP(lastUsable)
+}
+
+// CalculateUtilization calculates the utilization percentage
+func CalculateUtilization(allocatedIPs, totalUsableIPs int) float64 {
+	if totalUsableIPs == 0 {
+		return 0.0
+	}
+
+	return (float64(allocatedIPs) / float64(totalUsableIPs)) * 100.0
 }

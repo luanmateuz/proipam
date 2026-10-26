@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/luanmateuz/proipam/internal/domain"
+	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/mocks"
 	ipamerrors "github.com/luanmateuz/proipam/pkg/errors"
 	"github.com/stretchr/testify/assert"
@@ -17,7 +17,7 @@ func TestUpdateOrganizationUseCase_Success(t *testing.T) {
 	mockOrgRepo := mocks.NewOrganizationRepositoryMock(t)
 	ctx := context.Background()
 
-	existingOrganization := &domain.Organization{
+	existingOrganization := &entity.Organization{
 		ID:          1,
 		Name:        "Test Organization",
 		Code:        "TEST-ORG",
@@ -40,7 +40,7 @@ func TestUpdateOrganizationUseCase_Success(t *testing.T) {
 	// mockOrgRepo.EXPECT().ExistsByCode(ctx, "TEST-ORG", 0).Return(true, nil).Once()
 
 	mockOrgRepo.EXPECT().
-		Update(ctx, mock.MatchedBy(func(org *domain.Organization) bool {
+		Update(ctx, mock.MatchedBy(func(org *entity.Organization) bool {
 			return org.ID == 1 && org.Name == "Test Org Update" && org.Code == "TEST-ORG" && org.Description == "Description updated" && org.Contact == "updated@organization.com"
 		})).Return(nil).Once()
 
@@ -61,7 +61,7 @@ func TestUpdateOrganizationUseCase_Error(t *testing.T) {
 
 	dbError := ipamerrors.NewInternalError("failed to update organization", nil)
 
-	existingOrganization := &domain.Organization{
+	existingOrganization := &entity.Organization{
 		ID:          1,
 		Name:        "Test Organization",
 		Code:        "TEST-ORG",
@@ -129,7 +129,7 @@ func TestUpdateOrganizationUseCase_UpdateCode(t *testing.T) {
 	mockOrgRepo := mocks.NewOrganizationRepositoryMock(t)
 	ctx := context.Background()
 
-	existingOrganization := &domain.Organization{
+	existingOrganization := &entity.Organization{
 		ID:          1,
 		Name:        "Test Organization",
 		Code:        "TEST-ORG",
@@ -152,7 +152,7 @@ func TestUpdateOrganizationUseCase_UpdateCode(t *testing.T) {
 	mockOrgRepo.EXPECT().ExistsByCode(ctx, "TEST-UP", 0).Return(false, nil).Once()
 
 	mockOrgRepo.EXPECT().
-		Update(ctx, mock.MatchedBy(func(org *domain.Organization) bool {
+		Update(ctx, mock.MatchedBy(func(org *entity.Organization) bool {
 			return org.ID == 1 && org.Name == "Test Org Update" && org.Code == "TEST-UP" && org.Description == "Description updated" && org.Contact == "updated@organization.com"
 		})).Return(nil).Once()
 
@@ -173,7 +173,7 @@ func TestUpdateOrganizationUseCase_DuplicateCode(t *testing.T) {
 
 	conflictError := ipamerrors.NewConflictError("organization", "organization with this code already exists")
 
-	existingOrganization1 := &domain.Organization{
+	existingOrganization1 := &entity.Organization{
 		ID:          1,
 		Name:        "Test Organization",
 		Code:        "TEST-ORG",
@@ -213,7 +213,7 @@ func TestUpdateOrganizationUseCase_UpdateCodeExistsError(t *testing.T) {
 
 	dbError := ipamerrors.NewInternalError("failed to check organization code existence", nil)
 
-	existingOrganization1 := &domain.Organization{
+	existingOrganization1 := &entity.Organization{
 		ID:          1,
 		Name:        "Test Organization",
 		Code:        "TEST-ORG",
