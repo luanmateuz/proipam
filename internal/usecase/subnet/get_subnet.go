@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/luanmateuz/proipam/internal/domain/entity"
+	"github.com/luanmateuz/proipam/internal/domain/service"
 	"github.com/luanmateuz/proipam/internal/ports"
 )
 
@@ -12,16 +13,25 @@ type GetSubnetInput struct {
 }
 
 type GetSubnetOutput struct {
-	Subnet *entity.Subnet
+	Subnet     *entity.Subnet
+	Network    *entity.Network
+	Statistics *service.SubnetStatistics
 }
 
 type GetSubnetUseCase struct {
-	subnetRepository ports.SubnetRepository
+	subnetRepository  ports.SubnetRepository
+	networkRepository ports.NetworkRepository
+	calculator        *service.IPCalculator
 }
 
-func NewGetSubnetUseCase(subnetRepo ports.SubnetRepository) *GetSubnetUseCase {
+func NewGetSubnetUseCase(subnetRepo ports.SubnetRepository,
+	networkRepository ports.NetworkRepository,
+	calculator *service.IPCalculator,
+) *GetSubnetUseCase {
 	return &GetSubnetUseCase{
-		subnetRepository: subnetRepo,
+		subnetRepository:  subnetRepo,
+		networkRepository: networkRepository,
+		calculator:        calculator,
 	}
 }
 
@@ -31,7 +41,16 @@ func (uc *GetSubnetUseCase) Execute(ctx context.Context, input GetSubnetInput) (
 		return nil, err
 	}
 
+	networkBlock, err := uc.networkRepository.FindByID(ctx, subnet.NetworkID)
+	if err != nil {
+		return nil, err
+	}
+
+	statistics := uc.calculator.GetSubnetStatistics(subnet)
+
 	return &GetSubnetOutput{
-		Subnet: subnet,
+		Subnet:     subnet,
+		Network:    networkBlock,
+		Statistics: statistics,
 	}, nil
 }

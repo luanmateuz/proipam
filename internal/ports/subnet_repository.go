@@ -11,13 +11,25 @@ type SubnetRepository interface {
 	// Returns error if subnet with same network/CIDR already exits in the network block
 	Create(ctx context.Context, subnet *entity.Subnet) error
 
+	// FindAll retreives all subnets
+	// Return empty slice if no subnets exists
+	FindAll(ctx context.Context) ([]*entity.Subnet, error)
+
+	// FindAllWithPagination retrieves all subnets with pagination
+	// Returns subnets slice and total count
+	FindAllWithPagination(ctx context.Context, limit, offset int) ([]*entity.Subnet, int64, error)
+
 	// FindByID retrieves a subnet by its ID
 	// Returns NotFoundError if subnet not exits
 	FindByID(ctx context.Context, id int) (*entity.Subnet, error)
 
-	// FindAll retreives all subnets
-	// Return empty slice if no subnets exists
-	FindAll(ctx context.Context) ([]*entity.Subnet, error)
+	// FindByNetworkBlockID retrives all subnets belonging to a specific network block
+	// Returns a empty slice if no subnets exists for the network block
+	FindByNetworkBlockID(ctx context.Context, networkID int) ([]*entity.Subnet, error)
+
+	// FindByNetworkIDWithPagination retrieves subnets for a specific network with pagination
+	// Returns subnets slice and total count for the network
+	FindByNetworkIDWithPagination(ctx context.Context, networkID int, limit, offset int) ([]*entity.Subnet, int64, error)
 
 	// Update updates an existing subnet in the repository
 	// Returns NotFoundError if subnet doesn't exist
@@ -30,8 +42,4 @@ type SubnetRepository interface {
 	// ExistsByNetworkCIDR checks if a subnet with the given network and CIDR exists for an network block
 	// Returns true if subnet already exists
 	ExistsByNetworkCIDR(ctx context.Context, networkID int, network string, cidr int) (bool, error)
-
-	// FindByNetworkBlockID retrives all subnets belonging to a specific network block
-	// Returns a empty slice if no subnets exists for the network block
-	FindByNetworkBlockID(ctx context.Context, networkID int) ([]*entity.Subnet, error)
 }

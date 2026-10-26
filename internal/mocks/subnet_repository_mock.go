@@ -292,6 +292,86 @@ func (_c *SubnetRepositoryMock_FindAll_Call) RunAndReturn(run func(ctx context.C
 	return _c
 }
 
+// FindAllWithPagination provides a mock function for the type SubnetRepositoryMock
+func (_mock *SubnetRepositoryMock) FindAllWithPagination(ctx context.Context, limit int, offset int) ([]*entity.Subnet, int64, error) {
+	ret := _mock.Called(ctx, limit, offset)
+
+	if len(ret) == 0 {
+		panic("no return value specified for FindAllWithPagination")
+	}
+
+	var r0 []*entity.Subnet
+	var r1 int64
+	var r2 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int, int) ([]*entity.Subnet, int64, error)); ok {
+		return returnFunc(ctx, limit, offset)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int, int) []*entity.Subnet); ok {
+		r0 = returnFunc(ctx, limit, offset)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]*entity.Subnet)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, int, int) int64); ok {
+		r1 = returnFunc(ctx, limit, offset)
+	} else {
+		r1 = ret.Get(1).(int64)
+	}
+	if returnFunc, ok := ret.Get(2).(func(context.Context, int, int) error); ok {
+		r2 = returnFunc(ctx, limit, offset)
+	} else {
+		r2 = ret.Error(2)
+	}
+	return r0, r1, r2
+}
+
+// SubnetRepositoryMock_FindAllWithPagination_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindAllWithPagination'
+type SubnetRepositoryMock_FindAllWithPagination_Call struct {
+	*mock.Call
+}
+
+// FindAllWithPagination is a helper method to define mock.On call
+//   - ctx context.Context
+//   - limit int
+//   - offset int
+func (_e *SubnetRepositoryMock_Expecter) FindAllWithPagination(ctx any, limit any, offset any) *SubnetRepositoryMock_FindAllWithPagination_Call {
+	return &SubnetRepositoryMock_FindAllWithPagination_Call{Call: _e.mock.On("FindAllWithPagination", ctx, limit, offset)}
+}
+
+func (_c *SubnetRepositoryMock_FindAllWithPagination_Call) Run(run func(ctx context.Context, limit int, offset int)) *SubnetRepositoryMock_FindAllWithPagination_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 int
+		if args[1] != nil {
+			arg1 = args[1].(int)
+		}
+		var arg2 int
+		if args[2] != nil {
+			arg2 = args[2].(int)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *SubnetRepositoryMock_FindAllWithPagination_Call) Return(subnets []*entity.Subnet, n int64, err error) *SubnetRepositoryMock_FindAllWithPagination_Call {
+	_c.Call.Return(subnets, n, err)
+	return _c
+}
+
+func (_c *SubnetRepositoryMock_FindAllWithPagination_Call) RunAndReturn(run func(ctx context.Context, limit int, offset int) ([]*entity.Subnet, int64, error)) *SubnetRepositoryMock_FindAllWithPagination_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // FindByID provides a mock function for the type SubnetRepositoryMock
 func (_mock *SubnetRepositoryMock) FindByID(ctx context.Context, id int) (*entity.Subnet, error) {
 	ret := _mock.Called(ctx, id)
@@ -424,6 +504,92 @@ func (_c *SubnetRepositoryMock_FindByNetworkBlockID_Call) Return(subnets []*enti
 }
 
 func (_c *SubnetRepositoryMock_FindByNetworkBlockID_Call) RunAndReturn(run func(ctx context.Context, networkID int) ([]*entity.Subnet, error)) *SubnetRepositoryMock_FindByNetworkBlockID_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// FindByNetworkIDWithPagination provides a mock function for the type SubnetRepositoryMock
+func (_mock *SubnetRepositoryMock) FindByNetworkIDWithPagination(ctx context.Context, networkID int, limit int, offset int) ([]*entity.Subnet, int64, error) {
+	ret := _mock.Called(ctx, networkID, limit, offset)
+
+	if len(ret) == 0 {
+		panic("no return value specified for FindByNetworkIDWithPagination")
+	}
+
+	var r0 []*entity.Subnet
+	var r1 int64
+	var r2 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int, int, int) ([]*entity.Subnet, int64, error)); ok {
+		return returnFunc(ctx, networkID, limit, offset)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int, int, int) []*entity.Subnet); ok {
+		r0 = returnFunc(ctx, networkID, limit, offset)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]*entity.Subnet)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, int, int, int) int64); ok {
+		r1 = returnFunc(ctx, networkID, limit, offset)
+	} else {
+		r1 = ret.Get(1).(int64)
+	}
+	if returnFunc, ok := ret.Get(2).(func(context.Context, int, int, int) error); ok {
+		r2 = returnFunc(ctx, networkID, limit, offset)
+	} else {
+		r2 = ret.Error(2)
+	}
+	return r0, r1, r2
+}
+
+// SubnetRepositoryMock_FindByNetworkIDWithPagination_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindByNetworkIDWithPagination'
+type SubnetRepositoryMock_FindByNetworkIDWithPagination_Call struct {
+	*mock.Call
+}
+
+// FindByNetworkIDWithPagination is a helper method to define mock.On call
+//   - ctx context.Context
+//   - networkID int
+//   - limit int
+//   - offset int
+func (_e *SubnetRepositoryMock_Expecter) FindByNetworkIDWithPagination(ctx any, networkID any, limit any, offset any) *SubnetRepositoryMock_FindByNetworkIDWithPagination_Call {
+	return &SubnetRepositoryMock_FindByNetworkIDWithPagination_Call{Call: _e.mock.On("FindByNetworkIDWithPagination", ctx, networkID, limit, offset)}
+}
+
+func (_c *SubnetRepositoryMock_FindByNetworkIDWithPagination_Call) Run(run func(ctx context.Context, networkID int, limit int, offset int)) *SubnetRepositoryMock_FindByNetworkIDWithPagination_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 int
+		if args[1] != nil {
+			arg1 = args[1].(int)
+		}
+		var arg2 int
+		if args[2] != nil {
+			arg2 = args[2].(int)
+		}
+		var arg3 int
+		if args[3] != nil {
+			arg3 = args[3].(int)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+		)
+	})
+	return _c
+}
+
+func (_c *SubnetRepositoryMock_FindByNetworkIDWithPagination_Call) Return(subnets []*entity.Subnet, n int64, err error) *SubnetRepositoryMock_FindByNetworkIDWithPagination_Call {
+	_c.Call.Return(subnets, n, err)
+	return _c
+}
+
+func (_c *SubnetRepositoryMock_FindByNetworkIDWithPagination_Call) RunAndReturn(run func(ctx context.Context, networkID int, limit int, offset int) ([]*entity.Subnet, int64, error)) *SubnetRepositoryMock_FindByNetworkIDWithPagination_Call {
 	_c.Call.Return(run)
 	return _c
 }

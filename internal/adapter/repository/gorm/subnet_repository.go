@@ -54,6 +54,59 @@ func (r *subnetRepository) FindByID(ctx context.Context, id int) (*entity.Subnet
 	return subnetModelToDomain(&gormModel), nil
 }
 
+func (r *subnetRepository) FindByNetworkIDWithPagination(ctx context.Context, networkID int, limit, offset int) ([]*entity.Subnet, int64, error) {
+	var gormModels []model.Subnet
+	var totalCount int64
+
+	if err := r.db.WithContext(ctx).Model(&model.Subnet{}).Where("network_id = ?", networkID).Count(&totalCount).Error; err != nil {
+		return nil, 0, domainErrors.NewInternalError("failed to count subnets by network id", err)
+	}
+
+	err := r.db.WithContext(ctx).
+		Where("network_id = ?", networkID).
+		Limit(limit).
+		Offset(offset).
+		Order("id DESC").
+		Find(&gormModels).Error
+	if err != nil {
+		return nil, 0, domainErrors.NewInternalError("failed to find subnets by network id with pagination", err)
+	}
+
+	subnets := make([]*entity.Subnet, 0, len(gormModels))
+	for _, gormModel := range gormModels {
+		subnet := subnetModelToDomain(&gormModel)
+		subnets = append(subnets, subnet)
+	}
+
+	return subnets, totalCount, nil
+}
+
+func (r *subnetRepository) FindAllWithPagination(ctx context.Context, limit, offset int) ([]*entity.Subnet, int64, error) {
+	var gormModels []model.Subnet
+	var totalCount int64
+
+	if err := r.db.WithContext(ctx).Model(&model.Subnet{}).Count(&totalCount).Error; err != nil {
+		return nil, 0, domainErrors.NewInternalError("failed to count subnets", err)
+	}
+
+	err := r.db.WithContext(ctx).
+		Limit(limit).
+		Offset(offset).
+		Order("id DESC").
+		Find(&gormModels).Error
+	if err != nil {
+		return nil, 0, domainErrors.NewInternalError("failed to find subnets with pagination", err)
+	}
+
+	subnets := make([]*entity.Subnet, 0, len(gormModels))
+	for _, gormModel := range gormModels {
+		subnet := subnetModelToDomain(&gormModel)
+		subnets = append(subnets, subnet)
+	}
+
+	return subnets, totalCount, nil
+}
+
 func (r *subnetRepository) FindAll(ctx context.Context) ([]*entity.Subnet, error) {
 	var gormModels []model.Subnet
 

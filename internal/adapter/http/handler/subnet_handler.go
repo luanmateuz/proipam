@@ -6,7 +6,6 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/luanmateuz/proipam/internal/adapter/http/dto"
-	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/usecase/subnet"
 )
 
@@ -59,7 +58,7 @@ func (h *SubnetHandler) CreateSubnet(ctx *gin.Context) {
 		return
 	}
 
-	ctx.JSON(http.StatusCreated, mapSubnetToResponse(output.Subnet))
+	ctx.JSON(http.StatusCreated, dto.MapSubnetToResponse(output.Subnet))
 }
 
 // GetSubnet handles GET /subnets/:id
@@ -85,29 +84,119 @@ func (h *SubnetHandler) GetSubnet(ctx *gin.Context) {
 		return
 	}
 
-	ctx.JSON(http.StatusOK, mapSubnetToResponse(output.Subnet))
+	ctx.JSON(http.StatusOK, dto.MapSubnetDetailResponse(output))
 }
+
+// func (h *SubnetHandler) GetSubnet(ctx *gin.Context) {
+// 	networkIDStr := ctx.Query("networkId")
+// 	limitStr := ctx.DefaultQuery("limit", "10")
+// 	pageStr := ctx.DefaultQuery("page", "1")
+//
+// 	var networkID int
+// 	var err error
+//
+// 	if networkIDStr != "" {
+// 		networkID, err = strconv.Atoi(networkIDStr)
+// 		if err != nil {
+// 			ctx.JSON(http.StatusBadRequest, dto.ErrorResponse{
+// 				Error: dto.ErrorDetail{
+// 					Code:    "VALIDATION_ERROR",
+// 					Message: "networkId must be an integer",
+// 				},
+// 			})
+// 			return
+// 		}
+// 	}
+//
+// 	limit, err := strconv.Atoi(limitStr)
+// 	if err != nil || limit < 1 || limit > 100 {
+// 		limit = 10
+// 	}
+//
+// 	page, err := strconv.Atoi(pageStr)
+// 	if err != nil || page < 1 {
+// 		page = 1
+// 	}
+//
+// 	input := subnet.ListSubnetInput{
+// 		NetworkID: networkID,
+// 		Page:      page,
+// 		Limit:     limit,
+// 	}
+// 	output, err := h.listUC.Execute(ctx, input)
+// 	if err != nil {
+// 		handleError(ctx, err)
+// 		return
+// 	}
+//
+// 	subnets := make([]dto.SubnetResponse, 0)
+// 	if output.Subnets != nil {
+// 		subnets = make([]dto.SubnetResponse, len(output.Subnets))
+// 		for i, subnet := range output.Subnets {
+// 			subnets[i] = mapSubnetToResponse(subnet)
+// 		}
+// 	}
+//
+// 	ctx.JSON(http.StatusOK, gin.H{
+// 		"subnets": subnets,
+// 		"total":   output.Total,
+// 	})
+// }
 
 // ListSubnets handles GET /subnets
 func (h *SubnetHandler) ListSubnets(ctx *gin.Context) {
-	input := subnet.ListSubnetInput{}
+	networkIDStr := ctx.Query("networkId")
+	limitStr := ctx.DefaultQuery("limit", "10")
+	pageStr := ctx.DefaultQuery("page", "1")
+
+	var networkID int
+	var err error
+
+	if networkIDStr != "" {
+		networkID, err = strconv.Atoi(networkIDStr)
+		if err != nil {
+			ctx.JSON(http.StatusBadRequest, dto.ErrorResponse{
+				Error: dto.ErrorDetail{
+					Code:    "VALIDATION_ERROR",
+					Message: "networkId must be an integer",
+				},
+			})
+			return
+		}
+	}
+
+	limit, err := strconv.Atoi(limitStr)
+	if err != nil || limit < 1 || limit > 100 {
+		limit = 10
+	}
+
+	page, err := strconv.Atoi(pageStr)
+	if err != nil || page < 1 {
+		page = 1
+	}
+
+	input := subnet.ListSubnetInput{
+		NetworkID: networkID,
+		Page:      page,
+		Limit:     limit,
+	}
 	output, err := h.listUC.Execute(ctx, input)
 	if err != nil {
 		handleError(ctx, err)
 		return
 	}
 
-	subnets := make([]dto.SubnetResponse, 0)
+	subnets := make([]dto.SubnetSummaryResponse, 0)
 	if output.Subnets != nil {
-		subnets = make([]dto.SubnetResponse, len(output.Subnets))
-		for i, subnet := range output.Subnets {
-			subnets[i] = mapSubnetToResponse(subnet)
+		subnets = make([]dto.SubnetSummaryResponse, len(output.Subnets))
+		for i, subnetSummary := range output.Subnets {
+			subnets[i] = dto.MapSubnetSummaryToResponse(subnetSummary)
 		}
 	}
 
 	ctx.JSON(http.StatusOK, gin.H{
 		"subnets": subnets,
-		"total":   len(subnets),
+		"total":   output.Total,
 	})
 }
 
@@ -148,7 +237,7 @@ func (h *SubnetHandler) UpdateSubnet(ctx *gin.Context) {
 		return
 	}
 
-	ctx.JSON(http.StatusOK, mapSubnetToResponse(output.Subnet))
+	ctx.JSON(http.StatusOK, dto.MapSubnetToResponse(output.Subnet))
 }
 
 // DeleteSubnet handles DELETE /subnets/:id
@@ -175,19 +264,4 @@ func (h *SubnetHandler) DeleteSubnet(ctx *gin.Context) {
 	}
 
 	ctx.JSON(http.StatusNoContent, nil)
-}
-
-func mapSubnetToResponse(subnet *entity.Subnet) dto.SubnetResponse {
-	return dto.SubnetResponse{
-		ID:           subnet.ID,
-		NetworkID:    subnet.NetworkID,
-		Name:         subnet.Name,
-		Network:      subnet.Network,
-		CIDR:         subnet.CIDR,
-		CIDRNotation: subnet.GetCIDRNotation(),
-		Description:  subnet.Description,
-		VlanID:       subnet.VlanID,
-		CreatedAt:    subnet.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
-		UpdatedAt:    subnet.UpdatedAt.Format("2006-01-02T15:04:05Z07:00"),
-	}
 }

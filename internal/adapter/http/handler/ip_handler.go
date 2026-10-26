@@ -157,6 +157,6 @@ func mapIPToResponse(ip *entity.IP) dto.AllocateIPResponse {
 func toAllocationSummaryResponse(ip *ip.AllocationSummary) dto.AllocationSummaryResponse {
 	return dto.AllocationSummaryResponse{
 		Allocation: mapIPToResponse(ip.Allocation),
-		Subnet:     mapSubnetToResponse(ip.Subnet),
+		Subnet:     dto.MapSubnetToResponse(ip.Subnet),
 	}
 }

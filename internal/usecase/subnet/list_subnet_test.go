@@ -1,0 +1,480 @@
+package subnet
+
+import (
+	"context"
+	"testing"
+	"time"
+
+	"github.com/luanmateuz/proipam/internal/domain/entity"
+	"github.com/luanmateuz/proipam/internal/domain/service"
+	"github.com/luanmateuz/proipam/internal/mocks"
+	"github.com/luanmateuz/proipam/pkg/errors"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func TestListSubnetUseCase_Success_AllSubnets(t *testing.T) {
+	mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
+	calculator := service.NewIPCalculator()
+	ctx := context.Background()
+
+	vlan100 := 100
+	vlan200 := 200
+
+	expectedSubnets := []*entity.Subnet{
+		{
+			ID:          1,
+			NetworkID:   1,
+			Name:        "Production Subnet",
+			Network:     "192.168.1.0",
+			CIDR:        24,
+			VlanID:      &vlan100,
+			Description: "Production network",
+			CreatedAt:   time.Now().Add(-48 * time.Hour),
+			UpdatedAt:   time.Now().Add(-24 * time.Hour),
+		},
+		{
+			ID:          2,
+			NetworkID:   1,
+			Name:        "Development Subnet",
+			Network:     "192.168.2.0",
+			CIDR:        24,
+			VlanID:      &vlan200,
+			Description: "Development network",
+			CreatedAt:   time.Now().Add(-72 * time.Hour),
+			UpdatedAt:   time.Now().Add(-48 * time.Hour),
+		},
+		{
+			ID:          3,
+			NetworkID:   2,
+			Name:        "Testing Subnet",
+			Network:     "10.0.1.0",
+			CIDR:        24,
+			VlanID:      nil,
+			Description: "Testing network",
+			CreatedAt:   time.Now().Add(-24 * time.Hour),
+			UpdatedAt:   time.Now().Add(-12 * time.Hour),
+		},
+	}
+
+	input := ListSubnetInput{
+		NetworkID: 0,
+		Page:      1,
+		Limit:     10,
+	}
+
+	mockSubnetRepo.EXPECT().FindAllWithPagination(ctx, 10, 0).Return(expectedSubnets, int64(3), nil).Once()
+
+	useCase := NewListSubnetUseCase(mockSubnetRepo, calculator)
+
+	output, err := useCase.Execute(ctx, input)
+
+	require.NoError(t, err)
+	require.NotNil(t, output)
+	require.NotNil(t, output.Subnets)
+
+	assert.Len(t, output.Subnets, 3)
+	assert.Equal(t, 3, output.Total)
+
+	assert.Equal(t, 1, output.Subnets[0].Subnet.ID)
+	assert.Equal(t, "Production Subnet", output.Subnets[0].Subnet.Name)
+	assert.Equal(t, "192.168.1.0", output.Subnets[0].Subnet.Network)
+	assert.Equal(t, 24, output.Subnets[0].Subnet.CIDR)
+	assert.Equal(t, &vlan100, output.Subnets[0].Subnet.VlanID)
+
+	assert.Greater(t, output.Subnets[0].TotalIPs, uint32(0))
+	assert.Greater(t, output.Subnets[0].UsableIPs, uint32(0))
+
+	assert.Equal(t, 2, output.Subnets[1].Subnet.ID)
+	assert.Equal(t, "Development Subnet", output.Subnets[1].Subnet.Name)
+
+	assert.Equal(t, 3, output.Subnets[2].Subnet.ID)
+	assert.Nil(t, output.Subnets[2].Subnet.VlanID)
+
+	mockSubnetRepo.AssertExpectations(t)
+}
+
+func TestListSubnetUseCase_Success_FilteredByNetworkID(t *testing.T) {
+	mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
+	calculator := service.NewIPCalculator()
+	ctx := context.Background()
+
+	vlan100 := 100
+	vlan200 := 200
+
+	expectedSubnets := []*entity.Subnet{
+		{
+			ID:          1,
+			NetworkID:   1,
+			Name:        "Production Subnet 1",
+			Network:     "192.168.1.0",
+			CIDR:        24,
+			VlanID:      &vlan100,
+			Description: "Production network 1",
+			CreatedAt:   time.Now(),
+			UpdatedAt:   time.Now(),
+		},
+		{
+			ID:          2,
+			NetworkID:   1,
+			Name:        "Production Subnet 2",
+			Network:     "192.168.2.0",
+			CIDR:        24,
+			VlanID:      &vlan200,
+			Description: "Production network 2",
+			CreatedAt:   time.Now(),
+			UpdatedAt:   time.Now(),
+		},
+	}
+
+	input := ListSubnetInput{
+		NetworkID: 1,
+		Page:      1,
+		Limit:     10,
+	}
+
+	mockSubnetRepo.EXPECT().FindByNetworkIDWithPagination(ctx, 1, 10, 0).Return(expectedSubnets, int64(2), nil).Once()
+
+	useCase := NewListSubnetUseCase(mockSubnetRepo, calculator)
+
+	output, err := useCase.Execute(ctx, input)
+
+	require.NoError(t, err)
+	require.NotNil(t, output)
+
+	assert.Len(t, output.Subnets, 2)
+	assert.Equal(t, 2, output.Total)
+
+	for _, summary := range output.Subnets {
+		assert.Equal(t, 1, summary.Subnet.NetworkID)
+	}
+
+	mockSubnetRepo.AssertExpectations(t)
+}
+
+func TestListSubnetUseCase_EmptyList(t *testing.T) {
+	mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
+	calculator := service.NewIPCalculator()
+	ctx := context.Background()
+
+	input := ListSubnetInput{
+		NetworkID: 0,
+		Page:      1,
+		Limit:     10,
+	}
+
+	mockSubnetRepo.EXPECT().FindAllWithPagination(ctx, 10, 0).Return([]*entity.Subnet{}, int64(0), nil).Once()
+
+	useCase := NewListSubnetUseCase(mockSubnetRepo, calculator)
+
+	output, err := useCase.Execute(ctx, input)
+
+	require.NoError(t, err)
+	require.NotNil(t, output)
+	require.NotNil(t, output.Subnets)
+
+	assert.Len(t, output.Subnets, 0)
+	assert.Equal(t, 0, output.Total)
+	assert.Empty(t, output.Subnets)
+
+	mockSubnetRepo.AssertExpectations(t)
+}
+
+func TestListSubnetUseCase_RepositoryError(t *testing.T) {
+	mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
+	calculator := service.NewIPCalculator()
+	ctx := context.Background()
+
+	input := ListSubnetInput{
+		NetworkID: 0,
+		Page:      1,
+		Limit:     10,
+	}
+
+	dbError := errors.NewInternalError("failed to list subnets", nil)
+	mockSubnetRepo.EXPECT().FindAllWithPagination(ctx, 10, 0).Return(nil, int64(0), dbError).Once()
+
+	useCase := NewListSubnetUseCase(mockSubnetRepo, calculator)
+
+	output, err := useCase.Execute(ctx, input)
+
+	require.Error(t, err)
+	require.Nil(t, output)
+
+	assert.Equal(t, dbError, err)
+	assert.Contains(t, err.Error(), "failed to list subnets")
+
+	mockSubnetRepo.AssertExpectations(t)
+}
+
+func TestListSubnetUseCase_SingleSubnet(t *testing.T) {
+	mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
+	calculator := service.NewIPCalculator()
+	ctx := context.Background()
+
+	vlan300 := 300
+	expectedSubnets := []*entity.Subnet{
+		{
+			ID:          1,
+			NetworkID:   1,
+			Name:        "Single Subnet",
+			Network:     "172.16.0.0",
+			CIDR:        16,
+			VlanID:      &vlan300,
+			Description: "Only subnet",
+			CreatedAt:   time.Now(),
+			UpdatedAt:   time.Now(),
+		},
+	}
+
+	input := ListSubnetInput{
+		NetworkID: 0,
+		Page:      1,
+		Limit:     10,
+	}
+
+	mockSubnetRepo.EXPECT().FindAllWithPagination(ctx, 10, 0).Return(expectedSubnets, int64(1), nil).Once()
+
+	useCase := NewListSubnetUseCase(mockSubnetRepo, calculator)
+
+	output, err := useCase.Execute(ctx, input)
+
+	require.NoError(t, err)
+	require.NotNil(t, output)
+
+	assert.Len(t, output.Subnets, 1)
+	assert.Equal(t, 1, output.Total)
+	assert.Equal(t, 1, output.Subnets[0].Subnet.ID)
+	assert.Equal(t, "Single Subnet", output.Subnets[0].Subnet.Name)
+
+	mockSubnetRepo.AssertExpectations(t)
+}
+
+func TestListSubnetUseCase_DefaultValues(t *testing.T) {
+	mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
+	calculator := service.NewIPCalculator()
+	ctx := context.Background()
+
+	expectedSubnets := []*entity.Subnet{
+		{
+			ID:          1,
+			NetworkID:   1,
+			Name:        "Test Subnet",
+			Network:     "192.168.1.0",
+			CIDR:        24,
+			VlanID:      nil,
+			Description: "Test",
+			CreatedAt:   time.Now(),
+			UpdatedAt:   time.Now(),
+		},
+	}
+
+	// Invalid page and limit should be normalized to defaults
+	input := ListSubnetInput{
+		NetworkID: 0,
+		Page:      0,
+		Limit:     -10,
+	}
+
+	// Expect default values: page=1 (offset=0), limit=10
+	mockSubnetRepo.EXPECT().FindAllWithPagination(ctx, 10, 0).Return(expectedSubnets, int64(1), nil).Once()
+
+	useCase := NewListSubnetUseCase(mockSubnetRepo, calculator)
+
+	output, err := useCase.Execute(ctx, input)
+
+	require.NoError(t, err)
+	require.NotNil(t, output)
+
+	assert.Len(t, output.Subnets, 1)
+	assert.Equal(t, 1, output.Total)
+
+	mockSubnetRepo.AssertExpectations(t)
+}
+
+func TestListSubnetUseCase_MaxLimit(t *testing.T) {
+	mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
+	calculator := service.NewIPCalculator()
+	ctx := context.Background()
+
+	// Try to set limit to 200 (above max of 100)
+	input := ListSubnetInput{
+		NetworkID: 0,
+		Page:      1,
+		Limit:     200, // Should be capped to 10 (default)
+	}
+
+	// Limit should be normalized to 10 (invalid value)
+	mockSubnetRepo.EXPECT().FindAllWithPagination(ctx, 10, 0).Return([]*entity.Subnet{}, int64(0), nil).Once()
+
+	useCase := NewListSubnetUseCase(mockSubnetRepo, calculator)
+
+	output, err := useCase.Execute(ctx, input)
+
+	require.NoError(t, err)
+	require.NotNil(t, output)
+
+	mockSubnetRepo.AssertExpectations(t)
+}
+
+func TestListSubnetUseCase_WithPagination_FirstPage(t *testing.T) {
+	mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
+	calculator := service.NewIPCalculator()
+	ctx := context.Background()
+
+	vlan100 := 100
+	vlan200 := 200
+
+	firstPageSubnets := []*entity.Subnet{
+		{
+			ID:          1,
+			NetworkID:   1,
+			Name:        "Subnet 1",
+			Network:     "192.168.1.0",
+			CIDR:        24,
+			VlanID:      &vlan100,
+			Description: "First subnet",
+			CreatedAt:   time.Now(),
+			UpdatedAt:   time.Now(),
+		},
+		{
+			ID:          2,
+			NetworkID:   1,
+			Name:        "Subnet 2",
+			Network:     "192.168.2.0",
+			CIDR:        24,
+			VlanID:      &vlan200,
+			Description: "Second subnet",
+			CreatedAt:   time.Now(),
+			UpdatedAt:   time.Now(),
+		},
+	}
+
+	input := ListSubnetInput{
+		NetworkID: 0,
+		Page:      1,
+		Limit:     2,
+	}
+
+	mockSubnetRepo.EXPECT().FindAllWithPagination(ctx, 2, 0).Return(firstPageSubnets, int64(5), nil).Once()
+
+	useCase := NewListSubnetUseCase(mockSubnetRepo, calculator)
+
+	output, err := useCase.Execute(ctx, input)
+
+	require.NoError(t, err)
+	require.NotNil(t, output)
+
+	assert.Len(t, output.Subnets, 2)
+	assert.Equal(t, 5, output.Total)
+	assert.Equal(t, 1, output.Subnets[0].Subnet.ID)
+	assert.Equal(t, 2, output.Subnets[1].Subnet.ID)
+
+	mockSubnetRepo.AssertExpectations(t)
+}
+
+func TestListSubnetUseCase_WithPagination_SecondPage(t *testing.T) {
+	mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
+	calculator := service.NewIPCalculator()
+	ctx := context.Background()
+
+	vlan300 := 300
+	vlan400 := 400
+
+	secondPageSubnets := []*entity.Subnet{
+		{
+			ID:          3,
+			NetworkID:   1,
+			Name:        "Subnet 3",
+			Network:     "192.168.3.0",
+			CIDR:        24,
+			VlanID:      &vlan300,
+			Description: "Third subnet",
+			CreatedAt:   time.Now(),
+			UpdatedAt:   time.Now(),
+		},
+		{
+			ID:          4,
+			NetworkID:   2,
+			Name:        "Subnet 4",
+			Network:     "192.168.4.0",
+			CIDR:        24,
+			VlanID:      &vlan400,
+			Description: "Fourth subnet",
+			CreatedAt:   time.Now(),
+			UpdatedAt:   time.Now(),
+		},
+	}
+
+	input := ListSubnetInput{
+		NetworkID: 0,
+		Page:      2,
+		Limit:     2,
+	}
+
+	// Page 2, limit 2 = offset 2
+	mockSubnetRepo.EXPECT().FindAllWithPagination(ctx, 2, 2).Return(secondPageSubnets, int64(5), nil).Once()
+
+	useCase := NewListSubnetUseCase(mockSubnetRepo, calculator)
+
+	output, err := useCase.Execute(ctx, input)
+
+	require.NoError(t, err)
+	require.NotNil(t, output)
+
+	assert.Len(t, output.Subnets, 2)
+	assert.Equal(t, 5, output.Total)
+	assert.Equal(t, 3, output.Subnets[0].Subnet.ID)
+	assert.Equal(t, 4, output.Subnets[1].Subnet.ID)
+
+	mockSubnetRepo.AssertExpectations(t)
+}
+
+func TestListSubnetUseCase_FilteredByNetworkID_EmptyResult(t *testing.T) {
+	mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
+	calculator := service.NewIPCalculator()
+	ctx := context.Background()
+
+	input := ListSubnetInput{
+		NetworkID: 999,
+		Page:      1,
+		Limit:     10,
+	}
+
+	mockSubnetRepo.EXPECT().FindByNetworkIDWithPagination(ctx, 999, 10, 0).Return([]*entity.Subnet{}, int64(0), nil).Once()
+
+	useCase := NewListSubnetUseCase(mockSubnetRepo, calculator)
+
+	output, err := useCase.Execute(ctx, input)
+
+	require.NoError(t, err)
+	require.NotNil(t, output)
+
+	assert.Len(t, output.Subnets, 0)
+	assert.Equal(t, 0, output.Total)
+
+	mockSubnetRepo.AssertExpectations(t)
+}
+
+func TestListSubnetUseCase_ValidLimit50(t *testing.T) {
+	mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
+	calculator := service.NewIPCalculator()
+	ctx := context.Background()
+
+	input := ListSubnetInput{
+		NetworkID: 0,
+		Page:      1,
+		Limit:     50,
+	}
+
+	mockSubnetRepo.EXPECT().FindAllWithPagination(ctx, 50, 0).Return([]*entity.Subnet{}, int64(0), nil).Once()
+
+	useCase := NewListSubnetUseCase(mockSubnetRepo, calculator)
+
+	output, err := useCase.Execute(ctx, input)
+
+	require.NoError(t, err)
+	require.NotNil(t, output)
+
+	mockSubnetRepo.AssertExpectations(t)
+}
