@@ -4,17 +4,16 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/luanmateuz/proipam/internal/adapter/repository/gorm/model"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
+
+	"github.com/luanmateuz/proipam/internal/adapter/repository/gorm/model"
 )
 
-// Initialize creates and configures the database schema
+// Initialize creates and configures the database schema.
 func Initialize() (*gorm.DB, error) {
-	var gormLogger logger.Interface
-
-	gormLogger = logger.Default.LogMode(logger.Info)
+	gormLogger := logger.Default.LogMode(logger.Info)
 
 	db, err := gorm.Open(sqlite.Open("./ipam.db"), &gorm.Config{
 		Logger: gormLogger,
@@ -31,7 +30,7 @@ func Initialize() (*gorm.DB, error) {
 	return db, nil
 }
 
-// runMigrations automatically migrates the database schema
+// runMigrations automatically migrates the database schema.
 func runMigrations(db *gorm.DB) error {
 	if err := db.AutoMigrate(
 		&model.Organization{},

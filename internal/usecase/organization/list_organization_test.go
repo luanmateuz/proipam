@@ -5,11 +5,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/mocks"
 	ipamerrors "github.com/luanmateuz/proipam/pkg/errors"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 func TestListOrganizationUseCase_AllOrganizations(t *testing.T) {
@@ -64,16 +64,16 @@ func TestListOrganizationUseCase_AllOrganizations(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, output)
 
-	assert.Equal(t, 3, output.Total)
-	assert.Len(t, output.Organizations, 3)
+	require.Equal(t, 3, output.Total)
+	require.Len(t, output.Organizations, 3)
 
-	assert.Equal(t, "Test Organization A", output.Organizations[0].Name)
-	assert.Equal(t, "TEST-ORG-A", output.Organizations[0].Code)
-	assert.True(t, output.Organizations[0].Active)
+	require.Equal(t, "Test Organization A", output.Organizations[0].Name)
+	require.Equal(t, "TEST-ORG-A", output.Organizations[0].Code)
+	require.True(t, output.Organizations[0].Active)
 
-	assert.Equal(t, "Test Organization C", output.Organizations[2].Name)
-	assert.Equal(t, "TEST-ORG-C", output.Organizations[2].Code)
-	assert.False(t, output.Organizations[2].Active)
+	require.Equal(t, "Test Organization C", output.Organizations[2].Name)
+	require.Equal(t, "TEST-ORG-C", output.Organizations[2].Code)
+	require.False(t, output.Organizations[2].Active)
 
 	mockOrgRepo.AssertExpectations(t)
 }
@@ -120,12 +120,12 @@ func TestListOrganizationUseCase_ActiveOnlyOrganizations(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, output)
 
-	assert.Equal(t, 2, output.Total)
-	assert.Len(t, output.Organizations, 2)
-	assert.Equal(t, expectedOrganizations, output.Organizations)
+	require.Equal(t, 2, output.Total)
+	require.Len(t, output.Organizations, 2)
+	require.Equal(t, expectedOrganizations, output.Organizations)
 
 	for _, org := range output.Organizations {
-		assert.True(t, org.Active, "all organizations shoul be active")
+		require.True(t, org.Active, "all organizations shoul be active")
 	}
 
 	mockOrgRepo.AssertExpectations(t)
@@ -152,8 +152,8 @@ func TestListOrganizationUseCase_EmptyList(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, output)
 
-	assert.Equal(t, 0, output.Total)
-	assert.Empty(t, output.Organizations)
+	require.Equal(t, 0, output.Total)
+	require.Empty(t, output.Organizations)
 
 	mockOrgRepo.AssertExpectations(t)
 }
@@ -179,8 +179,8 @@ func TestListOrganizationUseCase_ActiveEmptyList(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, output)
 
-	assert.Equal(t, 0, output.Total)
-	assert.Empty(t, output.Organizations)
+	require.Equal(t, 0, output.Total)
+	require.Empty(t, output.Organizations)
 
 	mockOrgRepo.AssertExpectations(t)
 }
@@ -205,7 +205,7 @@ func TestListOrganizationUseCase_AllOrganizationsError(t *testing.T) {
 
 	require.Error(t, err)
 	require.Nil(t, output)
-	assert.Equal(t, dbError, err)
+	require.Equal(t, dbError, err)
 
 	mockOrgRepo.AssertExpectations(t)
 }
@@ -230,7 +230,7 @@ func TestListOrganizationUseCase_ActiveOnlyOrganizationsError(t *testing.T) {
 
 	require.Error(t, err)
 	require.Nil(t, output)
-	assert.Equal(t, dbError, err)
+	require.Equal(t, dbError, err)
 
 	mockOrgRepo.AssertExpectations(t)
 }
@@ -241,7 +241,7 @@ func TestListOrganizationUseCase_PaginationFirstPage(t *testing.T) {
 
 	// simulate a database with 25 organizations, returning first 10
 	firstPageOrgs := make([]*entity.Organization, 10)
-	for i := 0; i < 10; i++ {
+	for i := range 10 {
 		firstPageOrgs[i] = &entity.Organization{
 			ID:          i + 1,
 			Name:        "Organization " + string(rune('A'+i)),
@@ -268,9 +268,9 @@ func TestListOrganizationUseCase_PaginationFirstPage(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, output)
 
-	assert.Equal(t, 25, output.Total)
-	assert.Len(t, output.Organizations, 10)
-	assert.Equal(t, "Organization A", output.Organizations[0].Name)
+	require.Equal(t, 25, output.Total)
+	require.Len(t, output.Organizations, 10)
+	require.Equal(t, "Organization A", output.Organizations[0].Name)
 
 	mockOrgRepo.AssertExpectations(t)
 }
@@ -280,7 +280,7 @@ func TestListOrganizationUseCase_PaginationSecondPage(t *testing.T) {
 	ctx := context.Background()
 
 	secondPageOrgs := make([]*entity.Organization, 10)
-	for i := 0; i < 10; i++ {
+	for i := range 10 {
 		secondPageOrgs[i] = &entity.Organization{
 			ID:          i + 11,
 			Name:        "Organization " + string(rune('K'+i)),
@@ -307,9 +307,9 @@ func TestListOrganizationUseCase_PaginationSecondPage(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, output)
 
-	assert.Equal(t, 25, output.Total)
-	assert.Len(t, output.Organizations, 10)
-	assert.Equal(t, "Organization K", output.Organizations[0].Name)
+	require.Equal(t, 25, output.Total)
+	require.Len(t, output.Organizations, 10)
+	require.Equal(t, "Organization K", output.Organizations[0].Name)
 
 	mockOrgRepo.AssertExpectations(t)
 }
@@ -344,8 +344,8 @@ func TestListOrganizationUseCase_PaginationDefaultsToPageOne(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, output)
 
-	assert.Equal(t, 1, output.Total)
-	assert.Len(t, output.Organizations, 1)
+	require.Equal(t, 1, output.Total)
+	require.Len(t, output.Organizations, 1)
 
 	mockOrgRepo.AssertExpectations(t)
 }

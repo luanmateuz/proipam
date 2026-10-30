@@ -4,11 +4,12 @@ import (
 	"context"
 	"errors"
 
+	"gorm.io/gorm"
+
 	"github.com/luanmateuz/proipam/internal/adapter/repository/gorm/model"
 	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/ports"
 	domainErrors "github.com/luanmateuz/proipam/pkg/errors"
-	"gorm.io/gorm"
 )
 
 type ipRepository struct {
@@ -52,7 +53,7 @@ func (r *ipRepository) Delete(ctx context.Context, id int) error {
 	return nil
 }
 
-func (r *ipRepository) FindBySubnetID(ctx context.Context, subnetID int, limit, offset int) ([]*entity.IP, int64, error) {
+func (r *ipRepository) FindBySubnetID(ctx context.Context, subnetID, limit, offset int) ([]*entity.IP, int64, error) {
 	var gormModels []model.IP
 	var total int64
 
@@ -67,7 +68,6 @@ func (r *ipRepository) FindBySubnetID(ctx context.Context, subnetID int, limit, 
 		Limit(limit).
 		Offset(offset).
 		Find(&gormModels).Error
-
 	if err != nil {
 		return nil, 0, domainErrors.NewInternalError("failed to find ip allocations", err)
 	}
@@ -87,7 +87,6 @@ func (r *ipRepository) FindAll(ctx context.Context, limit, offset int) ([]*entit
 	err := r.db.WithContext(ctx).Model(&model.IP{}).Count(&total).Error
 	if err != nil {
 		return nil, 0, domainErrors.NewInternalError("failed to count ip allocations", err)
-
 	}
 
 	err = r.db.WithContext(ctx).Order("created_at DESC").Limit(limit).Offset(offset).Find(&gormModels).Error

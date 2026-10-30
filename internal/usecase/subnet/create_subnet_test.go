@@ -5,12 +5,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
+
 	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/mocks"
 	"github.com/luanmateuz/proipam/pkg/errors"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/mock"
-	"github.com/stretchr/testify/require"
 )
 
 func TestCreateSubnetUseCase_Success(t *testing.T) {
@@ -51,12 +51,12 @@ func TestCreateSubnetUseCase_Success(t *testing.T) {
 	require.NotNil(t, output)
 	require.NotNil(t, output.Subnet)
 
-	assert.Equal(t, 1, output.Subnet.NetworkID)
-	assert.Equal(t, "Production Subnet", output.Subnet.Name)
-	assert.Equal(t, "10.0.1.0", output.Subnet.Network)
-	assert.Equal(t, 24, output.Subnet.CIDR)
-	assert.Equal(t, &vlan100, output.Subnet.VlanID)
-	assert.Equal(t, "Production environment", output.Subnet.Description)
+	require.Equal(t, 1, output.Subnet.NetworkID)
+	require.Equal(t, "Production Subnet", output.Subnet.Name)
+	require.Equal(t, "10.0.1.0", output.Subnet.Network)
+	require.Equal(t, 24, output.Subnet.CIDR)
+	require.Equal(t, &vlan100, output.Subnet.VlanID)
+	require.Equal(t, "Production environment", output.Subnet.Description)
 
 	mockNetworkRepo.AssertExpectations(t)
 	mockSubnetRepo.AssertExpectations(t)
@@ -98,9 +98,9 @@ func TestCreateSubnetUseCase_Success_WithoutVLAN(t *testing.T) {
 	require.NotNil(t, output)
 	require.NotNil(t, output.Subnet)
 
-	assert.Equal(t, 1, output.Subnet.NetworkID)
-	assert.Equal(t, "Dev Subnet", output.Subnet.Name)
-	assert.Nil(t, output.Subnet.VlanID)
+	require.Equal(t, 1, output.Subnet.NetworkID)
+	require.Equal(t, "Dev Subnet", output.Subnet.Name)
+	require.Nil(t, output.Subnet.VlanID)
 
 	mockNetworkRepo.AssertExpectations(t)
 	mockSubnetRepo.AssertExpectations(t)
@@ -130,7 +130,7 @@ func TestCreateSubnetUseCase_NetworkNotFound(t *testing.T) {
 	require.Error(t, err)
 	require.Nil(t, output)
 
-	assert.Equal(t, notFoundErr, err)
+	require.Equal(t, notFoundErr, err)
 
 	mockNetworkRepo.AssertExpectations(t)
 	mockSubnetRepo.AssertExpectations(t)
@@ -170,7 +170,7 @@ func TestCreateSubnetUseCase_SubnetAlreadyExists(t *testing.T) {
 	require.Error(t, err)
 	require.Nil(t, output)
 
-	assert.Contains(t, err.Error(), "already exists")
+	require.Contains(t, err.Error(), "already exists")
 
 	mockNetworkRepo.AssertExpectations(t)
 	mockSubnetRepo.AssertExpectations(t)
@@ -287,7 +287,7 @@ func TestCreateSubnetUseCase_RepositoryCreateError(t *testing.T) {
 	require.Error(t, err)
 	require.Nil(t, output)
 
-	assert.Equal(t, dbError, err)
+	require.Equal(t, dbError, err)
 
 	mockNetworkRepo.AssertExpectations(t)
 	mockSubnetRepo.AssertExpectations(t)
@@ -329,7 +329,7 @@ func TestCreateSubnetUseCase_ExistsByNetworkCIDRError(t *testing.T) {
 	require.Error(t, err)
 	require.Nil(t, output)
 
-	assert.Equal(t, dbError, err)
+	require.Equal(t, dbError, err)
 
 	mockNetworkRepo.AssertExpectations(t)
 	mockSubnetRepo.AssertExpectations(t)
@@ -368,7 +368,7 @@ func TestCreateSubnetUseCase_InvalidSubnetName(t *testing.T) {
 	require.Error(t, err)
 	require.Nil(t, output)
 
-	assert.Contains(t, err.Error(), "name")
+	require.Contains(t, err.Error(), "name")
 
 	mockNetworkRepo.AssertExpectations(t)
 	mockSubnetRepo.AssertExpectations(t)

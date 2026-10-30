@@ -19,7 +19,7 @@ type NetworkBlockStatistics struct {
 	BroadcastAddress string
 }
 
-func (c *IPCalculator) GetNetworkBlockStatistics(network *entity.Network, subnetCount int, allocations int) *NetworkBlockStatistics {
+func (c *IPCalculator) GetNetworkBlockStatistics(network *entity.Network, subnetCount, allocations int) *NetworkBlockStatistics {
 	if network == nil {
 		return nil
 	}

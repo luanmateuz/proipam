@@ -4,11 +4,12 @@ import (
 	"context"
 	"errors"
 
+	"gorm.io/gorm"
+
 	"github.com/luanmateuz/proipam/internal/adapter/repository/gorm/model"
 	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/ports"
 	domainErrors "github.com/luanmateuz/proipam/pkg/errors"
-	"gorm.io/gorm"
 )
 
 type subnetRepository struct {
@@ -54,7 +55,7 @@ func (r *subnetRepository) FindByID(ctx context.Context, id int) (*entity.Subnet
 	return subnetModelToDomain(&gormModel), nil
 }
 
-func (r *subnetRepository) FindByNetworkIDWithPagination(ctx context.Context, networkID int, limit, offset int) ([]*entity.Subnet, int64, error) {
+func (r *subnetRepository) FindByNetworkIDWithPagination(ctx context.Context, networkID, limit, offset int) ([]*entity.Subnet, int64, error) {
 	var gormModels []model.Subnet
 	var totalCount int64
 
@@ -187,7 +188,7 @@ func (r *subnetRepository) FindByNetworkBlockID(ctx context.Context, networkID i
 	return subnets, nil
 }
 
-// domainToSubnetModel converts a subnet to a GORM model
+// domainToSubnetModel converts a subnet to a GORM model.
 func domainToSubnetModel(subnet *entity.Subnet) *model.Subnet {
 	return &model.Subnet{
 		ID:          subnet.ID,

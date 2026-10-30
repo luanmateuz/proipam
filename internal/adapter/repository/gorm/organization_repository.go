@@ -4,11 +4,12 @@ import (
 	"context"
 	"errors"
 
+	"gorm.io/gorm"
+
 	"github.com/luanmateuz/proipam/internal/adapter/repository/gorm/model"
 	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/ports"
 	domainErrors "github.com/luanmateuz/proipam/pkg/errors"
-	"gorm.io/gorm"
 )
 
 type organizationRepository struct {
@@ -166,7 +167,7 @@ func (r *organizationRepository) CountNetworkBlocks(ctx context.Context, id int)
 	return count, nil
 }
 
-// domainToOrganizationModel converts a domain to a GORM model
+// domainToOrganizationModel converts a domain to a GORM model.
 func domainToOrganizationModel(org *entity.Organization) *model.Organization {
 	return &model.Organization{
 		ID:          org.ID,
@@ -180,7 +181,7 @@ func domainToOrganizationModel(org *entity.Organization) *model.Organization {
 	}
 }
 
-// organizationModelToDomain converts a GORM model to a domain
+// organizationModelToDomain converts a GORM model to a domain.
 func organizationModelToDomain(gormModel *model.Organization) *entity.Organization {
 	return &entity.Organization{
 		ID:          gormModel.ID,

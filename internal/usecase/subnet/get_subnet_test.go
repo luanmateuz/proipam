@@ -5,12 +5,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/domain/service"
 	"github.com/luanmateuz/proipam/internal/mocks"
 	"github.com/luanmateuz/proipam/pkg/errors"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 func TestGetSubnetUseCase_Success(t *testing.T) {
@@ -60,24 +60,24 @@ func TestGetSubnetUseCase_Success(t *testing.T) {
 	require.NotNil(t, output.Network)
 	require.NotNil(t, output.Statistics)
 
-	assert.Equal(t, expectedSubnet.ID, output.Subnet.ID)
-	assert.Equal(t, expectedSubnet.NetworkID, output.Subnet.NetworkID)
-	assert.Equal(t, expectedSubnet.Name, output.Subnet.Name)
-	assert.Equal(t, expectedSubnet.Network, output.Subnet.Network)
-	assert.Equal(t, expectedSubnet.CIDR, output.Subnet.CIDR)
-	assert.Equal(t, expectedSubnet.VlanID, output.Subnet.VlanID)
-	assert.Equal(t, expectedSubnet.Description, output.Subnet.Description)
+	require.Equal(t, expectedSubnet.ID, output.Subnet.ID)
+	require.Equal(t, expectedSubnet.NetworkID, output.Subnet.NetworkID)
+	require.Equal(t, expectedSubnet.Name, output.Subnet.Name)
+	require.Equal(t, expectedSubnet.Network, output.Subnet.Network)
+	require.Equal(t, expectedSubnet.CIDR, output.Subnet.CIDR)
+	require.Equal(t, expectedSubnet.VlanID, output.Subnet.VlanID)
+	require.Equal(t, expectedSubnet.Description, output.Subnet.Description)
 
-	assert.Equal(t, expectedNetwork.ID, output.Network.ID)
-	assert.Equal(t, expectedNetwork.Network, output.Network.Network)
-	assert.Equal(t, expectedNetwork.CIDR, output.Network.CIDR)
+	require.Equal(t, expectedNetwork.ID, output.Network.ID)
+	require.Equal(t, expectedNetwork.Network, output.Network.Network)
+	require.Equal(t, expectedNetwork.CIDR, output.Network.CIDR)
 
-	assert.Greater(t, output.Statistics.TotalIPs, uint32(0))
-	assert.Greater(t, output.Statistics.UsableIPs, uint32(0))
-	assert.Equal(t, "192.168.1.0", output.Statistics.NetworkAddress)
-	assert.Equal(t, "192.168.1.255", output.Statistics.BroadcastAddress)
-	assert.Equal(t, "192.168.1.1", output.Statistics.FirstUsableIP)
-	assert.Equal(t, "192.168.1.254", output.Statistics.LastUsableIP)
+	require.Positive(t, output.Statistics.TotalIPs)
+	require.Positive(t, output.Statistics.UsableIPs)
+	require.Equal(t, "192.168.1.0", output.Statistics.NetworkAddress)
+	require.Equal(t, "192.168.1.255", output.Statistics.BroadcastAddress)
+	require.Equal(t, "192.168.1.1", output.Statistics.FirstUsableIP)
+	require.Equal(t, "192.168.1.254", output.Statistics.LastUsableIP)
 
 	mockSubnetRepo.AssertExpectations(t)
 	mockNetworkRepo.AssertExpectations(t)
@@ -103,8 +103,8 @@ func TestGetSubnetUseCase_SubnetNotFound(t *testing.T) {
 	require.Error(t, err)
 	require.Nil(t, output)
 
-	assert.Equal(t, notFoundErr, err)
-	assert.Contains(t, err.Error(), "not found")
+	require.Equal(t, notFoundErr, err)
+	require.Contains(t, err.Error(), "not found")
 
 	mockSubnetRepo.AssertExpectations(t)
 }
@@ -142,8 +142,8 @@ func TestGetSubnetUseCase_NetworkNotFound(t *testing.T) {
 	require.Error(t, err)
 	require.Nil(t, output)
 
-	assert.Equal(t, notFoundErr, err)
-	assert.Contains(t, err.Error(), "not found")
+	require.Equal(t, notFoundErr, err)
+	require.Contains(t, err.Error(), "not found")
 
 	mockSubnetRepo.AssertExpectations(t)
 	mockNetworkRepo.AssertExpectations(t)
@@ -169,8 +169,8 @@ func TestGetSubnetUseCase_SubnetRepositoryError(t *testing.T) {
 	require.Error(t, err)
 	require.Nil(t, output)
 
-	assert.Equal(t, dbError, err)
-	assert.Contains(t, err.Error(), "database connection failed")
+	require.Equal(t, dbError, err)
+	require.Contains(t, err.Error(), "database connection failed")
 
 	mockSubnetRepo.AssertExpectations(t)
 }
@@ -208,7 +208,7 @@ func TestGetSubnetUseCase_NetworkRepositoryError(t *testing.T) {
 	require.Error(t, err)
 	require.Nil(t, output)
 
-	assert.Equal(t, dbError, err)
+	require.Equal(t, dbError, err)
 
 	mockSubnetRepo.AssertExpectations(t)
 	mockNetworkRepo.AssertExpectations(t)
@@ -257,7 +257,7 @@ func TestGetSubnetUseCase_SubnetWithoutVLAN(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, output)
 
-	assert.Nil(t, output.Subnet.VlanID)
+	require.Nil(t, output.Subnet.VlanID)
 
 	mockSubnetRepo.AssertExpectations(t)
 	mockNetworkRepo.AssertExpectations(t)
@@ -322,8 +322,8 @@ func TestGetSubnetUseCase_DifferentCIDRSizes(t *testing.T) {
 			require.NotNil(t, output)
 			require.NotNil(t, output.Statistics)
 
-			assert.Equal(t, tc.expectedTotalIP, output.Statistics.TotalIPs, "Total IPs mismatch for "+tc.name)
-			assert.Equal(t, tc.expectedUsable, output.Statistics.UsableIPs, "Usable IPs mismatch for "+tc.name)
+			require.Equal(t, tc.expectedTotalIP, output.Statistics.TotalIPs, "Total IPs mismatch for "+tc.name)
+			require.Equal(t, tc.expectedUsable, output.Statistics.UsableIPs, "Usable IPs mismatch for "+tc.name)
 		})
 	}
 }

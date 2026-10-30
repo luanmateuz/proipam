@@ -5,12 +5,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
+
 	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/mocks"
 	"github.com/luanmateuz/proipam/pkg/errors"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/mock"
-	"github.com/stretchr/testify/require"
 )
 
 func TestUpdateSubnetUseCase_Success(t *testing.T) {
@@ -56,15 +56,15 @@ func TestUpdateSubnetUseCase_Success(t *testing.T) {
 	require.NotNil(t, output)
 	require.NotNil(t, output.Subnet)
 
-	assert.Equal(t, 1, output.Subnet.ID)
-	assert.Equal(t, "Updated Name", output.Subnet.Name)
-	assert.Equal(t, "Updated description", output.Subnet.Description)
-	assert.NotNil(t, output.Subnet.VlanID)
-	assert.Equal(t, 200, *output.Subnet.VlanID)
+	require.Equal(t, 1, output.Subnet.ID)
+	require.Equal(t, "Updated Name", output.Subnet.Name)
+	require.Equal(t, "Updated description", output.Subnet.Description)
+	require.NotNil(t, output.Subnet.VlanID)
+	require.Equal(t, 200, *output.Subnet.VlanID)
 
 	// Network and CIDR should remain unchanged
-	assert.Equal(t, "10.0.1.0", output.Subnet.Network)
-	assert.Equal(t, 24, output.Subnet.CIDR)
+	require.Equal(t, "10.0.1.0", output.Subnet.Network)
+	require.Equal(t, 24, output.Subnet.CIDR)
 
 	mockSubnetRepo.AssertExpectations(t)
 }
@@ -107,8 +107,8 @@ func TestUpdateSubnetUseCase_Success_RemoveVLAN(t *testing.T) {
 	require.NotNil(t, output)
 	require.NotNil(t, output.Subnet)
 
-	assert.Equal(t, 1, output.Subnet.ID)
-	assert.Nil(t, output.Subnet.VlanID)
+	require.Equal(t, 1, output.Subnet.ID)
+	require.Nil(t, output.Subnet.VlanID)
 
 	mockSubnetRepo.AssertExpectations(t)
 }
@@ -151,9 +151,9 @@ func TestUpdateSubnetUseCase_Success_AddVLAN(t *testing.T) {
 	require.NotNil(t, output)
 	require.NotNil(t, output.Subnet)
 
-	assert.Equal(t, 1, output.Subnet.ID)
-	assert.NotNil(t, output.Subnet.VlanID)
-	assert.Equal(t, 300, *output.Subnet.VlanID)
+	require.Equal(t, 1, output.Subnet.ID)
+	require.NotNil(t, output.Subnet.VlanID)
+	require.Equal(t, 300, *output.Subnet.VlanID)
 
 	mockSubnetRepo.AssertExpectations(t)
 }
@@ -179,7 +179,7 @@ func TestUpdateSubnetUseCase_SubnetNotFound(t *testing.T) {
 	require.Error(t, err)
 	require.Nil(t, output)
 
-	assert.Equal(t, notFoundErr, err)
+	require.Equal(t, notFoundErr, err)
 
 	mockSubnetRepo.AssertExpectations(t)
 }
@@ -221,7 +221,7 @@ func TestUpdateSubnetUseCase_RepositoryUpdateError(t *testing.T) {
 	require.Error(t, err)
 	require.Nil(t, output)
 
-	assert.Equal(t, dbError, err)
+	require.Equal(t, dbError, err)
 
 	mockSubnetRepo.AssertExpectations(t)
 }
@@ -263,8 +263,8 @@ func TestUpdateSubnetUseCase_UpdateOnlyName(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, output)
 
-	assert.Equal(t, "New Name", output.Subnet.Name)
-	assert.Equal(t, "Same description", output.Subnet.Description)
+	require.Equal(t, "New Name", output.Subnet.Name)
+	require.Equal(t, "Same description", output.Subnet.Description)
 
 	mockSubnetRepo.AssertExpectations(t)
 }
@@ -304,8 +304,8 @@ func TestUpdateSubnetUseCase_UpdateOnlyDescription(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, output)
 
-	assert.Equal(t, "Same Name", output.Subnet.Name)
-	assert.Equal(t, "New description", output.Subnet.Description)
+	require.Equal(t, "Same Name", output.Subnet.Name)
+	require.Equal(t, "New description", output.Subnet.Description)
 
 	mockSubnetRepo.AssertExpectations(t)
 }
@@ -347,8 +347,8 @@ func TestUpdateSubnetUseCase_TrimWhitespace(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, output)
 
-	assert.Equal(t, "Trimmed Name", output.Subnet.Name)
-	assert.Equal(t, "Trimmed Description", output.Subnet.Description)
+	require.Equal(t, "Trimmed Name", output.Subnet.Name)
+	require.Equal(t, "Trimmed Description", output.Subnet.Description)
 
 	mockSubnetRepo.AssertExpectations(t)
 }

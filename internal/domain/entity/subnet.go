@@ -110,7 +110,7 @@ func (s *Subnet) ValidateWithinNetworkBlock(networkBlock *Network) error {
 	return nil
 }
 
-// GetCIDRNotation returns the subnet in CIDR notation (e.g., '10.0.0.0/8')
+// GetCIDRNotation returns the subnet in CIDR notation (e.g., '10.0.0.0/8').
 func (s *Subnet) GetCIDRNotation() string {
 	return iputil.FormatCIDR(s.Network, s.CIDR)
 }

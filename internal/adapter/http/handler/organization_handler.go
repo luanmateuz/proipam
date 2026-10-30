@@ -5,12 +5,13 @@ import (
 	"strconv"
 
 	"github.com/gin-gonic/gin"
+
 	"github.com/luanmateuz/proipam/internal/adapter/http/dto"
 	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/usecase/organization"
 )
 
-// OrganizationHandler handles HTTP request for organization operations
+// OrganizationHandler handles HTTP request for organization operations.
 type OrganizationHandler struct {
 	createUC *organization.CreateOrganizationUseCase
 	getUC    *organization.GetOrganizationUseCase
@@ -19,7 +20,7 @@ type OrganizationHandler struct {
 	deleteUC *organization.DeleteOrganizationUseCase
 }
 
-// NewOrganizationHandler creates a new organization handler
+// NewOrganizationHandler creates a new organization handler.
 func NewOrganizationHandler(createUC *organization.CreateOrganizationUseCase, getUC *organization.GetOrganizationUseCase, listUC *organization.ListOrganizationUseCase, updateUC *organization.UpdateOrganizationUseCase, deleteUC *organization.DeleteOrganizationUseCase) *OrganizationHandler {
 	return &OrganizationHandler{
 		createUC: createUC,
@@ -30,7 +31,7 @@ func NewOrganizationHandler(createUC *organization.CreateOrganizationUseCase, ge
 	}
 }
 
-// CreateOrganization handles POST /organizations
+// CreateOrganization handles POST /organizations.
 func (h *OrganizationHandler) CreateOrganization(ctx *gin.Context) {
 	var req dto.OrganizationRequest
 
@@ -60,7 +61,7 @@ func (h *OrganizationHandler) CreateOrganization(ctx *gin.Context) {
 	ctx.JSON(http.StatusCreated, mapOrganizationToResponse(output.Organization))
 }
 
-// GetOrganization handles GET /organizations/:id
+// GetOrganization handles GET /organizations/:id.
 func (h *OrganizationHandler) GetOrganization(ctx *gin.Context) {
 	id, err := strconv.Atoi(ctx.Param("id"))
 	if err != nil {
@@ -86,7 +87,7 @@ func (h *OrganizationHandler) GetOrganization(ctx *gin.Context) {
 	ctx.JSON(http.StatusOK, mapOrganizationToResponse(output.Organization))
 }
 
-// ListOrganizations handles GET /organizations
+// ListOrganizations handles GET /organizations.
 func (h *OrganizationHandler) ListOrganizations(ctx *gin.Context) {
 	activeOnly := ctx.Query("active") == "true"
 
@@ -129,7 +130,7 @@ func (h *OrganizationHandler) ListOrganizations(ctx *gin.Context) {
 	})
 }
 
-// UpdateOrganization handles POST /organizations/:id
+// UpdateOrganization handles POST /organizations/:id.
 func (h *OrganizationHandler) UpdateOrganization(ctx *gin.Context) {
 	id, err := strconv.Atoi(ctx.Param("id"))
 	if err != nil {
@@ -171,7 +172,7 @@ func (h *OrganizationHandler) UpdateOrganization(ctx *gin.Context) {
 	ctx.JSON(http.StatusOK, mapOrganizationToResponse(output.Organization))
 }
 
-// DeleteOrganization handles DELETE /organizations/:id
+// DeleteOrganization handles DELETE /organizations/:id.
 func (h *OrganizationHandler) DeleteOrganization(ctx *gin.Context) {
 	id, err := strconv.Atoi(ctx.Param("id"))
 	if err != nil {
@@ -197,7 +198,7 @@ func (h *OrganizationHandler) DeleteOrganization(ctx *gin.Context) {
 	ctx.JSON(http.StatusNoContent, nil)
 }
 
-// mapOrganizationToResponse maps an organization entity to response DTO
+// mapOrganizationToResponse maps an organization entity to response DTO.
 func mapOrganizationToResponse(org *entity.Organization) dto.OrganizationResponse {
 	return dto.OrganizationResponse{
 		ID:          org.ID,

@@ -2,7 +2,7 @@ package errors
 
 import "fmt"
 
-// NotFoundError represents resource not found errors
+// NotFoundError represents resource not found errors.
 type NotFoundError struct {
 	ID       int
 	Resource string
@@ -23,7 +23,7 @@ func NewNotFoundError(id int, resource string) *NotFoundError {
 	}
 }
 
-// InternalError represents internal system errors
+// InternalError represents internal system errors.
 type InternalError struct {
 	Message string
 	Cause   error
@@ -33,14 +33,14 @@ func (e *InternalError) Error() string {
 	if e.Cause != nil {
 		return fmt.Sprintf("internal error: %s (caused by: %v)", e.Message, e.Cause)
 	}
-	return fmt.Sprintf("internal error: %s", e.Message)
+	return "internal error: " + e.Message
 }
 
 func (e *InternalError) Code() string {
 	return "INTERNAL_ERROR"
 }
 
-// NewInternalError creates a new internal error
+// NewInternalError creates a new internal error.
 func NewInternalError(message string, cause error) *InternalError {
 	return &InternalError{
 		Message: message,
@@ -48,7 +48,7 @@ func NewInternalError(message string, cause error) *InternalError {
 	}
 }
 
-// ValidationError represents validation failures
+// ValidationError represents validation failures.
 type ValidationError struct {
 	Field   string
 	Message string
@@ -58,14 +58,14 @@ func (e *ValidationError) Error() string {
 	if e.Field != "" {
 		return fmt.Sprintf("validation error on field '%s': %s", e.Field, e.Message)
 	}
-	return fmt.Sprintf("validation error: %s", e.Message)
+	return "validation error: " + e.Message
 }
 
 func (e *ValidationError) Code() string {
 	return "VALIDATION_ERROR"
 }
 
-// NewValidationError creates a new validation error
+// NewValidationError creates a new validation error.
 func NewValidationError(field, message string) *ValidationError {
 	return &ValidationError{
 		Field:   field,
@@ -73,7 +73,7 @@ func NewValidationError(field, message string) *ValidationError {
 	}
 }
 
-// ConflictError represents conflicts with existing resources
+// ConflictError represents conflicts with existing resources.
 type ConflictError struct {
 	Resource string
 	Message  string
@@ -87,7 +87,7 @@ func (e *ConflictError) Code() string {
 	return "CONFLICT"
 }
 
-// NewConflictError creates a new conflict error
+// NewConflictError creates a new conflict error.
 func NewConflictError(resource, message string) *ConflictError {
 	return &ConflictError{
 		Resource: resource,
@@ -95,7 +95,7 @@ func NewConflictError(resource, message string) *ConflictError {
 	}
 }
 
-// CoreRuleError represents core rule violations
+// CoreRuleError represents core rule violations.
 type CoreRuleError struct {
 	Rule    string
 	Message string
@@ -105,14 +105,14 @@ func (e *CoreRuleError) Error() string {
 	if e.Rule != "" {
 		return fmt.Sprintf("core rule violation (%s): %s", e.Rule, e.Message)
 	}
-	return fmt.Sprintf("core rule violation: %s", e.Message)
+	return "core rule violation: " + e.Message
 }
 
 func (e *CoreRuleError) Code() string {
 	return "CORE_RULE_ERROR"
 }
 
-// NewCoreRuleError creates a new core rule error
+// NewCoreRuleError creates a new core rule error.
 func NewCoreRuleError(rule, message string) *CoreRuleError {
 	return &CoreRuleError{
 		Rule:    rule,
