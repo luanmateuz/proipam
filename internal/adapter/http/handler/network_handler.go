@@ -6,11 +6,12 @@ import (
 	"strconv"
 
 	"github.com/gin-gonic/gin"
+
 	"github.com/luanmateuz/proipam/internal/adapter/http/dto"
 	"github.com/luanmateuz/proipam/internal/usecase/network"
 )
 
-// NetworkHandler handles HTTP request for network operations
+// NetworkHandler handles HTTP request for network operations.
 type NetworkHandler struct {
 	createUC *network.CreateNetworkUseCase
 	getUC    *network.GetNetworkUseCase
@@ -19,7 +20,7 @@ type NetworkHandler struct {
 	updateUC *network.UpdateNetworkUseCase
 }
 
-// NewNetworkHandler creates a new network handler
+// NewNetworkHandler creates a new network handler.
 func NewNetworkHandler(createUC *network.CreateNetworkUseCase, getUC *network.GetNetworkUseCase, listUC *network.ListNetworkUseCase, deleteUC *network.DeleteNetworkUseCase, updateUC *network.UpdateNetworkUseCase) *NetworkHandler {
 	return &NetworkHandler{
 		createUC: createUC,
@@ -30,7 +31,7 @@ func NewNetworkHandler(createUC *network.CreateNetworkUseCase, getUC *network.Ge
 	}
 }
 
-// CreateNetwork handles POST /networks
+// CreateNetwork handles POST /networks.
 func (h *NetworkHandler) CreateNetwork(ctx *gin.Context) {
 	var req dto.NetworkRequest
 
@@ -64,7 +65,7 @@ func (h *NetworkHandler) CreateNetwork(ctx *gin.Context) {
 	ctx.JSON(http.StatusCreated, networkResponse)
 }
 
-// GetNetwork handles GET /networks/:id
+// GetNetwork handles GET /networks/:id.
 func (h *NetworkHandler) GetNetwork(ctx *gin.Context) {
 	id, err := strconv.Atoi(ctx.Param("id"))
 	if err != nil {
@@ -100,7 +101,7 @@ func (h *NetworkHandler) GetNetwork(ctx *gin.Context) {
 	ctx.JSON(http.StatusOK, response)
 }
 
-// ListNetworks handles GET /networks
+// ListNetworks handles GET /networks.
 func (h *NetworkHandler) ListNetworks(ctx *gin.Context) {
 	limit, err := strconv.Atoi(ctx.DefaultQuery("limit", "10"))
 	if err != nil || limit < 1 || limit > 100 {
@@ -136,7 +137,7 @@ func (h *NetworkHandler) ListNetworks(ctx *gin.Context) {
 	})
 }
 
-// UpdateNetwork handles PUT /networks/:id
+// UpdateNetwork handles PUT /networks/:id.
 func (h *NetworkHandler) UpdateNetwork(ctx *gin.Context) {
 	id, err := strconv.Atoi(ctx.Param("id"))
 	if err != nil {
@@ -176,7 +177,7 @@ func (h *NetworkHandler) UpdateNetwork(ctx *gin.Context) {
 	ctx.JSON(http.StatusOK, response)
 }
 
-// DeleteNetwork handles DELETE /networks/:id
+// DeleteNetwork handles DELETE /networks/:id.
 func (h *NetworkHandler) DeleteNetwork(ctx *gin.Context) {
 	id, err := strconv.Atoi(ctx.Param("id"))
 	if err != nil {

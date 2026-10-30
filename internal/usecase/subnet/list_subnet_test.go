@@ -5,12 +5,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/domain/service"
 	"github.com/luanmateuz/proipam/internal/mocks"
 	"github.com/luanmateuz/proipam/pkg/errors"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 func TestListSubnetUseCase_Success_AllSubnets(t *testing.T) {
@@ -73,23 +73,23 @@ func TestListSubnetUseCase_Success_AllSubnets(t *testing.T) {
 	require.NotNil(t, output)
 	require.NotNil(t, output.Subnets)
 
-	assert.Len(t, output.Subnets, 3)
-	assert.Equal(t, 3, output.Total)
+	require.Len(t, output.Subnets, 3)
+	require.Equal(t, 3, output.Total)
 
-	assert.Equal(t, 1, output.Subnets[0].Subnet.ID)
-	assert.Equal(t, "Production Subnet", output.Subnets[0].Subnet.Name)
-	assert.Equal(t, "192.168.1.0", output.Subnets[0].Subnet.Network)
-	assert.Equal(t, 24, output.Subnets[0].Subnet.CIDR)
-	assert.Equal(t, &vlan100, output.Subnets[0].Subnet.VlanID)
+	require.Equal(t, 1, output.Subnets[0].Subnet.ID)
+	require.Equal(t, "Production Subnet", output.Subnets[0].Subnet.Name)
+	require.Equal(t, "192.168.1.0", output.Subnets[0].Subnet.Network)
+	require.Equal(t, 24, output.Subnets[0].Subnet.CIDR)
+	require.Equal(t, &vlan100, output.Subnets[0].Subnet.VlanID)
 
-	assert.Greater(t, output.Subnets[0].TotalIPs, uint32(0))
-	assert.Greater(t, output.Subnets[0].UsableIPs, uint32(0))
+	require.Positive(t, output.Subnets[0].TotalIPs)
+	require.Positive(t, output.Subnets[0].UsableIPs)
 
-	assert.Equal(t, 2, output.Subnets[1].Subnet.ID)
-	assert.Equal(t, "Development Subnet", output.Subnets[1].Subnet.Name)
+	require.Equal(t, 2, output.Subnets[1].Subnet.ID)
+	require.Equal(t, "Development Subnet", output.Subnets[1].Subnet.Name)
 
-	assert.Equal(t, 3, output.Subnets[2].Subnet.ID)
-	assert.Nil(t, output.Subnets[2].Subnet.VlanID)
+	require.Equal(t, 3, output.Subnets[2].Subnet.ID)
+	require.Nil(t, output.Subnets[2].Subnet.VlanID)
 
 	mockSubnetRepo.AssertExpectations(t)
 }
@@ -142,11 +142,11 @@ func TestListSubnetUseCase_Success_FilteredByNetworkID(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, output)
 
-	assert.Len(t, output.Subnets, 2)
-	assert.Equal(t, 2, output.Total)
+	require.Len(t, output.Subnets, 2)
+	require.Equal(t, 2, output.Total)
 
 	for _, summary := range output.Subnets {
-		assert.Equal(t, 1, summary.Subnet.NetworkID)
+		require.Equal(t, 1, summary.Subnet.NetworkID)
 	}
 
 	mockSubnetRepo.AssertExpectations(t)
@@ -173,9 +173,9 @@ func TestListSubnetUseCase_EmptyList(t *testing.T) {
 	require.NotNil(t, output)
 	require.NotNil(t, output.Subnets)
 
-	assert.Len(t, output.Subnets, 0)
-	assert.Equal(t, 0, output.Total)
-	assert.Empty(t, output.Subnets)
+	require.Empty(t, output.Subnets)
+	require.Equal(t, 0, output.Total)
+	require.Empty(t, output.Subnets)
 
 	mockSubnetRepo.AssertExpectations(t)
 }
@@ -201,8 +201,8 @@ func TestListSubnetUseCase_RepositoryError(t *testing.T) {
 	require.Error(t, err)
 	require.Nil(t, output)
 
-	assert.Equal(t, dbError, err)
-	assert.Contains(t, err.Error(), "failed to list subnets")
+	require.Equal(t, dbError, err)
+	require.Contains(t, err.Error(), "failed to list subnets")
 
 	mockSubnetRepo.AssertExpectations(t)
 }
@@ -242,10 +242,10 @@ func TestListSubnetUseCase_SingleSubnet(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, output)
 
-	assert.Len(t, output.Subnets, 1)
-	assert.Equal(t, 1, output.Total)
-	assert.Equal(t, 1, output.Subnets[0].Subnet.ID)
-	assert.Equal(t, "Single Subnet", output.Subnets[0].Subnet.Name)
+	require.Len(t, output.Subnets, 1)
+	require.Equal(t, 1, output.Total)
+	require.Equal(t, 1, output.Subnets[0].Subnet.ID)
+	require.Equal(t, "Single Subnet", output.Subnets[0].Subnet.Name)
 
 	mockSubnetRepo.AssertExpectations(t)
 }
@@ -286,8 +286,8 @@ func TestListSubnetUseCase_DefaultValues(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, output)
 
-	assert.Len(t, output.Subnets, 1)
-	assert.Equal(t, 1, output.Total)
+	require.Len(t, output.Subnets, 1)
+	require.Equal(t, 1, output.Total)
 
 	mockSubnetRepo.AssertExpectations(t)
 }
@@ -365,10 +365,10 @@ func TestListSubnetUseCase_WithPagination_FirstPage(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, output)
 
-	assert.Len(t, output.Subnets, 2)
-	assert.Equal(t, 5, output.Total)
-	assert.Equal(t, 1, output.Subnets[0].Subnet.ID)
-	assert.Equal(t, 2, output.Subnets[1].Subnet.ID)
+	require.Len(t, output.Subnets, 2)
+	require.Equal(t, 5, output.Total)
+	require.Equal(t, 1, output.Subnets[0].Subnet.ID)
+	require.Equal(t, 2, output.Subnets[1].Subnet.ID)
 
 	mockSubnetRepo.AssertExpectations(t)
 }
@@ -422,10 +422,10 @@ func TestListSubnetUseCase_WithPagination_SecondPage(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, output)
 
-	assert.Len(t, output.Subnets, 2)
-	assert.Equal(t, 5, output.Total)
-	assert.Equal(t, 3, output.Subnets[0].Subnet.ID)
-	assert.Equal(t, 4, output.Subnets[1].Subnet.ID)
+	require.Len(t, output.Subnets, 2)
+	require.Equal(t, 5, output.Total)
+	require.Equal(t, 3, output.Subnets[0].Subnet.ID)
+	require.Equal(t, 4, output.Subnets[1].Subnet.ID)
 
 	mockSubnetRepo.AssertExpectations(t)
 }
@@ -450,8 +450,8 @@ func TestListSubnetUseCase_FilteredByNetworkID_EmptyResult(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, output)
 
-	assert.Len(t, output.Subnets, 0)
-	assert.Equal(t, 0, output.Total)
+	require.Empty(t, output.Subnets)
+	require.Equal(t, 0, output.Total)
 
 	mockSubnetRepo.AssertExpectations(t)
 }

@@ -5,12 +5,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/domain/service"
 	"github.com/luanmateuz/proipam/internal/mocks"
 	"github.com/luanmateuz/proipam/pkg/errors"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 func TestListNetworkUseCase_Success(t *testing.T) {
@@ -77,28 +77,28 @@ func TestListNetworkUseCase_Success(t *testing.T) {
 	require.NotNil(t, output)
 	require.NotNil(t, output.Networks)
 
-	assert.Len(t, output.Networks, 3)
-	assert.Equal(t, 3, output.Total)
+	require.Len(t, output.Networks, 3)
+	require.Equal(t, 3, output.Total)
 
-	assert.Equal(t, 1, output.Networks[0].Network.ID)
-	assert.Equal(t, "172.10.0.0", output.Networks[0].Network.Network)
-	assert.Equal(t, 16, output.Networks[0].Network.CIDR)
-	assert.Equal(t, uint32(2), output.Networks[0].SubnetCount)
-	assert.Equal(t, uint32(100), output.Networks[0].AllocatedIPs)
-	assert.Greater(t, output.Networks[0].TotalIPs, uint32(0))
-	assert.Greater(t, output.Networks[0].UsableIPs, uint32(0))
+	require.Equal(t, 1, output.Networks[0].Network.ID)
+	require.Equal(t, "172.10.0.0", output.Networks[0].Network.Network)
+	require.Equal(t, 16, output.Networks[0].Network.CIDR)
+	require.Equal(t, uint32(2), output.Networks[0].SubnetCount)
+	require.Equal(t, uint32(100), output.Networks[0].AllocatedIPs)
+	require.Positive(t, output.Networks[0].TotalIPs)
+	require.Positive(t, output.Networks[0].UsableIPs)
 
-	assert.Equal(t, 2, output.Networks[1].Network.ID)
-	assert.Equal(t, "10.0.0.0", output.Networks[1].Network.Network)
-	assert.Equal(t, 8, output.Networks[1].Network.CIDR)
-	assert.Equal(t, uint32(5), output.Networks[1].SubnetCount)
-	assert.Equal(t, uint32(500), output.Networks[1].AllocatedIPs)
+	require.Equal(t, 2, output.Networks[1].Network.ID)
+	require.Equal(t, "10.0.0.0", output.Networks[1].Network.Network)
+	require.Equal(t, 8, output.Networks[1].Network.CIDR)
+	require.Equal(t, uint32(5), output.Networks[1].SubnetCount)
+	require.Equal(t, uint32(500), output.Networks[1].AllocatedIPs)
 
-	assert.Equal(t, 3, output.Networks[2].Network.ID)
-	assert.Equal(t, "192.168.0.0", output.Networks[2].Network.Network)
-	assert.Equal(t, 16, output.Networks[2].Network.CIDR)
-	assert.Equal(t, uint32(0), output.Networks[2].SubnetCount)
-	assert.Equal(t, uint32(0), output.Networks[2].AllocatedIPs)
+	require.Equal(t, 3, output.Networks[2].Network.ID)
+	require.Equal(t, "192.168.0.0", output.Networks[2].Network.Network)
+	require.Equal(t, 16, output.Networks[2].Network.CIDR)
+	require.Equal(t, uint32(0), output.Networks[2].SubnetCount)
+	require.Equal(t, uint32(0), output.Networks[2].AllocatedIPs)
 
 	mockNetworkRepo.AssertExpectations(t)
 	mockIPRepo.AssertExpectations(t)
@@ -126,9 +126,9 @@ func TestListNetworkUseCase_EmptyList(t *testing.T) {
 	require.NotNil(t, output)
 	require.NotNil(t, output.Networks)
 
-	assert.Len(t, output.Networks, 0)
-	assert.Equal(t, 0, output.Total)
-	assert.Empty(t, output.Networks)
+	require.Empty(t, output.Networks)
+	require.Equal(t, 0, output.Total)
+	require.Empty(t, output.Networks)
 
 	mockNetworkRepo.AssertExpectations(t)
 }
@@ -155,8 +155,8 @@ func TestListNetworkUseCase_RepositoryError(t *testing.T) {
 	require.Error(t, err)
 	require.Nil(t, output)
 
-	assert.Equal(t, dbError, err)
-	assert.Contains(t, err.Error(), "failed to list networks")
+	require.Equal(t, dbError, err)
+	require.Contains(t, err.Error(), "failed to list networks")
 
 	mockNetworkRepo.AssertExpectations(t)
 }
@@ -198,13 +198,13 @@ func TestListNetworkUseCase_SingleNetwork(t *testing.T) {
 	require.NotNil(t, output)
 	require.NotNil(t, output.Networks)
 
-	assert.Len(t, output.Networks, 1)
-	assert.Equal(t, 1, output.Total)
-	assert.Equal(t, 1, output.Networks[0].Network.ID)
-	assert.Equal(t, "172.10.0.0", output.Networks[0].Network.Network)
-	assert.Equal(t, 16, output.Networks[0].Network.CIDR)
-	assert.Equal(t, uint32(1), output.Networks[0].SubnetCount)
-	assert.Equal(t, uint32(50), output.Networks[0].AllocatedIPs)
+	require.Len(t, output.Networks, 1)
+	require.Equal(t, 1, output.Total)
+	require.Equal(t, 1, output.Networks[0].Network.ID)
+	require.Equal(t, "172.10.0.0", output.Networks[0].Network.Network)
+	require.Equal(t, 16, output.Networks[0].Network.CIDR)
+	require.Equal(t, uint32(1), output.Networks[0].SubnetCount)
+	require.Equal(t, uint32(50), output.Networks[0].AllocatedIPs)
 
 	mockNetworkRepo.AssertExpectations(t)
 	mockIPRepo.AssertExpectations(t)
@@ -247,8 +247,8 @@ func TestListNetworkUseCase_DefaultLimit(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, output)
 
-	assert.Len(t, output.Networks, 1)
-	assert.Equal(t, 1, output.Total)
+	require.Len(t, output.Networks, 1)
+	require.Equal(t, 1, output.Total)
 
 	mockNetworkRepo.AssertExpectations(t)
 	mockIPRepo.AssertExpectations(t)
@@ -303,10 +303,10 @@ func TestListNetworkUseCase_WithPagination(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, output)
 
-	assert.Len(t, output.Networks, 2)
-	assert.Equal(t, 5, output.Total) // Total records in database
-	assert.Equal(t, 1, output.Networks[0].Network.ID)
-	assert.Equal(t, 2, output.Networks[1].Network.ID)
+	require.Len(t, output.Networks, 2)
+	require.Equal(t, 5, output.Total) // Total records in database
+	require.Equal(t, 1, output.Networks[0].Network.ID)
+	require.Equal(t, 2, output.Networks[1].Network.ID)
 
 	mockNetworkRepo.AssertExpectations(t)
 	mockIPRepo.AssertExpectations(t)
@@ -361,10 +361,10 @@ func TestListNetworkUseCase_SecondPage(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, output)
 
-	assert.Len(t, output.Networks, 2)
-	assert.Equal(t, 5, output.Total)
-	assert.Equal(t, 3, output.Networks[0].Network.ID)
-	assert.Equal(t, 4, output.Networks[1].Network.ID)
+	require.Len(t, output.Networks, 2)
+	require.Equal(t, 5, output.Total)
+	require.Equal(t, 3, output.Networks[0].Network.ID)
+	require.Equal(t, 4, output.Networks[1].Network.ID)
 
 	mockNetworkRepo.AssertExpectations(t)
 	mockIPRepo.AssertExpectations(t)

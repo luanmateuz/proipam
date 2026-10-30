@@ -5,11 +5,12 @@ import (
 	"encoding/json"
 	"errors"
 
+	"gorm.io/gorm"
+
 	"github.com/luanmateuz/proipam/internal/adapter/repository/gorm/model"
 	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/ports"
 	domainErrors "github.com/luanmateuz/proipam/pkg/errors"
-	"gorm.io/gorm"
 )
 
 type networkRepository struct {
@@ -118,10 +119,10 @@ func (r *networkRepository) CountSubnets(ctx context.Context, blockID int) (int6
 	return count, nil
 }
 
-func (r *networkRepository) ExistsByNetworkCIDR(ctx context.Context, organizationId int, network string, cidr int) (bool, error) {
+func (r *networkRepository) ExistsByNetworkCIDR(ctx context.Context, organizationID int, network string, cidr int) (bool, error) {
 	var count int64
 
-	err := r.db.WithContext(ctx).Model(&model.Network{}).Where("organization_id = ? AND network = ? AND cidr = ?", organizationId, network, cidr).Count(&count).Error
+	err := r.db.WithContext(ctx).Model(&model.Network{}).Where("organization_id = ? AND network = ? AND cidr = ?", organizationID, network, cidr).Count(&count).Error
 	if err != nil {
 		return false, domainErrors.NewInternalError("failed to check network block existence by network/cidr", err)
 	}
@@ -129,7 +130,7 @@ func (r *networkRepository) ExistsByNetworkCIDR(ctx context.Context, organizatio
 	return count > 0, nil
 }
 
-// domainToNetworkModel converts a domain to a GORM model
+// domainToNetworkModel converts a domain to a GORM model.
 func domainToNetworkModel(network *entity.Network) *model.Network {
 	tags := "[]"
 	if len(network.Tags) > 0 {
@@ -150,7 +151,7 @@ func domainToNetworkModel(network *entity.Network) *model.Network {
 	}
 }
 
-// networkModelToDomain converts a GORM model to a domain
+// networkModelToDomain converts a GORM model to a domain.
 func networkModelToDomain(gormModel *model.Network) (*entity.Network, error) {
 	// Parse tags from JSON string
 	var tags []string

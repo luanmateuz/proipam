@@ -41,7 +41,7 @@ type NetworkSummaryResponse struct {
 	Utilization   float64         `json:"utilization"`
 }
 
-// MapNetworkToResponse maps an organization entity to response DTO
+// MapNetworkToResponse maps an organization entity to response DTO.
 func MapNetworkToResponse(network *entity.Network) NetworkResponse {
 	return NetworkResponse{
 		ID:               network.ID,

@@ -17,7 +17,7 @@ type IPRepository interface {
 
 	// FindBySubnetID retrives all IP allocations for specific subnet
 	// Returns empty slice if no allocations exists
-	FindBySubnetID(ctx context.Context, subnetID int, limit, offset int) ([]*entity.IP, int64, error)
+	FindBySubnetID(ctx context.Context, subnetID, limit, offset int) ([]*entity.IP, int64, error)
 
 	// FindAll retrives all IP allocations from the repository
 	// Returns empty slice if no allocations exists

@@ -5,11 +5,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/mocks"
 	"github.com/luanmateuz/proipam/pkg/errors"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 var existingNetwork = &entity.Network{
@@ -42,7 +42,7 @@ func TestDeleteNetwork_Success(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, output)
 
-	assert.True(t, output.Success)
+	require.True(t, output.Success)
 
 	mockNetworkRepo.AssertExpectations(t)
 }
@@ -68,7 +68,7 @@ func TestDeleteNetwork_Error(t *testing.T) {
 	require.Error(t, err)
 	require.Nil(t, output)
 
-	assert.Equal(t, dbError, err)
+	require.Equal(t, dbError, err)
 
 	mockNetworkRepo.AssertExpectations(t)
 }
@@ -91,8 +91,8 @@ func TestDeleteNetworkUseCase_NetworkNotFound(t *testing.T) {
 	require.Error(t, err)
 	require.Nil(t, output)
 
-	assert.Equal(t, notFoundErr, err)
-	assert.Contains(t, err.Error(), "not found")
+	require.Equal(t, notFoundErr, err)
+	require.Contains(t, err.Error(), "not found")
 
 	mockNetworkRepo.AssertExpectations(t)
 }
@@ -116,8 +116,8 @@ func TestDeleteNetworkUseCase_NetworkHasSubnetsError(t *testing.T) {
 	require.Error(t, err)
 	require.Nil(t, output)
 
-	assert.Equal(t, dbError, err)
-	assert.Contains(t, err.Error(), "failed to count subnets")
+	require.Equal(t, dbError, err)
+	require.Contains(t, err.Error(), "failed to count subnets")
 
 	mockNetworkRepo.AssertExpectations(t)
 }
@@ -141,8 +141,8 @@ func TestDeleteNetworkUseCase_NetworkHasSubnets(t *testing.T) {
 	require.Error(t, err)
 	require.Nil(t, output)
 
-	assert.Equal(t, coreRuleErr, err)
-	assert.Contains(t, err.Error(), "network_has_subnets")
+	require.Equal(t, coreRuleErr, err)
+	require.Contains(t, err.Error(), "network_has_subnets")
 
 	mockNetworkRepo.AssertExpectations(t)
 }

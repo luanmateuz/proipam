@@ -1,11 +1,13 @@
 package handler
 
 import (
+	"errors"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+
 	"github.com/luanmateuz/proipam/internal/adapter/http/dto"
-	"github.com/luanmateuz/proipam/pkg/errors"
+	ipamErrors "github.com/luanmateuz/proipam/pkg/errors"
 )
 
 func handleError(ctx *gin.Context, err error) {
@@ -14,48 +16,46 @@ func handleError(ctx *gin.Context, err error) {
 	var message string
 	var details map[string]any
 
-	switch e := err.(type) {
-	case *errors.NotFoundError:
-		statusCode = http.StatusNotFound
-		code = e.Code()
-		message = e.Error()
-		details = map[string]any{
-			"id":       e.ID,
-			"resource": e.Resource,
-		}
-	case *errors.InternalError:
-		statusCode = http.StatusInternalServerError
-		code = e.Code()
-		message = "An internal error occurred"
-	case *errors.ConflictError:
-		statusCode = http.StatusConflict
-		code = e.Code()
-		message = e.Error()
-		details = map[string]any{
-			"resource": e.Resource,
-		}
-	case *errors.ValidationError:
-		statusCode = http.StatusBadRequest
-		code = e.Code()
-		message = e.Error()
-		if e.Field != "" {
-			details = map[string]any{
-				"field": e.Field,
+	{
+		var e *ipamErrors.NotFoundError
+		var e1 *ipamErrors.InternalError
+		var e2 *ipamErrors.ConflictError
+		var e3 *ipamErrors.ValidationError
+		var e4 *ipamErrors.CoreRuleError
+		switch {
+		case errors.As(err, &e):
+			statusCode = http.StatusNotFound
+			code = e.Code()
+			message = e.Error()
+			details = map[string]any{"id": e.ID, "resource": e.Resource}
+		case errors.As(err, &e1):
+			statusCode = http.StatusInternalServerError
+			code = e1.Code()
+			message = "An internal error occurred"
+		case errors.As(err, &e2):
+			statusCode = http.StatusConflict
+			code = e2.Code()
+			message = e2.Error()
+			details = map[string]any{"resource": e2.Resource}
+		case errors.As(err, &e3):
+			statusCode = http.StatusBadRequest
+			code = e3.Code()
+			message = e3.Error()
+			if e3.Field != "" {
+				details = map[string]any{"field": e3.Field}
 			}
-		}
-	case *errors.CoreRuleError:
-		statusCode = http.StatusUnprocessableEntity
-		code = e.Code()
-		message = e.Error()
-		if e.Rule != "" {
-			details = map[string]any{
-				"rule": e.Rule,
+		case errors.As(err, &e4):
+			statusCode = http.StatusUnprocessableEntity
+			code = e4.Code()
+			message = e4.Error()
+			if e4.Rule != "" {
+				details = map[string]any{"rule": e4.Rule}
 			}
+		default:
+			statusCode = http.StatusInternalServerError
+			code = "INTERNAL SERVER ERROR"
+			message = "An unexpected error occurred"
 		}
-	default:
-		statusCode = http.StatusInternalServerError
-		code = "INTERNAL SERVER ERROR"
-		message = "An unexpected error occurred"
 	}
 
 	ctx.JSON(statusCode, dto.ErrorResponse{

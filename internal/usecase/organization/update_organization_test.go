@@ -5,12 +5,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
+
 	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/mocks"
 	ipamerrors "github.com/luanmateuz/proipam/pkg/errors"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/mock"
-	"github.com/stretchr/testify/require"
 )
 
 func TestUpdateOrganizationUseCase_Success(t *testing.T) {
@@ -91,8 +91,8 @@ func TestUpdateOrganizationUseCase_Error(t *testing.T) {
 	require.Error(t, err)
 	require.Nil(t, output)
 
-	assert.Error(t, dbError, err)
-	assert.ErrorAs(t, err, &dbError)
+	require.ErrorIs(t, dbError, err)
+	require.ErrorAs(t, err, &dbError)
 
 	mockOrgRepo.AssertExpectations(t)
 }
@@ -118,9 +118,9 @@ func TestUpdateOrganizationUseCase_NotFound(t *testing.T) {
 
 	require.Error(t, err)
 	require.Nil(t, output)
-	require.Error(t, notFoundError, err)
+	require.ErrorIs(t, notFoundError, err)
 
-	assert.ErrorAs(t, err, &notFoundError)
+	require.ErrorAs(t, err, &notFoundError)
 
 	mockOrgRepo.AssertExpectations(t)
 }
@@ -199,10 +199,10 @@ func TestUpdateOrganizationUseCase_DuplicateCode(t *testing.T) {
 	output, err := useCase.Execute(ctx, input)
 
 	require.Error(t, err)
-	assert.Nil(t, output)
-	assert.Equal(t, err, conflictError)
+	require.Nil(t, output)
+	require.Equal(t, err, conflictError)
 
-	assert.ErrorAs(t, err, &conflictError)
+	require.ErrorAs(t, err, &conflictError)
 
 	mockOrgRepo.AssertExpectations(t)
 }
@@ -239,10 +239,10 @@ func TestUpdateOrganizationUseCase_UpdateCodeExistsError(t *testing.T) {
 	output, err := useCase.Execute(ctx, input)
 
 	require.Error(t, err)
-	assert.Nil(t, output)
-	assert.Equal(t, err, dbError)
+	require.Nil(t, output)
+	require.Equal(t, err, dbError)
 
-	assert.ErrorAs(t, err, &dbError)
+	require.ErrorAs(t, err, &dbError)
 
 	mockOrgRepo.AssertExpectations(t)
 }

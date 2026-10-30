@@ -5,6 +5,7 @@ import (
 	"strconv"
 
 	"github.com/gin-gonic/gin"
+
 	"github.com/luanmateuz/proipam/internal/adapter/http/dto"
 	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/usecase/ip"
@@ -24,7 +25,7 @@ func NewIPHandler(allocateUC *ip.AllocateIPUseCase, releaseUC *ip.ReleaseIPUseCa
 	}
 }
 
-// AllocateIP handles POST /ips
+// AllocateIP handles POST /ips.
 func (h *IPHandler) AllocateIP(ctx *gin.Context) {
 	var req dto.AllocateIPRequest
 
@@ -56,7 +57,7 @@ func (h *IPHandler) AllocateIP(ctx *gin.Context) {
 	ctx.JSON(http.StatusCreated, mapIPToResponse(output.IP))
 }
 
-// ReleaseIP handles DELETE /ips/:id
+// ReleaseIP handles DELETE /ips/:id.
 func (h *IPHandler) ReleaseIP(ctx *gin.Context) {
 	id, err := strconv.Atoi(ctx.Param("id"))
 	if err != nil {
@@ -82,7 +83,7 @@ func (h *IPHandler) ReleaseIP(ctx *gin.Context) {
 	ctx.JSON(http.StatusNoContent, nil)
 }
 
-// ListIPs handles GET /ips
+// ListIPs handles GET /ips.
 func (h *IPHandler) ListIPs(ctx *gin.Context) {
 	subnetIDStr := ctx.Query("subnetId")
 	pageStr := ctx.DefaultQuery("page", "1")

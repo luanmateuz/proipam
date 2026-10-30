@@ -2,6 +2,7 @@ package http
 
 import (
 	"github.com/gin-gonic/gin"
+
 	"github.com/luanmateuz/proipam/internal/adapter/http/handler"
 )
 

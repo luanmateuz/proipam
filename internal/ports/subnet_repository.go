@@ -29,7 +29,7 @@ type SubnetRepository interface {
 
 	// FindByNetworkIDWithPagination retrieves subnets for a specific network with pagination
 	// Returns subnets slice and total count for the network
-	FindByNetworkIDWithPagination(ctx context.Context, networkID int, limit, offset int) ([]*entity.Subnet, int64, error)
+	FindByNetworkIDWithPagination(ctx context.Context, networkID, limit, offset int) ([]*entity.Subnet, int64, error)
 
 	// Update updates an existing subnet in the repository
 	// Returns NotFoundError if subnet doesn't exist

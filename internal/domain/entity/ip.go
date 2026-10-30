@@ -12,14 +12,14 @@ type AllocationStatus string
 const (
 	StatusAssigned AllocationStatus = "assigned"
 	StatusReserved AllocationStatus = "reserved"
-	// Available
+	// Available.
 )
 
 func (s AllocationStatus) IsValid() bool {
 	return s == StatusAssigned || s == StatusReserved
 }
 
-// IP represents an allocated IPv4 address
+// IP represents an allocated IPv4 address.
 type IP struct {
 	ID         int
 	SubnetID   int
@@ -32,7 +32,7 @@ type IP struct {
 	UpdatedAt  time.Time
 }
 
-// NewIP creates a new IP allocation
+// NewIP creates a new IP allocation.
 func NewIP(subnetID int, ipAddress, macAddress string, status AllocationStatus, hostname, note string) (*IP, error) {
 	ip := &IP{
 		SubnetID:   subnetID,
@@ -52,7 +52,7 @@ func NewIP(subnetID int, ipAddress, macAddress string, status AllocationStatus, 
 	return ip, nil
 }
 
-// Validate validates the IP allocation
+// Validate validates the IP allocation.
 func (ip IP) Validate() error {
 	if ip.SubnetID <= 0 {
 		return errors.NewValidationError("subnetID", "subnet ID is required")
@@ -85,7 +85,7 @@ func (ip IP) Validate() error {
 	return nil
 }
 
-// ValidateWithinSubnet validates that this IP is within the given subnet
+// ValidateWithinSubnet validates that this IP is within the given subnet.
 func (ip *IP) ValidateWithinSubnet(subnet *Subnet) error {
 	if subnet == nil {
 		return errors.NewValidationError("subnet", "subnet is required")
@@ -108,7 +108,7 @@ func (ip *IP) ValidateWithinSubnet(subnet *Subnet) error {
 	return nil
 }
 
-// IsNotReservedAddress validates that the IP is not the network or broadcast address
+// IsNotReservedAddress validates that the IP is not the network or broadcast address.
 func (ip *IP) IsNotReservedAddress(subnet *Subnet) error {
 	if subnet == nil {
 		return errors.NewValidationError("subnet", "subnet is required")
@@ -122,12 +122,12 @@ func (ip *IP) IsNotReservedAddress(subnet *Subnet) error {
 	return nil
 }
 
-// IsAssigned returns true if the allocations status is assigned
+// IsAssigned returns true if the allocations status is assigned.
 func (ip *IP) IsAssigned() bool {
 	return ip.Status == StatusAssigned
 }
 
-// IsReserved returns true if the allocations status is reserved
+// IsReserved returns true if the allocations status is reserved.
 func (ip *IP) IsReserved() bool {
 	return ip.Status == StatusReserved
 }

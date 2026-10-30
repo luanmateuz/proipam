@@ -4,10 +4,10 @@ import (
 	"context"
 	"testing"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/luanmateuz/proipam/internal/mocks"
 	ipamerrors "github.com/luanmateuz/proipam/pkg/errors"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 func TestDeleteOrganizationUseCase_Success(t *testing.T) {
@@ -29,7 +29,7 @@ func TestDeleteOrganizationUseCase_Success(t *testing.T) {
 
 	require.NoError(t, err)
 	require.NotNil(t, output)
-	assert.True(t, output.Success)
+	require.True(t, output.Success)
 
 	mockOrgRepo.AssertExpectations(t)
 }
@@ -54,10 +54,10 @@ func TestDeleteOrganizationUseCase_Error(t *testing.T) {
 	output, err := useCase.Execute(ctx, input)
 
 	require.Error(t, err)
-	assert.Nil(t, output)
-	assert.Contains(t, err.Error(), "failed to delete organization")
+	require.Nil(t, output)
+	require.Contains(t, err.Error(), "failed to delete organization")
 
-	assert.ErrorAs(t, err, &dbError)
+	require.ErrorAs(t, err, &dbError)
 
 	mockOrgRepo.AssertExpectations(t)
 }
@@ -77,8 +77,8 @@ func TestDeleteOrganizationUseCase_NotFound(t *testing.T) {
 	output, err := useCase.Execute(ctx, input)
 
 	require.Error(t, err)
-	assert.Nil(t, output)
-	assert.Contains(t, err.Error(), "not found")
+	require.Nil(t, output)
+	require.Contains(t, err.Error(), "not found")
 
 	mockOrgRepo.AssertExpectations(t)
 }
@@ -100,9 +100,9 @@ func TestDeleteOrganizationUseCase_ExistsError(t *testing.T) {
 	output, err := useCase.Execute(ctx, input)
 
 	require.Error(t, err)
-	assert.Nil(t, output)
-	assert.Equal(t, dbError, err)
-	assert.ErrorAs(t, err, &dbError)
+	require.Nil(t, output)
+	require.Equal(t, dbError, err)
+	require.ErrorAs(t, err, &dbError)
 
 	mockOrgRepo.AssertExpectations(t)
 }
@@ -123,11 +123,11 @@ func TestDeleteOrganizationUseCase_OrganizationHasNetworkBlocks(t *testing.T) {
 	output, err := useCase.Execute(ctx, input)
 
 	require.Error(t, err)
-	assert.Nil(t, output)
-	assert.Contains(t, err.Error(), "cannot delete organization with existing network blocks")
+	require.Nil(t, output)
+	require.Contains(t, err.Error(), "cannot delete organization with existing network blocks")
 
 	var coreRuleError *ipamerrors.CoreRuleError
-	assert.ErrorAs(t, err, &coreRuleError)
+	require.ErrorAs(t, err, &coreRuleError)
 
 	mockOrgRepo.AssertExpectations(t)
 }
@@ -150,10 +150,10 @@ func TestDeleteOrganizationUseCase_OrganizationHasNetworkBlocksError(t *testing.
 	output, err := useCase.Execute(ctx, input)
 
 	require.Error(t, err)
-	assert.Nil(t, output)
-	assert.Contains(t, err.Error(), "failed to count network blocks")
+	require.Nil(t, output)
+	require.Contains(t, err.Error(), "failed to count network blocks")
 
-	assert.ErrorAs(t, err, &dbError)
+	require.ErrorAs(t, err, &dbError)
 
 	mockOrgRepo.AssertExpectations(t)
 }
