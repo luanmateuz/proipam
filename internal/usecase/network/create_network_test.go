@@ -2,14 +2,15 @@ package network
 
 import (
 	"context"
+	stderr "errors"
 	"testing"
+
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
 
 	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/mocks"
 	"github.com/luanmateuz/proipam/pkg/errors"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/mock"
-	"github.com/stretchr/testify/require"
 )
 
 func TestCreateNetworkUseCase_Success(t *testing.T) {
@@ -43,11 +44,11 @@ func TestCreateNetworkUseCase_Success(t *testing.T) {
 	require.NotNil(t, output)
 	require.NotNil(t, output.Network)
 
-	assert.Equal(t, input.OrganizationID, output.Network.OrganizationID)
-	assert.Equal(t, input.Network, output.Network.Network)
-	assert.Equal(t, input.CIDR, output.Network.CIDR)
-	assert.Equal(t, input.Description, output.Network.Description)
-	assert.Equal(t, input.Tags, output.Network.Tags)
+	require.Equal(t, input.OrganizationID, output.Network.OrganizationID)
+	require.Equal(t, input.Network, output.Network.Network)
+	require.Equal(t, input.CIDR, output.Network.CIDR)
+	require.Equal(t, input.Description, output.Network.Description)
+	require.Equal(t, input.Tags, output.Network.Tags)
 
 	mockOrgRepo.AssertExpectations(t)
 	mockNetworkRepo.AssertExpectations(t)
@@ -78,7 +79,7 @@ func TestCreateNetworkUseCase_Error(t *testing.T) {
 	require.Error(t, err)
 	require.Nil(t, output)
 
-	assert.Equal(t, dbError, err)
+	require.Equal(t, dbError, err)
 
 	mockOrgRepo.AssertExpectations(t)
 	mockNetworkRepo.AssertExpectations(t)
@@ -107,7 +108,7 @@ func TestCreateNetworkUseCase_OrganizationExistsError(t *testing.T) {
 	require.Error(t, err)
 	require.Nil(t, output)
 
-	assert.Equal(t, dbError, err)
+	require.Equal(t, dbError, err)
 
 	mockOrgRepo.AssertExpectations(t)
 	mockNetworkRepo.AssertExpectations(t)
@@ -136,7 +137,7 @@ func TestCreateNetworkUseCase_OrganizationNotFound(t *testing.T) {
 	require.Error(t, err)
 	require.Nil(t, output)
 
-	assert.Error(t, err, notFoundErr)
+	require.Error(t, err, notFoundErr)
 
 	mockOrgRepo.AssertExpectations(t)
 	mockNetworkRepo.AssertExpectations(t)
@@ -166,7 +167,7 @@ func TestCreateNetworkUseCase_ExistsByNetworkCIDRError(t *testing.T) {
 	require.Error(t, err)
 	require.Nil(t, output)
 
-	assert.Equal(t, dbError, err)
+	require.Equal(t, dbError, err)
 
 	mockOrgRepo.AssertExpectations(t)
 	mockNetworkRepo.AssertExpectations(t)
@@ -249,9 +250,10 @@ func TestCreateNetworkUseCase_NetworkAlreadyExists(t *testing.T) {
 	require.Error(t, err)
 	require.Nil(t, output)
 
-	conflictErr, ok := err.(*errors.ConflictError)
+	conflictErr := &errors.ConflictError{}
+	ok := stderr.As(err, &conflictErr)
 	require.True(t, ok, "expected ConflictError")
-	assert.Equal(t, conflictErr, err)
+	require.Equal(t, conflictErr, err)
 
 	mockOrgRepo.AssertExpectations(t)
 	mockNetworkRepo.AssertExpectations(t)

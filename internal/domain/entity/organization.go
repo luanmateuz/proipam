@@ -10,7 +10,7 @@ import (
 
 var orgCodePattern = regexp.MustCompile(`^[A-Z0-9][A-Z0-9-]{1,18}[A-Z0-9]$`)
 
-// Organization represents a top-level organizational unit that owns IP's network block
+// Organization represents a top-level organizational unit that owns IP's network block.
 type Organization struct {
 	ID          int
 	Name        string
@@ -22,7 +22,7 @@ type Organization struct {
 	UpdatedAt   time.Time
 }
 
-// NewOrganization creates a new organization
+// NewOrganization creates a new organization.
 func NewOrganization(name, code, description, contact string) (*Organization, error) {
 	org := &Organization{
 		Name:        strings.TrimSpace(name),
@@ -41,7 +41,7 @@ func NewOrganization(name, code, description, contact string) (*Organization, er
 	return org, nil
 }
 
-// Update updates the organization
+// Update updates the organization.
 func (o *Organization) Update(name, code, description, contact string) error {
 	o.Name = strings.TrimSpace(name)
 	o.Code = strings.ToUpper(strings.TrimSpace(code))
@@ -56,7 +56,7 @@ func (o *Organization) Update(name, code, description, contact string) error {
 	return nil
 }
 
-// Validate validates the organization
+// Validate validates the organization.
 func (o *Organization) Validate() error {
 	if o.Name == "" {
 		return errors.NewValidationError("name", "organization name is required")
@@ -90,18 +90,18 @@ func (o *Organization) Validate() error {
 	return nil
 }
 
-// IsActive returns true if the organization is active
+// IsActive returns true if the organization is active.
 func (o *Organization) IsActive() bool {
 	return o.Active
 }
 
-// Active marks the organization as active
+// Active marks the organization as active.
 func (o *Organization) Activate() {
 	o.Active = true
 	o.UpdatedAt = time.Now()
 }
 
-// Dectivate marks the organization as inactive
+// Dectivate marks the organization as inactive.
 func (o *Organization) Dectivate() {
 	o.Active = false
 	o.UpdatedAt = time.Now()

@@ -5,11 +5,12 @@ import (
 	"strconv"
 
 	"github.com/gin-gonic/gin"
+
 	"github.com/luanmateuz/proipam/internal/adapter/http/dto"
 	"github.com/luanmateuz/proipam/internal/usecase/subnet"
 )
 
-// SubnetHandler handles HTTP request for subnet operations
+// SubnetHandler handles HTTP request for subnet operations.
 type SubnetHandler struct {
 	createUC *subnet.CreateSubnetUseCase
 	getUC    *subnet.GetSubnetUseCase
@@ -18,7 +19,7 @@ type SubnetHandler struct {
 	updateUC *subnet.UpdateSubnetUseCase
 }
 
-// NewSubnetHandler creates a new subnet handler
+// NewSubnetHandler creates a new subnet handler.
 func NewSubnetHandler(createUC *subnet.CreateSubnetUseCase, getUC *subnet.GetSubnetUseCase, listUC *subnet.ListSubnetUseCase, deleteUC *subnet.DeleteSubnetUseCase, updateUC *subnet.UpdateSubnetUseCase) *SubnetHandler {
 	return &SubnetHandler{
 		createUC: createUC,
@@ -29,7 +30,7 @@ func NewSubnetHandler(createUC *subnet.CreateSubnetUseCase, getUC *subnet.GetSub
 	}
 }
 
-// CreateSubnet handlers POST /subnets
+// CreateSubnet handlers POST /subnets.
 func (h *SubnetHandler) CreateSubnet(ctx *gin.Context) {
 	var req dto.CreateSubnetRequest
 
@@ -61,7 +62,7 @@ func (h *SubnetHandler) CreateSubnet(ctx *gin.Context) {
 	ctx.JSON(http.StatusCreated, dto.MapSubnetToResponse(output.Subnet))
 }
 
-// GetSubnet handles GET /subnets/:id
+// GetSubnet handles GET /subnets/:id.
 func (h *SubnetHandler) GetSubnet(ctx *gin.Context) {
 	id, err := strconv.Atoi(ctx.Param("id"))
 	if err != nil {
@@ -143,7 +144,7 @@ func (h *SubnetHandler) GetSubnet(ctx *gin.Context) {
 // 	})
 // }
 
-// ListSubnets handles GET /subnets
+// ListSubnets handles GET /subnets.
 func (h *SubnetHandler) ListSubnets(ctx *gin.Context) {
 	networkIDStr := ctx.Query("networkId")
 	limitStr := ctx.DefaultQuery("limit", "10")
@@ -200,7 +201,7 @@ func (h *SubnetHandler) ListSubnets(ctx *gin.Context) {
 	})
 }
 
-// UpdateSubnet handles PUT /subnets/:id
+// UpdateSubnet handles PUT /subnets/:id.
 func (h *SubnetHandler) UpdateSubnet(ctx *gin.Context) {
 	id, err := strconv.Atoi(ctx.Param("id"))
 	if err != nil {
@@ -240,7 +241,7 @@ func (h *SubnetHandler) UpdateSubnet(ctx *gin.Context) {
 	ctx.JSON(http.StatusOK, dto.MapSubnetToResponse(output.Subnet))
 }
 
-// DeleteSubnet handles DELETE /subnets/:id
+// DeleteSubnet handles DELETE /subnets/:id.
 func (h *SubnetHandler) DeleteSubnet(ctx *gin.Context) {
 	id, err := strconv.Atoi(ctx.Param("id"))
 	if err != nil {

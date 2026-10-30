@@ -4,7 +4,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
@@ -20,13 +19,13 @@ func TestNewNetwork_Success(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, result)
 
-	assert.Equal(t, organizationID, result.OrganizationID)
-	assert.Equal(t, network, result.Network)
-	assert.Equal(t, cidr, result.CIDR)
-	assert.Equal(t, description, result.Description)
-	assert.Equal(t, tags, result.Tags)
-	assert.False(t, result.CreatedAt.IsZero())
-	assert.False(t, result.UpdatedAt.IsZero())
+	require.Equal(t, organizationID, result.OrganizationID)
+	require.Equal(t, network, result.Network)
+	require.Equal(t, cidr, result.CIDR)
+	require.Equal(t, description, result.Description)
+	require.Equal(t, tags, result.Tags)
+	require.False(t, result.CreatedAt.IsZero())
+	require.False(t, result.UpdatedAt.IsZero())
 }
 
 func TestNewNetwork_TrimWhitespace(t *testing.T) {
@@ -41,9 +40,9 @@ func TestNewNetwork_TrimWhitespace(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, result)
 
-	assert.Equal(t, "10.0.0.0", result.Network)
-	assert.Equal(t, "Test Description", result.Description)
-	assert.Equal(t, []string{"tag1", "tag2"}, result.Tags)
+	require.Equal(t, "10.0.0.0", result.Network)
+	require.Equal(t, "Test Description", result.Description)
+	require.Equal(t, []string{"tag1", "tag2"}, result.Tags)
 }
 
 func TestNewNetwork_EmptyTags(t *testing.T) {
@@ -59,7 +58,7 @@ func TestNewNetwork_EmptyTags(t *testing.T) {
 	require.NotNil(t, result)
 
 	// Only valid-tag should remain
-	assert.Equal(t, []string{"valid-tag"}, result.Tags)
+	require.Equal(t, []string{"valid-tag"}, result.Tags)
 }
 
 func TestNewNetwork_InvalidOrganizationID(t *testing.T) {
@@ -77,7 +76,7 @@ func TestNewNetwork_InvalidOrganizationID(t *testing.T) {
 
 			require.Error(t, err)
 			require.Nil(t, result)
-			assert.Contains(t, err.Error(), "organization id is required")
+			require.Contains(t, err.Error(), "organization id is required")
 		})
 	}
 }
@@ -100,7 +99,7 @@ func TestNewNetwork_InvalidIPAddress(t *testing.T) {
 
 			require.Error(t, err)
 			require.Nil(t, result)
-			assert.Contains(t, err.Error(), "network")
+			require.Contains(t, err.Error(), "network")
 		})
 	}
 }
@@ -121,7 +120,7 @@ func TestNewNetwork_InvalidCIDR(t *testing.T) {
 
 			require.Error(t, err)
 			require.Nil(t, result)
-			assert.Contains(t, err.Error(), "cidr")
+			require.Contains(t, err.Error(), "cidr")
 		})
 	}
 }
@@ -163,8 +162,8 @@ func TestNewNetwork_NetworkNotAlignedToCIDR(t *testing.T) {
 			} else {
 				require.Error(t, err)
 				require.Nil(t, result)
-				assert.Contains(t, err.Error(), "network address does not match CIDR boundary")
-				assert.Contains(t, err.Error(), tc.expectedNetwork)
+				require.Contains(t, err.Error(), "network address does not match CIDR boundary")
+				require.Contains(t, err.Error(), tc.expectedNetwork)
 			}
 		})
 	}
@@ -183,10 +182,10 @@ func TestNetwork_Update(t *testing.T) {
 
 	network.Update(newDescription, newTags)
 
-	assert.Equal(t, newDescription, network.Description)
-	assert.Equal(t, newTags, network.Tags)
-	assert.Equal(t, originalCreatedAt, network.CreatedAt, "CreatedAt should not change")
-	assert.True(t, network.UpdatedAt.After(originalUpdatedAt), "UpdatedAt should be updated")
+	require.Equal(t, newDescription, network.Description)
+	require.Equal(t, newTags, network.Tags)
+	require.Equal(t, originalCreatedAt, network.CreatedAt, "CreatedAt should not change")
+	require.True(t, network.UpdatedAt.After(originalUpdatedAt), "UpdatedAt should be updated")
 }
 
 func TestNetwork_Update_TrimWhitespace(t *testing.T) {
@@ -194,8 +193,8 @@ func TestNetwork_Update_TrimWhitespace(t *testing.T) {
 
 	network.Update("  New Description  ", []string{"  tag1  ", "", "tag2"})
 
-	assert.Equal(t, "New Description", network.Description)
-	assert.Equal(t, []string{"tag1", "tag2"}, network.Tags)
+	require.Equal(t, "New Description", network.Description)
+	require.Equal(t, []string{"tag1", "tag2"}, network.Tags)
 }
 
 func TestNetwork_GetCIDRNotation(t *testing.T) {
@@ -217,7 +216,7 @@ func TestNetwork_GetCIDRNotation(t *testing.T) {
 			require.NoError(t, err)
 
 			result := network.GetCIDRNotation()
-			assert.Equal(t, tc.expected, result)
+			require.Equal(t, tc.expected, result)
 		})
 	}
 }
@@ -227,7 +226,7 @@ func TestNetwork_GetNetworkAddress(t *testing.T) {
 	require.NoError(t, err)
 
 	result := network.GetNetworkAddress()
-	assert.Equal(t, "192.168.1.0", result)
+	require.Equal(t, "192.168.1.0", result)
 }
 
 func TestNetwork_GetBroadcastAddress(t *testing.T) {
@@ -249,7 +248,7 @@ func TestNetwork_GetBroadcastAddress(t *testing.T) {
 			require.NoError(t, err)
 
 			result := network.GetBroadcastAddress()
-			assert.Equal(t, tc.broadcast, result)
+			require.Equal(t, tc.broadcast, result)
 		})
 	}
 }
@@ -264,7 +263,7 @@ func TestNetwork_Validate_Success(t *testing.T) {
 	}
 
 	err := network.Validate()
-	assert.NoError(t, err)
+	require.NoError(t, err)
 }
 
 func TestEmptyTag(t *testing.T) {
@@ -303,7 +302,7 @@ func TestEmptyTag(t *testing.T) {
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			result := emptyTag(tc.input)
-			assert.Equal(t, tc.expected, result)
+			require.Equal(t, tc.expected, result)
 		})
 	}
 }
@@ -314,18 +313,18 @@ func TestNewNetwork_CompleteValidation(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, network)
 
-	assert.Equal(t, 1, network.OrganizationID)
-	assert.Equal(t, "192.168.0.0", network.Network)
-	assert.Equal(t, 24, network.CIDR)
-	assert.Equal(t, "Production Network", network.Description)
-	assert.Equal(t, []string{"prod", "web"}, network.Tags)
-	assert.False(t, network.CreatedAt.IsZero())
-	assert.False(t, network.UpdatedAt.IsZero())
+	require.Equal(t, 1, network.OrganizationID)
+	require.Equal(t, "192.168.0.0", network.Network)
+	require.Equal(t, 24, network.CIDR)
+	require.Equal(t, "Production Network", network.Description)
+	require.Equal(t, []string{"prod", "web"}, network.Tags)
+	require.False(t, network.CreatedAt.IsZero())
+	require.False(t, network.UpdatedAt.IsZero())
 
-	assert.Equal(t, "192.168.0.0/24", network.GetCIDRNotation())
-	assert.Equal(t, "192.168.0.0", network.GetNetworkAddress())
-	assert.Equal(t, "192.168.0.255", network.GetBroadcastAddress())
+	require.Equal(t, "192.168.0.0/24", network.GetCIDRNotation())
+	require.Equal(t, "192.168.0.0", network.GetNetworkAddress())
+	require.Equal(t, "192.168.0.255", network.GetBroadcastAddress())
 
 	err = network.Validate()
-	assert.NoError(t, err)
+	require.NoError(t, err)
 }

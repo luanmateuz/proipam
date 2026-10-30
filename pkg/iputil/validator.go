@@ -5,9 +5,8 @@ import (
 	"net"
 )
 
-// ValidateIPv4 check if a string is a valid IPv4 address
+// ValidateIPv4 check if a string is a valid IPv4 address.
 func ValidateIPv4(ip string) error {
-
 	parsedIP := net.ParseIP(ip)
 	if parsedIP == nil || parsedIP.To4() == nil {
 		return fmt.Errorf("invalid ipv4 address: %s", ip)
@@ -16,7 +15,7 @@ func ValidateIPv4(ip string) error {
 	return nil
 }
 
-// ValidateCIRD check if a CIDR prefix is valid for IPv4
+// ValidateCIRD check if a CIDR prefix is valid for IPv4.
 func ValidateCIRD(cidr int) error {
 	if cidr < 8 || cidr > 32 {
 		return fmt.Errorf("cidr prefix must be between 8 and 32, got: %d", cidr)
@@ -25,7 +24,7 @@ func ValidateCIRD(cidr int) error {
 	return nil
 }
 
-// IsNetworkAddress checks if an IP is the network address for the given CIDR
+// IsNetworkAddress checks if an IP is the network address for the given CIDR.
 func IsNetworkAddress(ip string, cidr int) (bool, error) {
 	if err := ValidateIPv4(ip); err != nil {
 		return false, err
@@ -39,8 +38,8 @@ func IsNetworkAddress(ip string, cidr int) (bool, error) {
 	return ip == networkIP, nil
 }
 
-// IsBroadcastAddress check if an IP is the broadcast address for the given CIDR
-func IsBroadcastAddress(ip string, network string, cidr int) (bool, error) {
+// IsBroadcastAddress check if an IP is the broadcast address for the given CIDR.
+func IsBroadcastAddress(ip, network string, cidr int) (bool, error) {
 	if err := ValidateIPv4(ip); err != nil {
 		return false, err
 	}
@@ -57,8 +56,8 @@ func IsBroadcastAddress(ip string, network string, cidr int) (bool, error) {
 	return ip == broadcastIP, nil
 }
 
-// IsIPInRange checks if an IP address is within a network block
-func IsIPInRange(ip string, network string, cidr int) (bool, error) {
+// IsIPInRange checks if an IP address is within a network block.
+func IsIPInRange(ip, network string, cidr int) (bool, error) {
 	if err := ValidateIPv4(ip); err != nil {
 		return false, err
 	}

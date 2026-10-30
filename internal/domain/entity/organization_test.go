@@ -3,13 +3,13 @@ package entity
 import (
 	"testing"
 
-	ipamerrors "github.com/luanmateuz/proipam/pkg/errors"
-	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	ipamerrors "github.com/luanmateuz/proipam/pkg/errors"
 )
 
 func TestOrganization_NewOrganization(t *testing.T) {
-	var tests = []struct {
+	tests := []struct {
 		scenario    string
 		name        string
 		code        string
@@ -83,7 +83,7 @@ func TestOrganization_NewOrganization(t *testing.T) {
 				require.ErrorAs(t, err, &validationErr, "expected a ValidationError")
 
 				if tt.fieldErr != "" {
-					assert.Equal(t, tt.fieldErr, validationErr.Field)
+					require.Equal(t, tt.fieldErr, validationErr.Field)
 				}
 				return
 			}
@@ -91,13 +91,12 @@ func TestOrganization_NewOrganization(t *testing.T) {
 			require.NoError(t, err)
 			require.NotNil(t, org)
 
-			assert.Equal(t, tt.name, org.Name)
-			assert.Equal(t, tt.code, org.Code)
-			assert.Equal(t, tt.description, org.Description)
-			assert.True(t, org.Active)
+			require.Equal(t, tt.name, org.Name)
+			require.Equal(t, tt.code, org.Code)
+			require.Equal(t, tt.description, org.Description)
+			require.True(t, org.Active)
 		})
 	}
-
 }
 
 func TestOrganization_UpdateOrganization(t *testing.T) {
@@ -105,7 +104,7 @@ func TestOrganization_UpdateOrganization(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, org)
 
-	var tests = []struct {
+	tests := []struct {
 		scenario    string
 		name        string
 		code        string
@@ -151,21 +150,21 @@ func TestOrganization_UpdateOrganization(t *testing.T) {
 				require.Error(t, err)
 				var validationErr *ipamerrors.ValidationError
 				require.ErrorAs(t, err, &validationErr, "expected a ValidationError")
-				assert.Equal(t, tt.fieldErr, validationErr.Field)
+				require.Equal(t, tt.fieldErr, validationErr.Field)
 				return
 			}
 
 			require.NoError(t, err)
-			assert.Equal(t, "Updated Name", org.Name)
-			assert.Equal(t, "UPD", org.Code)
-			assert.Equal(t, tt.description, org.Description)
-			assert.Equal(t, tt.contact, org.Contact)
+			require.Equal(t, "Updated Name", org.Name)
+			require.Equal(t, "UPD", org.Code)
+			require.Equal(t, tt.description, org.Description)
+			require.Equal(t, tt.contact, org.Contact)
 		})
 	}
 }
 
 func TestOrganizaTion_ValidateCode(t *testing.T) {
-	var tests = []struct {
+	tests := []struct {
 		name     string
 		code     string
 		expected string
@@ -232,20 +231,20 @@ func TestOrganizaTion_ValidateCode(t *testing.T) {
 			)
 
 			if tt.wantErr {
-				assert.Error(t, err, "expected a error for code '%s'", tt.code)
+				require.Error(t, err, "expected a error for code '%s'", tt.code)
 				return
 			}
 
 			require.NoError(t, err)
 			require.NotNil(t, org)
 
-			assert.Equal(t, tt.expected, org.Code)
+			require.Equal(t, tt.expected, org.Code)
 		})
 	}
 }
 
 func TestOrganization_ValidateBoundaries(t *testing.T) {
-	var tests = []struct {
+	tests := []struct {
 		scenario string
 		org      Organization
 		fieldErr string
@@ -289,7 +288,7 @@ func TestOrganization_ValidateBoundaries(t *testing.T) {
 
 			var validationErr *ipamerrors.ValidationError
 			require.ErrorAs(t, err, &validationErr, "expected a ValidationError")
-			assert.Equal(t, tt.fieldErr, validationErr.Field)
+			require.Equal(t, tt.fieldErr, validationErr.Field)
 		})
 	}
 }
@@ -298,16 +297,16 @@ func TestOrganization_StatusToggles(t *testing.T) {
 	org, err := NewOrganization("Test Status", "STATUS", "", "")
 	require.NoError(t, err)
 
-	assert.True(t, org.IsActive())
+	require.True(t, org.IsActive())
 	initialUpdateAt := org.UpdatedAt
 
 	org.Dectivate()
-	assert.False(t, org.IsActive())
-	assert.True(t, org.UpdatedAt.After(initialUpdateAt) || org.UpdatedAt.Equal(initialUpdateAt))
+	require.False(t, org.IsActive())
+	require.True(t, org.UpdatedAt.After(initialUpdateAt) || org.UpdatedAt.Equal(initialUpdateAt))
 
 	deactivatedUpdateAt := org.UpdatedAt
 
 	org.Activate()
-	assert.True(t, org.IsActive())
-	assert.True(t, org.UpdatedAt.After(deactivatedUpdateAt) || org.UpdatedAt.Equal(deactivatedUpdateAt))
+	require.True(t, org.IsActive())
+	require.True(t, org.UpdatedAt.After(deactivatedUpdateAt) || org.UpdatedAt.Equal(deactivatedUpdateAt))
 }

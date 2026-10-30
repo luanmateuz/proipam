@@ -4,7 +4,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
@@ -21,14 +20,14 @@ func TestNewSubnet_Success(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, result)
 
-	assert.Equal(t, networkID, result.NetworkID)
-	assert.Equal(t, name, result.Name)
-	assert.Equal(t, network, result.Network)
-	assert.Equal(t, cidr, result.CIDR)
-	assert.Equal(t, &vlanID, result.VlanID)
-	assert.Equal(t, description, result.Description)
-	assert.False(t, result.CreatedAt.IsZero())
-	assert.False(t, result.UpdatedAt.IsZero())
+	require.Equal(t, networkID, result.NetworkID)
+	require.Equal(t, name, result.Name)
+	require.Equal(t, network, result.Network)
+	require.Equal(t, cidr, result.CIDR)
+	require.Equal(t, &vlanID, result.VlanID)
+	require.Equal(t, description, result.Description)
+	require.False(t, result.CreatedAt.IsZero())
+	require.False(t, result.UpdatedAt.IsZero())
 }
 
 func TestNewSubnet_WithoutVLAN(t *testing.T) {
@@ -43,7 +42,7 @@ func TestNewSubnet_WithoutVLAN(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, result)
 
-	assert.Nil(t, result.VlanID)
+	require.Nil(t, result.VlanID)
 }
 
 func TestNewSubnet_TrimWhitespace(t *testing.T) {
@@ -59,9 +58,9 @@ func TestNewSubnet_TrimWhitespace(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, result)
 
-	assert.Equal(t, "Production Subnet", result.Name)
-	assert.Equal(t, "192.168.1.0", result.Network)
-	assert.Equal(t, "Test Description", result.Description)
+	require.Equal(t, "Production Subnet", result.Name)
+	require.Equal(t, "192.168.1.0", result.Network)
+	require.Equal(t, "Test Description", result.Description)
 }
 
 func TestNewSubnet_InvalidNetworkID(t *testing.T) {
@@ -79,7 +78,7 @@ func TestNewSubnet_InvalidNetworkID(t *testing.T) {
 
 			require.Error(t, err)
 			require.Nil(t, result)
-			assert.Contains(t, err.Error(), "networkid is required")
+			require.Contains(t, err.Error(), "networkid is required")
 		})
 	}
 }
@@ -102,7 +101,7 @@ func TestNewSubnet_InvalidIPAddress(t *testing.T) {
 
 			require.Error(t, err)
 			require.Nil(t, result)
-			assert.Contains(t, err.Error(), "network")
+			require.Contains(t, err.Error(), "network")
 		})
 	}
 }
@@ -123,7 +122,7 @@ func TestNewSubnet_InvalidCIDR(t *testing.T) {
 
 			require.Error(t, err)
 			require.Nil(t, result)
-			assert.Contains(t, err.Error(), "cidr")
+			require.Contains(t, err.Error(), "cidr")
 		})
 	}
 }
@@ -145,7 +144,7 @@ func TestNewSubnet_InvalidName(t *testing.T) {
 
 			require.Error(t, err)
 			require.Nil(t, result)
-			assert.Contains(t, err.Error(), tc.expectedErr)
+			require.Contains(t, err.Error(), tc.expectedErr)
 		})
 	}
 }
@@ -157,7 +156,7 @@ func TestNewSubnet_DescriptionTooLong(t *testing.T) {
 
 	require.Error(t, err)
 	require.Nil(t, result)
-	assert.Contains(t, err.Error(), "description must not exceed 256 characters")
+	require.Contains(t, err.Error(), "description must not exceed 256 characters")
 }
 
 func TestNewSubnet_NetworkNotAlignedToCIDR(t *testing.T) {
@@ -193,8 +192,8 @@ func TestNewSubnet_NetworkNotAlignedToCIDR(t *testing.T) {
 
 			require.Error(t, err)
 			require.Nil(t, result)
-			assert.Contains(t, err.Error(), "network address does not match cidr boundary")
-			assert.Contains(t, err.Error(), tc.expectedNetwork)
+			require.Contains(t, err.Error(), "network address does not match cidr boundary")
+			require.Contains(t, err.Error(), tc.expectedNetwork)
 		})
 	}
 }
@@ -217,7 +216,7 @@ func TestNewSubnet_InvalidVLAN(t *testing.T) {
 
 			require.Error(t, err)
 			require.Nil(t, result)
-			assert.Contains(t, err.Error(), "vlanid must be between 1 and 4094")
+			require.Contains(t, err.Error(), "vlanid must be between 1 and 4094")
 		})
 	}
 }
@@ -240,7 +239,7 @@ func TestNewSubnet_ValidVLANRange(t *testing.T) {
 
 			require.NoError(t, err)
 			require.NotNil(t, result)
-			assert.Equal(t, &vlanID, result.VlanID)
+			require.Equal(t, &vlanID, result.VlanID)
 		})
 	}
 }
@@ -260,11 +259,11 @@ func TestSubnet_Update(t *testing.T) {
 
 	subnet.Update(newName, newDescription, &newVlanID)
 
-	assert.Equal(t, newName, subnet.Name)
-	assert.Equal(t, newDescription, subnet.Description)
-	assert.Equal(t, &newVlanID, subnet.VlanID)
-	assert.Equal(t, originalCreatedAt, subnet.CreatedAt, "CreatedAt should not change")
-	assert.True(t, subnet.UpdatedAt.After(originalUpdatedAt), "UpdatedAt should be updated")
+	require.Equal(t, newName, subnet.Name)
+	require.Equal(t, newDescription, subnet.Description)
+	require.Equal(t, &newVlanID, subnet.VlanID)
+	require.Equal(t, originalCreatedAt, subnet.CreatedAt, "CreatedAt should not change")
+	require.True(t, subnet.UpdatedAt.After(originalUpdatedAt), "UpdatedAt should be updated")
 }
 
 func TestSubnet_Update_TrimWhitespace(t *testing.T) {
@@ -273,19 +272,19 @@ func TestSubnet_Update_TrimWhitespace(t *testing.T) {
 	vlanID := 100
 	subnet.Update("  New Name  ", "  New Description  ", &vlanID)
 
-	assert.Equal(t, "New Name", subnet.Name)
-	assert.Equal(t, "New Description", subnet.Description)
+	require.Equal(t, "New Name", subnet.Name)
+	require.Equal(t, "New Description", subnet.Description)
 }
 
 func TestSubnet_Update_RemoveVLAN(t *testing.T) {
 	vlanID := 100
 	subnet, _ := NewSubnet(1, "Test", "192.168.1.0", 24, &vlanID, "Test")
 
-	assert.NotNil(t, subnet.VlanID)
+	require.NotNil(t, subnet.VlanID)
 
 	subnet.Update("Test", "Test", nil)
 
-	assert.Nil(t, subnet.VlanID)
+	require.Nil(t, subnet.VlanID)
 }
 
 func TestSubnet_GetCIDRNotation(t *testing.T) {
@@ -307,7 +306,7 @@ func TestSubnet_GetCIDRNotation(t *testing.T) {
 			require.NoError(t, err)
 
 			result := subnet.GetCIDRNotation()
-			assert.Equal(t, tc.expected, result)
+			require.Equal(t, tc.expected, result)
 		})
 	}
 }
@@ -335,7 +334,7 @@ func TestSubnet_GetTotalIPs(t *testing.T) {
 			require.NoError(t, err)
 
 			result := subnet.GetTotalIPs()
-			assert.Equal(t, tc.expected, result)
+			require.Equal(t, tc.expected, result)
 		})
 	}
 }
@@ -361,7 +360,7 @@ func TestSubnet_GetUsableIPs(t *testing.T) {
 			require.NoError(t, err)
 
 			result := subnet.GetUsableIPs()
-			assert.Equal(t, tc.expected, result)
+			require.Equal(t, tc.expected, result)
 		})
 	}
 }
@@ -371,7 +370,7 @@ func TestSubnet_GetNetworkAddress(t *testing.T) {
 	require.NoError(t, err)
 
 	result := subnet.GetNetworkAddress()
-	assert.Equal(t, "192.168.1.0", result)
+	require.Equal(t, "192.168.1.0", result)
 }
 
 func TestSubnet_GetBroadcastAddress(t *testing.T) {
@@ -394,7 +393,7 @@ func TestSubnet_GetBroadcastAddress(t *testing.T) {
 			require.NoError(t, err)
 
 			result := subnet.GetBroadcastAddress()
-			assert.Equal(t, tc.broadcast, result)
+			require.Equal(t, tc.broadcast, result)
 		})
 	}
 }
@@ -418,7 +417,7 @@ func TestSubnet_GetFirstUsableIP(t *testing.T) {
 			require.NoError(t, err)
 
 			result := subnet.GetFirstUsableIP()
-			assert.Equal(t, tc.firstIP, result)
+			require.Equal(t, tc.firstIP, result)
 		})
 	}
 }
@@ -443,7 +442,7 @@ func TestSubnet_GetLastUsableIP(t *testing.T) {
 			require.NoError(t, err)
 
 			result := subnet.GetLastUsableIP()
-			assert.Equal(t, tc.lastIP, result)
+			require.Equal(t, tc.lastIP, result)
 		})
 	}
 }
@@ -471,7 +470,7 @@ func TestSubnet_ContainsIP(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			result, err := subnet.ContainsIP(tc.ip)
 			require.NoError(t, err)
-			assert.Equal(t, tc.expected, result)
+			require.Equal(t, tc.expected, result)
 		})
 	}
 }
@@ -481,7 +480,7 @@ func TestSubnet_ContainsIP_InvalidIP(t *testing.T) {
 	require.NoError(t, err)
 
 	_, err = subnet.ContainsIP("invalid-ip")
-	assert.Error(t, err)
+	require.Error(t, err)
 }
 
 func TestSubnet_IsReserved(t *testing.T) {
@@ -503,7 +502,7 @@ func TestSubnet_IsReserved(t *testing.T) {
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			result := subnet.IsReserved(tc.ip)
-			assert.Equal(t, tc.expected, result)
+			require.Equal(t, tc.expected, result)
 		})
 	}
 }
@@ -527,7 +526,7 @@ func TestSubnet_CalculateUtilization(t *testing.T) {
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			result := subnet.CalculateUtilization(tc.allocatedIP)
-			assert.InDelta(t, tc.expected, result, 0.01) // Allow small floating point differences
+			require.InDelta(t, tc.expected, result, 0.01) // Allow small floating point differences
 		})
 	}
 }
@@ -545,7 +544,7 @@ func TestSubnet_ValidateWithinNetworkBlock_Success(t *testing.T) {
 	subnet.NetworkID = networkBlock.ID
 
 	err = subnet.ValidateWithinNetworkBlock(networkBlock)
-	assert.NoError(t, err)
+	require.NoError(t, err)
 }
 
 func TestSubnet_ValidateWithinNetworkBlock_NilNetwork(t *testing.T) {
@@ -554,7 +553,7 @@ func TestSubnet_ValidateWithinNetworkBlock_NilNetwork(t *testing.T) {
 
 	err = subnet.ValidateWithinNetworkBlock(nil)
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), "network block is required")
+	require.Contains(t, err.Error(), "network block is required")
 }
 
 func TestSubnet_ValidateWithinNetworkBlock_WrongNetworkID(t *testing.T) {
@@ -567,7 +566,7 @@ func TestSubnet_ValidateWithinNetworkBlock_WrongNetworkID(t *testing.T) {
 
 	err = subnet.ValidateWithinNetworkBlock(networkBlock)
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), "does not belong to this network block")
+	require.Contains(t, err.Error(), "does not belong to this network block")
 }
 
 func TestSubnet_ValidateWithinNetworkBlock_OutsideBoundaries(t *testing.T) {
@@ -595,7 +594,7 @@ func TestSubnet_ValidateWithinNetworkBlock_OutsideBoundaries(t *testing.T) {
 
 			err = subnet.ValidateWithinNetworkBlock(networkBlock)
 			require.Error(t, err)
-			assert.Contains(t, err.Error(), "not within the parent network block boundaries")
+			require.Contains(t, err.Error(), "not within the parent network block boundaries")
 		})
 	}
 }
@@ -625,7 +624,7 @@ func TestSubnet_ValidateWithinNetworkBlock_MultipleSubnets(t *testing.T) {
 			subnet.NetworkID = networkBlock.ID
 
 			err = subnet.ValidateWithinNetworkBlock(networkBlock)
-			assert.NoError(t, err, "Subnet %s should be within network block", tc.name)
+			require.NoError(t, err, "Subnet %s should be within network block", tc.name)
 		})
 	}
 }
@@ -642,7 +641,7 @@ func TestSubnet_Validate_Success(t *testing.T) {
 	}
 
 	err := subnet.Validate()
-	assert.NoError(t, err)
+	require.NoError(t, err)
 }
 
 func TestNewSubnet_CompleteValidation(t *testing.T) {
@@ -652,48 +651,48 @@ func TestNewSubnet_CompleteValidation(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, subnet)
 
-	assert.Equal(t, 1, subnet.NetworkID)
-	assert.Equal(t, "Production Subnet", subnet.Name)
-	assert.Equal(t, "192.168.1.0", subnet.Network)
-	assert.Equal(t, 24, subnet.CIDR)
-	assert.Equal(t, &vlanID, subnet.VlanID)
-	assert.Equal(t, "Production network", subnet.Description)
-	assert.False(t, subnet.CreatedAt.IsZero())
-	assert.False(t, subnet.UpdatedAt.IsZero())
+	require.Equal(t, 1, subnet.NetworkID)
+	require.Equal(t, "Production Subnet", subnet.Name)
+	require.Equal(t, "192.168.1.0", subnet.Network)
+	require.Equal(t, 24, subnet.CIDR)
+	require.Equal(t, &vlanID, subnet.VlanID)
+	require.Equal(t, "Production network", subnet.Description)
+	require.False(t, subnet.CreatedAt.IsZero())
+	require.False(t, subnet.UpdatedAt.IsZero())
 
 	// Test helper methods
-	assert.Equal(t, "192.168.1.0/24", subnet.GetCIDRNotation())
-	assert.Equal(t, "192.168.1.0", subnet.GetNetworkAddress())
-	assert.Equal(t, "192.168.1.255", subnet.GetBroadcastAddress())
-	assert.Equal(t, "192.168.1.1", subnet.GetFirstUsableIP())
-	assert.Equal(t, "192.168.1.254", subnet.GetLastUsableIP())
-	assert.Equal(t, 256, subnet.GetTotalIPs())
-	assert.Equal(t, 254, subnet.GetUsableIPs())
+	require.Equal(t, "192.168.1.0/24", subnet.GetCIDRNotation())
+	require.Equal(t, "192.168.1.0", subnet.GetNetworkAddress())
+	require.Equal(t, "192.168.1.255", subnet.GetBroadcastAddress())
+	require.Equal(t, "192.168.1.1", subnet.GetFirstUsableIP())
+	require.Equal(t, "192.168.1.254", subnet.GetLastUsableIP())
+	require.Equal(t, 256, subnet.GetTotalIPs())
+	require.Equal(t, 254, subnet.GetUsableIPs())
 
 	// Validate
 	err = subnet.Validate()
-	assert.NoError(t, err)
+	require.NoError(t, err)
 
 	// Test ContainsIP
 	contains, err := subnet.ContainsIP("192.168.1.100")
 	require.NoError(t, err)
-	assert.True(t, contains)
+	require.True(t, contains)
 
 	// Test IsReserved
-	assert.True(t, subnet.IsReserved("192.168.1.0"))
-	assert.True(t, subnet.IsReserved("192.168.1.255"))
-	assert.False(t, subnet.IsReserved("192.168.1.1"))
+	require.True(t, subnet.IsReserved("192.168.1.0"))
+	require.True(t, subnet.IsReserved("192.168.1.255"))
+	require.False(t, subnet.IsReserved("192.168.1.1"))
 
 	// Test CalculateUtilization
 	utilization := subnet.CalculateUtilization(127)
-	assert.InDelta(t, 50.0, utilization, 0.1)
+	require.InDelta(t, 50.0, utilization, 0.1)
 }
 
 func TestSubnet_EdgeCases(t *testing.T) {
 	t.Run("Minimum valid name length", func(t *testing.T) {
 		subnet, err := NewSubnet(1, "AB", "192.168.1.0", 24, nil, "")
 		require.NoError(t, err)
-		assert.Equal(t, "AB", subnet.Name)
+		require.Equal(t, "AB", subnet.Name)
 	})
 
 	t.Run("Maximum valid name length", func(t *testing.T) {
@@ -703,7 +702,7 @@ func TestSubnet_EdgeCases(t *testing.T) {
 		}
 		subnet, err := NewSubnet(1, name, "192.168.1.0", 24, nil, "")
 		require.NoError(t, err)
-		assert.Len(t, subnet.Name, 64)
+		require.Len(t, subnet.Name, 64)
 	})
 
 	t.Run("Maximum valid description length", func(t *testing.T) {
@@ -713,12 +712,12 @@ func TestSubnet_EdgeCases(t *testing.T) {
 		}
 		subnet, err := NewSubnet(1, "Test", "192.168.1.0", 24, nil, desc)
 		require.NoError(t, err)
-		assert.Len(t, subnet.Description, 256)
+		require.Len(t, subnet.Description, 256)
 	})
 
 	t.Run("Empty description is valid", func(t *testing.T) {
 		subnet, err := NewSubnet(1, "Test", "192.168.1.0", 24, nil, "")
 		require.NoError(t, err)
-		assert.Equal(t, "", subnet.Description)
+		require.Empty(t, subnet.Description)
 	})
 }

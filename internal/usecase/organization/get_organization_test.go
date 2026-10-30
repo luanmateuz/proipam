@@ -5,11 +5,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/mocks"
 	"github.com/luanmateuz/proipam/pkg/errors"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 func TestGetOrganizationUseCase_Success(t *testing.T) {
@@ -40,13 +40,13 @@ func TestGetOrganizationUseCase_Success(t *testing.T) {
 	require.NotNil(t, output)
 	require.NotNil(t, output.Organization)
 
-	assert.Equal(t, expectedOrg.ID, output.Organization.ID)
+	require.Equal(t, expectedOrg.ID, output.Organization.ID)
 
-	assert.Equal(t, expectedOrg.Name, output.Organization.Name)
-	assert.Equal(t, expectedOrg.Code, output.Organization.Code)
-	assert.Equal(t, expectedOrg.Description, output.Organization.Description)
-	assert.Equal(t, expectedOrg.Contact, output.Organization.Contact)
-	assert.Equal(t, expectedOrg.Active, output.Organization.Active)
+	require.Equal(t, expectedOrg.Name, output.Organization.Name)
+	require.Equal(t, expectedOrg.Code, output.Organization.Code)
+	require.Equal(t, expectedOrg.Description, output.Organization.Description)
+	require.Equal(t, expectedOrg.Contact, output.Organization.Contact)
+	require.Equal(t, expectedOrg.Active, output.Organization.Active)
 
 	mockOrgRepo.AssertExpectations(t)
 }
@@ -70,9 +70,9 @@ func TestGetOrganizationUseCase_NotFound(t *testing.T) {
 	output, err := useCase.Execute(ctx, input)
 
 	require.Error(t, err)
-	assert.Nil(t, output)
-	assert.Equal(t, notFoundErr, err)
-	assert.Contains(t, err.Error(), "not found")
+	require.Nil(t, output)
+	require.Equal(t, notFoundErr, err)
+	require.Contains(t, err.Error(), "not found")
 
 	mockOrgRepo.AssertExpectations(t)
 }

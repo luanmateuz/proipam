@@ -4,12 +4,12 @@ import (
 	"context"
 	"testing"
 
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
+
 	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/mocks"
 	ipamerrors "github.com/luanmateuz/proipam/pkg/errors"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/mock"
-	"github.com/stretchr/testify/require"
 )
 
 func TestCreateOrganizationUseCase_Success(t *testing.T) {
@@ -56,8 +56,8 @@ func TestCreateOrganizationUseCase_DuplicateCode(t *testing.T) {
 	output, err := useCase.Execute(ctx, input)
 
 	require.Error(t, err)
-	assert.Nil(t, output)
-	assert.Contains(t, err.Error(), "organization with this code already exists")
+	require.Nil(t, output)
+	require.Contains(t, err.Error(), "organization with this code already exists")
 
 	mockOrgRepo.AssertExpectations(t)
 }
@@ -80,8 +80,8 @@ func TestCreateOrganizationUseCase_EmptyName(t *testing.T) {
 	output, err := useCase.Execute(ctx, input)
 
 	require.Error(t, err)
-	assert.Nil(t, output)
-	assert.Contains(t, err.Error(), "name")
+	require.Nil(t, output)
+	require.Contains(t, err.Error(), "name")
 
 	mockOrgRepo.AssertExpectations(t)
 }
@@ -104,8 +104,8 @@ func TestCreateOrganizationUseCase_EmptyCode(t *testing.T) {
 	output, err := useCase.Execute(ctx, input)
 
 	require.Error(t, err)
-	assert.Nil(t, output)
-	assert.Contains(t, err.Error(), "code")
+	require.Nil(t, output)
+	require.Contains(t, err.Error(), "code")
 
 	mockOrgRepo.AssertExpectations(t)
 }
@@ -132,8 +132,8 @@ func TestCreateOrganizationUseCase_CodeNormalization(t *testing.T) {
 	output, err := useCase.Execute(ctx, input)
 
 	require.NoError(t, err)
-	assert.NotNil(t, output)
-	assert.Equal(t, "TEST-ORG", output.Organization.Code)
+	require.NotNil(t, output)
+	require.Equal(t, "TEST-ORG", output.Organization.Code)
 
 	mockOrgRepo.AssertExpectations(t)
 }
@@ -158,8 +158,8 @@ func TestCreateOrganizationUseCase_ExistsByCodeError(t *testing.T) {
 	output, err := useCase.Execute(ctx, input)
 
 	require.Error(t, err)
-	assert.Nil(t, output)
-	assert.Equal(t, dbError, err)
+	require.Nil(t, output)
+	require.Equal(t, dbError, err)
 
 	mockOrgRepo.AssertExpectations(t)
 }
@@ -185,8 +185,8 @@ func TestCreateOrganizationUseCase_CreateError(t *testing.T) {
 	output, err := useCase.Execute(ctx, input)
 
 	require.Error(t, err)
-	assert.Nil(t, output)
-	assert.Equal(t, dbError, err)
+	require.Nil(t, output)
+	require.Equal(t, dbError, err)
 
 	mockOrgRepo.AssertExpectations(t)
 }

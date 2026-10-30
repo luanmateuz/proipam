@@ -19,10 +19,10 @@ type Network struct {
 	UpdatedAt      time.Time
 }
 
-func NewNetwork(organizationID int, network_block string, cidr int, description string, tags []string) (*Network, error) {
+func NewNetwork(organizationID int, networkBlock string, cidr int, description string, tags []string) (*Network, error) {
 	network := &Network{
 		OrganizationID: organizationID,
-		Network:        strings.TrimSpace(network_block),
+		Network:        strings.TrimSpace(networkBlock),
 		CIDR:           cidr,
 		Tags:           emptyTag(tags),
 		Description:    strings.TrimSpace(description),
@@ -66,16 +66,16 @@ func (n *Network) Validate() error {
 }
 
 func emptyTag(tags []string) []string {
-	var tags_filter []string
+	var tagsFilter []string
 	for _, t := range tags {
 		t = strings.TrimSpace(t)
 		if t == "" {
 			continue
 		}
-		tags_filter = append(tags_filter, t)
+		tagsFilter = append(tagsFilter, t)
 	}
 
-	return tags_filter
+	return tagsFilter
 }
 
 func (n *Network) GetTotalIPs() int {
@@ -86,17 +86,17 @@ func (n *Network) GetUsableIPs() int {
 	return iputil.GetUsableIPs(n.CIDR)
 }
 
-// GetCIDRNotation returns the network block in CIDR notation (e.g., '10.0.0.0/8')
+// GetCIDRNotation returns the network block in CIDR notation (e.g., '10.0.0.0/8').
 func (n *Network) GetCIDRNotation() string {
 	return iputil.FormatCIDR(n.Network, n.CIDR)
 }
 
-// GetNetworkAddress returns the network address
+// GetNetworkAddress returns the network address.
 func (n *Network) GetNetworkAddress() string {
 	return n.Network
 }
 
-// GetBroadcastAddress return the broadcast address
+// GetBroadcastAddress return the broadcast address.
 func (n *Network) GetBroadcastAddress() string {
 	return iputil.GetBroadcastAddress(n.Network, n.CIDR)
 }
