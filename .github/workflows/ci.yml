@@ -2,20 +2,20 @@ name: CI
 
 on:
   push:
-    branchs: [main, development]
+    branches: [main, development]
     paths:
-      - '**.go'
-      - 'go.mod'
-      - 'go.sum'
-      - '.golangci.yml'
-      - '.github/workflows/*'
+      - "**.go"
+      - "go.mod"
+      - "go.sum"
+      - ".golangci.yml"
+      - ".github/workflows/**"
   pull_request:
-    branchs: [main, development]
+    branches: [main, development]
     paths:
-      - '**.go'
-      - 'go.mod'
-      - 'go.sum'
-      - '.golangci.yml'
+      - "**.go"
+      - "go.mod"
+      - "go.sum"
+      - ".golangci.yml"
 
 jobs:
   lint:
@@ -25,7 +25,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with:
-          go-version-file: 'go.mod'
+          go-version-file: go.mod
           cache: true
       - uses: golangci/golangci-lint-action@v9
         with:
@@ -39,7 +39,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with:
-          go-version-file: 'go.mod'
+          go-version-file: go.mod
           cache: true
       - name: download dependencies
         run: go mod download
