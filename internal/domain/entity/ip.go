@@ -1,6 +1,7 @@
 package entity
 
 import (
+	"strings"
 	"time"
 
 	"github.com/luanmateuz/proipam/pkg/errors"
@@ -36,11 +37,11 @@ type IP struct {
 func NewIP(subnetID int, ipAddress, macAddress string, status AllocationStatus, hostname, note string) (*IP, error) {
 	ip := &IP{
 		SubnetID:   subnetID,
-		IPAddress:  ipAddress,
-		MACAddress: macAddress,
+		IPAddress:  strings.TrimSpace(ipAddress),
+		MACAddress: strings.TrimSpace(macAddress),
 		Status:     status,
-		Hostname:   hostname,
-		Note:       note,
+		Hostname:   strings.TrimSpace(hostname),
+		Note:       strings.TrimSpace(note),
 		CreatedAt:  time.Now(),
 		UpdatedAt:  time.Now(),
 	}
@@ -59,7 +60,7 @@ func (ip IP) Validate() error {
 	}
 
 	if err := iputil.ValidateIPv4(ip.IPAddress); err != nil {
-		errors.NewValidationError("ipAddress", err.Error())
+		return errors.NewValidationError("ipAddress", err.Error())
 	}
 
 	if ip.Hostname == "" {
