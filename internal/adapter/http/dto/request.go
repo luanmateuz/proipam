@@ -43,3 +43,11 @@ type AllocateIPRequest struct {
 	Note       string `json:"note"`
 	Status     string `json:"status" binding:"required,oneof=reserved assigned"`
 }
+
+type UpdateIPRequest struct {
+	IPAddress  string `json:"ipAddress" binding:"required"`
+	MACAddress string `json:"macAddress"`
+	Hostname   string `json:"hostname" binding:"required"`
+	Note       string `json:"note"`
+	Status     string `json:"status" binding:"required,oneof=reserved assigned"`
+}

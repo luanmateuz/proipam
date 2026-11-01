@@ -11,6 +11,10 @@ type IPRepository interface {
 	// Returns error if IP is already allocated in the subnet
 	Create(ctx context.Context, ip *entity.IP) error
 
+	// Update updates an existing IP allocation in the repository
+	// Returns NotFoundError if allocaction doesnt exists
+	Update(ctx context.Context, ip *entity.IP) error
+
 	// Delete removes an IP allocation from the repository (release IP)
 	// Returns NotFoundError if allocation doesnt exists
 	Delete(ctx context.Context, id int) error

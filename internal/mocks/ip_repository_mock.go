@@ -523,3 +523,60 @@ func (_c *IPRepositoryMock_FindBySubnetID_Call) RunAndReturn(run func(ctx contex
 	_c.Call.Return(run)
 	return _c
 }
+
+// Update provides a mock function for the type IPRepositoryMock
+func (_mock *IPRepositoryMock) Update(ctx context.Context, ip *entity.IP) error {
+	ret := _mock.Called(ctx, ip)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Update")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *entity.IP) error); ok {
+		r0 = returnFunc(ctx, ip)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// IPRepositoryMock_Update_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Update'
+type IPRepositoryMock_Update_Call struct {
+	*mock.Call
+}
+
+// Update is a helper method to define mock.On call
+//   - ctx context.Context
+//   - ip *entity.IP
+func (_e *IPRepositoryMock_Expecter) Update(ctx any, ip any) *IPRepositoryMock_Update_Call {
+	return &IPRepositoryMock_Update_Call{Call: _e.mock.On("Update", ctx, ip)}
+}
+
+func (_c *IPRepositoryMock_Update_Call) Run(run func(ctx context.Context, ip *entity.IP)) *IPRepositoryMock_Update_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *entity.IP
+		if args[1] != nil {
+			arg1 = args[1].(*entity.IP)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *IPRepositoryMock_Update_Call) Return(err error) *IPRepositoryMock_Update_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *IPRepositoryMock_Update_Call) RunAndReturn(run func(ctx context.Context, ip *entity.IP) error) *IPRepositoryMock_Update_Call {
+	_c.Call.Return(run)
+	return _c
+}

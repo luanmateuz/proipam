@@ -40,6 +40,30 @@ func (r *ipRepository) Create(ctx context.Context, ip *entity.IP) error {
 	return nil
 }
 
+func (r *ipRepository) Update(ctx context.Context, ip *entity.IP) error {
+	gormModel := domainToIPModel(ip)
+
+	updates := map[string]any{
+		"ip_address":  gormModel.IPAddress,
+		"mac_address": gormModel.MACAddress,
+		"status":      gormModel.Status,
+		"hostname":    gormModel.Hostname,
+		"note":        gormModel.Note,
+		"updated_at":  gormModel.UpdatedAt,
+	}
+
+	result := r.db.WithContext(ctx).Model(&model.IP{}).Where("id = ?", ip.ID).Updates(updates)
+	if result.Error != nil {
+		return domainErrors.NewInternalError("failed to update IP allocation", result.Error)
+	}
+
+	if result.RowsAffected == 0 {
+		return domainErrors.NewNotFoundError(ip.ID, "ip_allocation")
+	}
+
+	return nil
+}
+
 func (r *ipRepository) Delete(ctx context.Context, id int) error {
 	result := r.db.WithContext(ctx).Delete(&model.IP{}, "id = ?", id)
 	if result.Error != nil {

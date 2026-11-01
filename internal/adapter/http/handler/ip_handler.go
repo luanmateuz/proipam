@@ -16,14 +16,16 @@ type IPHandler struct {
 	releaseUC  *ip.ReleaseIPUseCase
 	listUC     *ip.ListIPUseCase
 	getUC      *ip.GetIPUseCase
+	updateUC   *ip.UpdateIPUseCase
 }
 
-func NewIPHandler(allocateUC *ip.AllocateIPUseCase, releaseUC *ip.ReleaseIPUseCase, listUC *ip.ListIPUseCase, getUC *ip.GetIPUseCase) *IPHandler {
+func NewIPHandler(allocateUC *ip.AllocateIPUseCase, releaseUC *ip.ReleaseIPUseCase, listUC *ip.ListIPUseCase, getUC *ip.GetIPUseCase, updateUC *ip.UpdateIPUseCase) *IPHandler {
 	return &IPHandler{
 		allocateUC: allocateUC,
 		releaseUC:  releaseUC,
 		listUC:     listUC,
 		getUC:      getUC,
+		updateUC:   updateUC,
 	}
 }
 
@@ -167,4 +169,45 @@ func (h *IPHandler) GetIP(ctx *gin.Context) {
 	}
 
 	ctx.JSON(http.StatusOK, dto.ToAllocationIPDetailResponse(output))
+}
+
+// UpIP handles PUT /ips/:id.
+func (h *IPHandler) UpdateIP(ctx *gin.Context) {
+	id, err := strconv.Atoi(ctx.Param("id"))
+	if err != nil {
+		ctx.JSON(http.StatusBadRequest, dto.ErrorResponse{
+			Error: dto.ErrorDetail{
+				Code:    "VALIDATION_ERROR",
+				Message: "id must be a integer",
+			},
+		})
+		return
+	}
+
+	var req dto.UpdateIPRequest
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		ctx.JSON(http.StatusBadRequest, dto.ErrorResponse{
+			Error: dto.ErrorDetail{
+				Code:    "VALIDATION_ERROR",
+				Message: err.Error(),
+			},
+		})
+		return
+	}
+
+	input := ip.UpdateIPInput{
+		ID:         id,
+		IPAddress:  req.IPAddress,
+		MacAddress: req.MACAddress,
+		Status:     entity.AllocationStatus(req.Status),
+		Hostname:   req.Hostname,
+		Note:       req.Note,
+	}
+	output, err := h.updateUC.Execute(ctx, input)
+	if err != nil {
+		handleError(ctx, err)
+		return
+	}
+
+	ctx.JSON(http.StatusOK, dto.MapIPToResponse(output.IP))
 }

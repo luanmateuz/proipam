@@ -53,8 +53,19 @@ func NewIP(subnetID int, ipAddress, macAddress string, status AllocationStatus, 
 	return ip, nil
 }
 
+func (ip *IP) Update(ipAddress, macAddress string, status AllocationStatus, hostname, note string) error {
+	ip.IPAddress = strings.TrimSpace(ipAddress)
+	ip.MACAddress = strings.TrimSpace(macAddress)
+	ip.Status = status
+	ip.Hostname = strings.TrimSpace(hostname)
+	ip.Note = strings.TrimSpace(note)
+	ip.UpdatedAt = time.Now()
+
+	return ip.Validate()
+}
+
 // Validate validates the IP allocation.
-func (ip IP) Validate() error {
+func (ip *IP) Validate() error {
 	if ip.SubnetID <= 0 {
 		return errors.NewValidationError("subnetID", "subnet ID is required")
 	}
