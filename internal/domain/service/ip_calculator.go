@@ -104,3 +104,15 @@ func (c *IPCalculator) GetSubnetStatistics(subnet *entity.Subnet) *SubnetStatist
 		LastUsableIP:     subnet.GetLastUsableIP(),
 	}
 }
+
+func (c *IPCalculator) ValidateIPAllocationInSubnet(allocation *entity.IP, subnet *entity.Subnet) error {
+	if err := allocation.ValidateWithinSubnet(subnet); err != nil {
+		return err
+	}
+
+	if err := allocation.IsNotReservedAddress(subnet); err != nil {
+		return err
+	}
+
+	return nil
+}

@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/luanmateuz/proipam/internal/domain/entity"
+	"github.com/luanmateuz/proipam/internal/domain/service"
 	"github.com/luanmateuz/proipam/internal/ports"
 	"github.com/luanmateuz/proipam/pkg/errors"
 )
@@ -24,17 +25,19 @@ type AllocateIPOutput struct {
 type AllocateIPUseCase struct {
 	ipRepo     ports.IPRepository
 	subnetRepo ports.SubnetRepository
+	calculator *service.IPCalculator
 }
 
-func NewAllocateIPUseCase(ipRepo ports.IPRepository, subnetRepo ports.SubnetRepository) *AllocateIPUseCase {
+func NewAllocateIPUseCase(ipRepo ports.IPRepository, subnetRepo ports.SubnetRepository, calculator *service.IPCalculator) *AllocateIPUseCase {
 	return &AllocateIPUseCase{
 		ipRepo:     ipRepo,
 		subnetRepo: subnetRepo,
+		calculator: calculator,
 	}
 }
 
 func (uc *AllocateIPUseCase) Execute(ctx context.Context, input AllocateIPInput) (*AllocateIPOutput, error) {
-	_, err := uc.subnetRepo.FindByID(ctx, input.SubnetID)
+	subnet, err := uc.subnetRepo.FindByID(ctx, input.SubnetID)
 	if err != nil {
 		return nil, err
 	}
@@ -51,7 +54,11 @@ func (uc *AllocateIPUseCase) Execute(ctx context.Context, input AllocateIPInput)
 		return nil, err
 	}
 
-	// TODO: validate ip allocation in subnet
+	// Validate IP allocation is within subnet and not reserved
+	if err := uc.calculator.ValidateIPAllocationInSubnet(ip, subnet); err != nil {
+		return nil, err
+	}
+
 	// Check ip already allocated
 	exists, err := uc.ipRepo.ExistsInSubnet(ctx, input.SubnetID, input.IPAddress)
 	if err != nil {

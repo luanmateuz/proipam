@@ -56,7 +56,7 @@ func main() {
 	deleteSubnetUC := subnet.NewDeleteSubnetUseCase(subnetRepo)
 	updateSubnetUC := subnet.NewUpdateSubnetUseCase(subnetRepo)
 
-	allocateIPUC := ip.NewAllocateIPUseCase(ipRepo, subnetRepo)
+	allocateIPUC := ip.NewAllocateIPUseCase(ipRepo, subnetRepo, ipCalculator)
 	releaseIPUC := ip.NewReleaseIPUseCase(ipRepo)
 	listIPUC := ip.NewListIPUseCase(ipRepo, subnetRepo)
 	log.Println("usecases initialized")
