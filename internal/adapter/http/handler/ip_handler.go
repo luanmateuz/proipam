@@ -15,13 +15,15 @@ type IPHandler struct {
 	allocateUC *ip.AllocateIPUseCase
 	releaseUC  *ip.ReleaseIPUseCase
 	listUC     *ip.ListIPUseCase
+	getUC      *ip.GetIPUseCase
 }
 
-func NewIPHandler(allocateUC *ip.AllocateIPUseCase, releaseUC *ip.ReleaseIPUseCase, listUC *ip.ListIPUseCase) *IPHandler {
+func NewIPHandler(allocateUC *ip.AllocateIPUseCase, releaseUC *ip.ReleaseIPUseCase, listUC *ip.ListIPUseCase, getUC *ip.GetIPUseCase) *IPHandler {
 	return &IPHandler{
 		allocateUC: allocateUC,
 		releaseUC:  releaseUC,
 		listUC:     listUC,
+		getUC:      getUC,
 	}
 }
 
@@ -54,7 +56,7 @@ func (h *IPHandler) AllocateIP(ctx *gin.Context) {
 		return
 	}
 
-	ctx.JSON(http.StatusCreated, mapIPToResponse(output.IP))
+	ctx.JSON(http.StatusCreated, dto.MapIPToResponse(output.IP))
 }
 
 // ReleaseIP handles DELETE /ips/:id.
@@ -132,7 +134,7 @@ func (h *IPHandler) ListIPs(ctx *gin.Context) {
 
 	allocations := make([]dto.AllocationSummaryResponse, len(output.IPs))
 	for i, allocationSummary := range output.IPs {
-		allocations[i] = toAllocationSummaryResponse(allocationSummary)
+		allocations[i] = dto.ToAllocationSummaryResponse(allocationSummary)
 	}
 
 	ctx.JSON(http.StatusOK, gin.H{
@@ -141,23 +143,28 @@ func (h *IPHandler) ListIPs(ctx *gin.Context) {
 	})
 }
 
-func mapIPToResponse(ip *entity.IP) dto.AllocateIPResponse {
-	return dto.AllocateIPResponse{
-		ID:         ip.ID,
-		SubnetID:   ip.SubnetID,
-		IPAddress:  ip.IPAddress,
-		MACAddress: ip.MACAddress,
-		Status:     string(ip.Status),
-		Hostname:   ip.Hostname,
-		Note:       ip.Note,
-		CreatedAt:  ip.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
-		UpdatedAt:  ip.UpdatedAt.Format("2006-01-02T15:04:05Z07:00"),
+// GetIP handles DELETE /ips/:id.
+func (h *IPHandler) GetIP(ctx *gin.Context) {
+	id, err := strconv.Atoi(ctx.Param("id"))
+	if err != nil {
+		ctx.JSON(http.StatusBadRequest, dto.ErrorResponse{
+			Error: dto.ErrorDetail{
+				Code:    "VALIDATION_ERROR",
+				Message: "id must be a integer",
+			},
+		})
+		return
 	}
-}
 
-func toAllocationSummaryResponse(ip *ip.AllocationSummary) dto.AllocationSummaryResponse {
-	return dto.AllocationSummaryResponse{
-		Allocation: mapIPToResponse(ip.Allocation),
-		Subnet:     dto.MapSubnetToResponse(ip.Subnet),
+	input := ip.GetIPInput{
+		ID: id,
 	}
+
+	output, err := h.getUC.Execute(ctx, input)
+	if err != nil {
+		handleError(ctx, err)
+		return
+	}
+
+	ctx.JSON(http.StatusOK, dto.ToAllocationIPDetailResponse(output))
 }

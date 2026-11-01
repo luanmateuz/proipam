@@ -53,6 +53,21 @@ func (r *ipRepository) Delete(ctx context.Context, id int) error {
 	return nil
 }
 
+func (r *ipRepository) FindByID(ctx context.Context, id int) (*entity.IP, error) {
+	var gormModel model.IP
+
+	err := r.db.WithContext(ctx).Where("id = ?", id).First(&gormModel).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, domainErrors.NewNotFoundError(id, "ip")
+		}
+
+		return nil, domainErrors.NewInternalError("failed to find IP allocation", err)
+	}
+
+	return ipModelToDomain(&gormModel), nil
+}
+
 func (r *ipRepository) FindBySubnetID(ctx context.Context, subnetID, limit, offset int) ([]*entity.IP, int64, error) {
 	var gormModels []model.IP
 	var total int64

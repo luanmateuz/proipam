@@ -3,6 +3,7 @@ package dto
 import (
 	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/domain/service"
+	ipUC "github.com/luanmateuz/proipam/internal/usecase/ip"
 	networkUC "github.com/luanmateuz/proipam/internal/usecase/network"
 	subnetUC "github.com/luanmateuz/proipam/internal/usecase/subnet"
 )
@@ -186,4 +187,39 @@ type AllocateIPResponse struct {
 type AllocationSummaryResponse struct {
 	Allocation AllocateIPResponse `json:"allocation"`
 	Subnet     SubnetResponse     `json:"subnet"`
+}
+
+type AllocationIPDetailResponse struct {
+	Allocation AllocateIPResponse `json:"allocation"`
+	Subnet     SubnetResponse     `json:"subnet"`
+	Network    NetworkResponse    `json:"network"`
+}
+
+func MapIPToResponse(ip *entity.IP) AllocateIPResponse {
+	return AllocateIPResponse{
+		ID:         ip.ID,
+		SubnetID:   ip.SubnetID,
+		IPAddress:  ip.IPAddress,
+		MACAddress: ip.MACAddress,
+		Status:     string(ip.Status),
+		Hostname:   ip.Hostname,
+		Note:       ip.Note,
+		CreatedAt:  ip.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
+		UpdatedAt:  ip.UpdatedAt.Format("2006-01-02T15:04:05Z07:00"),
+	}
+}
+
+func ToAllocationSummaryResponse(ip *ipUC.AllocationSummary) AllocationSummaryResponse {
+	return AllocationSummaryResponse{
+		Allocation: MapIPToResponse(ip.Allocation),
+		Subnet:     MapSubnetToResponse(ip.Subnet),
+	}
+}
+
+func ToAllocationIPDetailResponse(output *ipUC.GetIPOutput) AllocationIPDetailResponse {
+	return AllocationIPDetailResponse{
+		Allocation: MapIPToResponse(output.IP),
+		Subnet:     MapSubnetToResponse(output.Subnet),
+		Network:    MapNetworkToResponse(output.Network),
+	}
 }

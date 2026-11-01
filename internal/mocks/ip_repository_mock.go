@@ -370,6 +370,74 @@ func (_c *IPRepositoryMock_FindAll_Call) RunAndReturn(run func(ctx context.Conte
 	return _c
 }
 
+// FindByID provides a mock function for the type IPRepositoryMock
+func (_mock *IPRepositoryMock) FindByID(ctx context.Context, id int) (*entity.IP, error) {
+	ret := _mock.Called(ctx, id)
+
+	if len(ret) == 0 {
+		panic("no return value specified for FindByID")
+	}
+
+	var r0 *entity.IP
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int) (*entity.IP, error)); ok {
+		return returnFunc(ctx, id)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int) *entity.IP); ok {
+		r0 = returnFunc(ctx, id)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*entity.IP)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, int) error); ok {
+		r1 = returnFunc(ctx, id)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// IPRepositoryMock_FindByID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindByID'
+type IPRepositoryMock_FindByID_Call struct {
+	*mock.Call
+}
+
+// FindByID is a helper method to define mock.On call
+//   - ctx context.Context
+//   - id int
+func (_e *IPRepositoryMock_Expecter) FindByID(ctx any, id any) *IPRepositoryMock_FindByID_Call {
+	return &IPRepositoryMock_FindByID_Call{Call: _e.mock.On("FindByID", ctx, id)}
+}
+
+func (_c *IPRepositoryMock_FindByID_Call) Run(run func(ctx context.Context, id int)) *IPRepositoryMock_FindByID_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 int
+		if args[1] != nil {
+			arg1 = args[1].(int)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *IPRepositoryMock_FindByID_Call) Return(iP *entity.IP, err error) *IPRepositoryMock_FindByID_Call {
+	_c.Call.Return(iP, err)
+	return _c
+}
+
+func (_c *IPRepositoryMock_FindByID_Call) RunAndReturn(run func(ctx context.Context, id int) (*entity.IP, error)) *IPRepositoryMock_FindByID_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // FindBySubnetID provides a mock function for the type IPRepositoryMock
 func (_mock *IPRepositoryMock) FindBySubnetID(ctx context.Context, subnetID int, limit int, offset int) ([]*entity.IP, int64, error) {
 	ret := _mock.Called(ctx, subnetID, limit, offset)

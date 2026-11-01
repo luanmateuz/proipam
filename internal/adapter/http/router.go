@@ -64,6 +64,7 @@ func (r *Router) Setup() *gin.Engine {
 		{
 			ips.POST("", r.ipHandler.AllocateIP)
 			ips.GET("", r.ipHandler.ListIPs)
+			ips.GET("/:id", r.ipHandler.GetIP)
 			ips.DELETE("/:id", r.ipHandler.ReleaseIP)
 		}
 	}

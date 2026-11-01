@@ -15,6 +15,10 @@ type IPRepository interface {
 	// Returns NotFoundError if allocation doesnt exists
 	Delete(ctx context.Context, id int) error
 
+	// FindByID retrieves an IP allocation by its ID
+	// Returns  NotFoundError if allocation doesnt exists
+	FindByID(ctx context.Context, id int) (*entity.IP, error)
+
 	// FindBySubnetID retrives all IP allocations for specific subnet
 	// Returns empty slice if no allocations exists
 	FindBySubnetID(ctx context.Context, subnetID, limit, offset int) ([]*entity.IP, int64, error)

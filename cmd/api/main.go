@@ -59,13 +59,14 @@ func main() {
 	allocateIPUC := ip.NewAllocateIPUseCase(ipRepo, subnetRepo, ipCalculator)
 	releaseIPUC := ip.NewReleaseIPUseCase(ipRepo)
 	listIPUC := ip.NewListIPUseCase(ipRepo, subnetRepo)
+	getIPUC := ip.NewGetIPUseCase(ipRepo, subnetRepo, networkRepo)
 	log.Println("usecases initialized")
 
 	// Init Handlers
 	organizationHandler := handler.NewOrganizationHandler(createOrganizationUC, getOrganizationUC, listOrganizationUC, updateOrganizationUC, deleteOrganizationUC)
 	networkHandler := handler.NewNetworkHandler(createNetworkUC, getNetworkUC, listNetworkUC, deleteNetworkUC, updateNetworkUC)
 	subnetHandler := handler.NewSubnetHandler(createSubnetUC, getSubnetUC, listSubnetUC, deleteSubnetUC, updateSubnetUC)
-	ipHandler := handler.NewIPHandler(allocateIPUC, releaseIPUC, listIPUC)
+	ipHandler := handler.NewIPHandler(allocateIPUC, releaseIPUC, listIPUC, getIPUC)
 	log.Println("handlers initialized")
 
 	router := httpAdapter.NewRouter(organizationHandler, networkHandler, subnetHandler, ipHandler)
