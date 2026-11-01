@@ -16,7 +16,8 @@ func Initialize() (*gorm.DB, error) {
 	gormLogger := logger.Default.LogMode(logger.Info)
 
 	db, err := gorm.Open(sqlite.Open("./ipam.db"), &gorm.Config{
-		Logger: gormLogger,
+		Logger:         gormLogger,
+		TranslateError: true,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("failed to connect to database: %w", err)
