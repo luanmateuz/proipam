@@ -60,7 +60,7 @@ func (uc *AllocateIPUseCase) Execute(ctx context.Context, input AllocateIPInput)
 	}
 
 	// Check ip already allocated
-	exists, err := uc.ipRepo.ExistsInSubnet(ctx, input.SubnetID, input.IPAddress)
+	exists, err := uc.ipRepo.ExistsInSubnet(ctx, ip.SubnetID, ip.IPAddress)
 	if err != nil {
 		return nil, err
 	}
