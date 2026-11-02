@@ -8,7 +8,7 @@ on:
       - "go.mod"
       - "go.sum"
       - ".golangci.yml"
-      - ".github/workflows/**"
+      - ".github/workflows/ci.yml"
   pull_request:
     branches: [main, development]
     paths:
