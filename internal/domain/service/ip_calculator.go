@@ -1,6 +1,9 @@
 package service
 
-import "github.com/luanmateuz/proipam/internal/domain/entity"
+import (
+	"github.com/luanmateuz/proipam/internal/domain/entity"
+	"github.com/luanmateuz/proipam/pkg/iputil"
+)
 
 type IPCalculator struct{}
 
@@ -115,4 +118,44 @@ func (c *IPCalculator) ValidateIPAllocationInSubnet(allocation *entity.IP, subne
 	}
 
 	return nil
+}
+
+type SubnetIPAddress struct {
+	IPAddress string
+	Status    entity.AllocationStatus
+}
+
+func (c *IPCalculator) EnumerateSubnetIPAddresses(subnet *entity.Subnet, offset, limit int) []SubnetIPAddress {
+	if subnet == nil || limit <= 0 || offset < 0 {
+		return []SubnetIPAddress{}
+	}
+
+	totalIPs := subnet.GetTotalIPs()
+	if offset >= totalIPs {
+		return []SubnetIPAddress{}
+	}
+
+	end := min(offset+limit, totalIPs)
+
+	base := iputil.IPToUint32(subnet.GetNetworkAddress())
+	lastOffset := totalIPs - 1
+
+	ipAddresses := make([]SubnetIPAddress, 0, end-offset)
+	for index := offset; index < end; index++ {
+		switch index {
+		case 0:
+			// "network address"
+			continue
+		case lastOffset:
+			// "broadcast address"
+			continue
+		}
+
+		ipAddresses = append(ipAddresses, SubnetIPAddress{
+			IPAddress: iputil.Uint32ToIP(base + uint32(index)),
+			Status:    entity.StatusAvailable,
+		})
+	}
+
+	return ipAddresses
 }
