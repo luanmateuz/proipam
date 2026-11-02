@@ -219,8 +219,8 @@ func (_c *NetworkRepositoryMock_Delete_Call) RunAndReturn(run func(ctx context.C
 }
 
 // ExistsByNetworkCIDR provides a mock function for the type NetworkRepositoryMock
-func (_mock *NetworkRepositoryMock) ExistsByNetworkCIDR(ctx context.Context, organizationId int, network string, cidr int) (bool, error) {
-	ret := _mock.Called(ctx, organizationId, network, cidr)
+func (_mock *NetworkRepositoryMock) ExistsByNetworkCIDR(ctx context.Context, organizationID int, network string, cidr int) (bool, error) {
+	ret := _mock.Called(ctx, organizationID, network, cidr)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ExistsByNetworkCIDR")
@@ -229,15 +229,15 @@ func (_mock *NetworkRepositoryMock) ExistsByNetworkCIDR(ctx context.Context, org
 	var r0 bool
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, int, string, int) (bool, error)); ok {
-		return returnFunc(ctx, organizationId, network, cidr)
+		return returnFunc(ctx, organizationID, network, cidr)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, int, string, int) bool); ok {
-		r0 = returnFunc(ctx, organizationId, network, cidr)
+		r0 = returnFunc(ctx, organizationID, network, cidr)
 	} else {
 		r0 = ret.Get(0).(bool)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, int, string, int) error); ok {
-		r1 = returnFunc(ctx, organizationId, network, cidr)
+		r1 = returnFunc(ctx, organizationID, network, cidr)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -251,14 +251,14 @@ type NetworkRepositoryMock_ExistsByNetworkCIDR_Call struct {
 
 // ExistsByNetworkCIDR is a helper method to define mock.On call
 //   - ctx context.Context
-//   - organizationId int
+//   - organizationID int
 //   - network string
 //   - cidr int
-func (_e *NetworkRepositoryMock_Expecter) ExistsByNetworkCIDR(ctx any, organizationId any, network any, cidr any) *NetworkRepositoryMock_ExistsByNetworkCIDR_Call {
-	return &NetworkRepositoryMock_ExistsByNetworkCIDR_Call{Call: _e.mock.On("ExistsByNetworkCIDR", ctx, organizationId, network, cidr)}
+func (_e *NetworkRepositoryMock_Expecter) ExistsByNetworkCIDR(ctx any, organizationID any, network any, cidr any) *NetworkRepositoryMock_ExistsByNetworkCIDR_Call {
+	return &NetworkRepositoryMock_ExistsByNetworkCIDR_Call{Call: _e.mock.On("ExistsByNetworkCIDR", ctx, organizationID, network, cidr)}
 }
 
-func (_c *NetworkRepositoryMock_ExistsByNetworkCIDR_Call) Run(run func(ctx context.Context, organizationId int, network string, cidr int)) *NetworkRepositoryMock_ExistsByNetworkCIDR_Call {
+func (_c *NetworkRepositoryMock_ExistsByNetworkCIDR_Call) Run(run func(ctx context.Context, organizationID int, network string, cidr int)) *NetworkRepositoryMock_ExistsByNetworkCIDR_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -291,7 +291,7 @@ func (_c *NetworkRepositoryMock_ExistsByNetworkCIDR_Call) Return(b bool, err err
 	return _c
 }
 
-func (_c *NetworkRepositoryMock_ExistsByNetworkCIDR_Call) RunAndReturn(run func(ctx context.Context, organizationId int, network string, cidr int) (bool, error)) *NetworkRepositoryMock_ExistsByNetworkCIDR_Call {
+func (_c *NetworkRepositoryMock_ExistsByNetworkCIDR_Call) RunAndReturn(run func(ctx context.Context, organizationID int, network string, cidr int) (bool, error)) *NetworkRepositoryMock_ExistsByNetworkCIDR_Call {
 	_c.Call.Return(run)
 	return _c
 }

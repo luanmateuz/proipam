@@ -44,15 +44,16 @@ func (uc *ListIPUseCase) Execute(ctx context.Context, input ListIPInput) (*ListI
 	if input.Page < 1 {
 		input.Page = 1
 	}
+	if input.Limit < 1 || input.Limit > 100 {
+		input.Limit = 10
+	}
+
 	offset := (input.Page - 1) * input.Limit
 
 	if input.SubnetID > 0 {
 		allocations, totalCount, err = uc.ipRepo.FindBySubnetID(ctx, input.SubnetID, input.Limit, offset)
 	} else {
 		allocations, totalCount, err = uc.ipRepo.FindAll(ctx, input.Limit, offset)
-		if err != nil {
-			return nil, err
-		}
 	}
 
 	if err != nil {

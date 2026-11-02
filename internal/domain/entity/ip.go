@@ -1,6 +1,7 @@
 package entity
 
 import (
+	"strings"
 	"time"
 
 	"github.com/luanmateuz/proipam/pkg/errors"
@@ -36,11 +37,11 @@ type IP struct {
 func NewIP(subnetID int, ipAddress, macAddress string, status AllocationStatus, hostname, note string) (*IP, error) {
 	ip := &IP{
 		SubnetID:   subnetID,
-		IPAddress:  ipAddress,
-		MACAddress: macAddress,
+		IPAddress:  strings.TrimSpace(ipAddress),
+		MACAddress: strings.TrimSpace(macAddress),
 		Status:     status,
-		Hostname:   hostname,
-		Note:       note,
+		Hostname:   strings.TrimSpace(hostname),
+		Note:       strings.TrimSpace(note),
 		CreatedAt:  time.Now(),
 		UpdatedAt:  time.Now(),
 	}
@@ -52,14 +53,25 @@ func NewIP(subnetID int, ipAddress, macAddress string, status AllocationStatus, 
 	return ip, nil
 }
 
+func (ip *IP) Update(ipAddress, macAddress string, status AllocationStatus, hostname, note string) error {
+	ip.IPAddress = strings.TrimSpace(ipAddress)
+	ip.MACAddress = strings.TrimSpace(macAddress)
+	ip.Status = status
+	ip.Hostname = strings.TrimSpace(hostname)
+	ip.Note = strings.TrimSpace(note)
+	ip.UpdatedAt = time.Now()
+
+	return ip.Validate()
+}
+
 // Validate validates the IP allocation.
-func (ip IP) Validate() error {
+func (ip *IP) Validate() error {
 	if ip.SubnetID <= 0 {
 		return errors.NewValidationError("subnetID", "subnet ID is required")
 	}
 
 	if err := iputil.ValidateIPv4(ip.IPAddress); err != nil {
-		errors.NewValidationError("ipAddress", err.Error())
+		return errors.NewValidationError("ipAddress", err.Error())
 	}
 
 	if ip.Hostname == "" {
