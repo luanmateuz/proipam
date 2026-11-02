@@ -121,8 +121,9 @@ func (c *IPCalculator) ValidateIPAllocationInSubnet(allocation *entity.IP, subne
 }
 
 type SubnetIPAddress struct {
-	IPAddress string
-	Status    entity.AllocationStatus
+	IPAddress  string
+	Status     entity.AllocationStatus
+	Allocation *entity.IP
 }
 
 func (c *IPCalculator) EnumerateSubnetIPAddresses(subnet *entity.Subnet, offset, limit int) []SubnetIPAddress {
@@ -155,6 +156,34 @@ func (c *IPCalculator) EnumerateSubnetIPAddresses(subnet *entity.Subnet, offset,
 			IPAddress: iputil.Uint32ToIP(base + uint32(index)),
 			Status:    entity.StatusAvailable,
 		})
+	}
+
+	return ipAddresses
+}
+
+func (c *IPCalculator) ApplyIPAllocations(ipAddresses []SubnetIPAddress, allocations []*entity.IP) []SubnetIPAddress {
+	if len(ipAddresses) == 0 || len(allocations) == 0 {
+		return ipAddresses
+	}
+
+	byIPAddress := make(map[string]*entity.IP, len(allocations))
+	for _, allocation := range allocations {
+		byIPAddress[allocation.IPAddress] = allocation
+	}
+
+	for index := range ipAddresses {
+		allocation, found := byIPAddress[ipAddresses[index].IPAddress]
+		if !found {
+			continue
+		}
+
+		ipAddresses[index].Allocation = allocation
+
+		if allocation.IsAssigned() {
+			ipAddresses[index].Status = entity.StatusAssigned
+		} else {
+			ipAddresses[index].Status = entity.StatusReserved
+		}
 	}
 
 	return ipAddresses
