@@ -198,7 +198,7 @@ func (h *IPHandler) UpdateIP(ctx *gin.Context) {
 	input := ip.UpdateIPInput{
 		ID:         id,
 		IPAddress:  req.IPAddress,
-		MacAddress: req.MACAddress,
+		MACAddress: req.MACAddress,
 		Status:     entity.AllocationStatus(req.Status),
 		Hostname:   req.Hostname,
 		Note:       req.Note,

@@ -54,6 +54,10 @@ func (r *ipRepository) Update(ctx context.Context, ip *entity.IP) error {
 
 	result := r.db.WithContext(ctx).Model(&model.IP{}).Where("id = ?", ip.ID).Updates(updates)
 	if result.Error != nil {
+		if errors.Is(result.Error, gorm.ErrDuplicatedKey) {
+			return domainErrors.NewConflictError("ip", "ip address is already allocated in this subnet")
+		}
+
 		return domainErrors.NewInternalError("failed to update IP allocation", result.Error)
 	}
 

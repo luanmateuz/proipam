@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/luanmateuz/proipam/internal/domain/entity"
+	"github.com/luanmateuz/proipam/internal/domain/service"
 	"github.com/luanmateuz/proipam/internal/ports"
 	"github.com/luanmateuz/proipam/pkg/errors"
 )
@@ -11,7 +12,7 @@ import (
 type UpdateIPInput struct {
 	ID         int
 	IPAddress  string
-	MacAddress string
+	MACAddress string
 	Hostname   string
 	Note       string
 	Status     entity.AllocationStatus
@@ -22,12 +23,16 @@ type UpdateIPOutput struct {
 }
 
 type UpdateIPUseCase struct {
-	ipRepo ports.IPRepository
+	ipRepo     ports.IPRepository
+	subnetRepo ports.SubnetRepository
+	calculator *service.IPCalculator
 }
 
-func NewUpdateIPUseCase(ipRepo ports.IPRepository) *UpdateIPUseCase {
+func NewUpdateIPUseCase(ipRepo ports.IPRepository, subnetRepo ports.SubnetRepository, calculator *service.IPCalculator) *UpdateIPUseCase {
 	return &UpdateIPUseCase{
-		ipRepo: ipRepo,
+		ipRepo:     ipRepo,
+		subnetRepo: subnetRepo,
+		calculator: calculator,
 	}
 }
 
@@ -37,8 +42,23 @@ func (uc *UpdateIPUseCase) Execute(ctx context.Context, input UpdateIPInput) (*U
 		return nil, err
 	}
 
-	if input.IPAddress != ip.IPAddress {
-		exists, err := uc.ipRepo.ExistsInSubnet(ctx, ip.SubnetID, input.IPAddress)
+	previousAddress := ip.IPAddress
+
+	if err := ip.Update(input.IPAddress, input.MACAddress, input.Status, input.Hostname, input.Note); err != nil {
+		return nil, err
+	}
+
+	if input.IPAddress != previousAddress {
+		subnet, err := uc.subnetRepo.FindByID(ctx, ip.SubnetID)
+		if err != nil {
+			return nil, err
+		}
+
+		if err := uc.calculator.ValidateIPAllocationInSubnet(ip, subnet); err != nil {
+			return nil, err
+		}
+
+		exists, err := uc.ipRepo.ExistsInSubnet(ctx, ip.SubnetID, ip.IPAddress)
 		if err != nil {
 			return nil, err
 		}
@@ -46,10 +66,6 @@ func (uc *UpdateIPUseCase) Execute(ctx context.Context, input UpdateIPInput) (*U
 		if exists {
 			return nil, errors.NewConflictError("ip", "ip address is already allocated in this subnet")
 		}
-	}
-
-	if err := ip.Update(input.IPAddress, input.MacAddress, input.Status, input.Hostname, input.Note); err != nil {
-		return nil, err
 	}
 
 	if err := uc.ipRepo.Update(ctx, ip); err != nil {
