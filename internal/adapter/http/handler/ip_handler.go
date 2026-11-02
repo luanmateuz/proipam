@@ -12,20 +12,22 @@ import (
 )
 
 type IPHandler struct {
-	allocateUC *ip.AllocateIPUseCase
-	releaseUC  *ip.ReleaseIPUseCase
-	listUC     *ip.ListIPUseCase
-	getUC      *ip.GetIPUseCase
-	updateUC   *ip.UpdateIPUseCase
+	allocateUC      *ip.AllocateIPUseCase
+	releaseUC       *ip.ReleaseIPUseCase
+	listUC          *ip.ListIPUseCase
+	getUC           *ip.GetIPUseCase
+	updateUC        *ip.UpdateIPUseCase
+	listSubnetIPsUC *ip.ListSubnetIPsUseCase
 }
 
-func NewIPHandler(allocateUC *ip.AllocateIPUseCase, releaseUC *ip.ReleaseIPUseCase, listUC *ip.ListIPUseCase, getUC *ip.GetIPUseCase, updateUC *ip.UpdateIPUseCase) *IPHandler {
+func NewIPHandler(allocateUC *ip.AllocateIPUseCase, releaseUC *ip.ReleaseIPUseCase, listUC *ip.ListIPUseCase, getUC *ip.GetIPUseCase, updateUC *ip.UpdateIPUseCase, listSubnetIPsUC *ip.ListSubnetIPsUseCase) *IPHandler {
 	return &IPHandler{
-		allocateUC: allocateUC,
-		releaseUC:  releaseUC,
-		listUC:     listUC,
-		getUC:      getUC,
-		updateUC:   updateUC,
+		allocateUC:      allocateUC,
+		releaseUC:       releaseUC,
+		listUC:          listUC,
+		getUC:           getUC,
+		updateUC:        updateUC,
+		listSubnetIPsUC: listSubnetIPsUC,
 	}
 }
 
@@ -210,4 +212,54 @@ func (h *IPHandler) UpdateIP(ctx *gin.Context) {
 	}
 
 	ctx.JSON(http.StatusOK, dto.MapIPToResponse(output.IP))
+}
+
+// ListSubnetIPs handles GET /subnets/:id/ips.
+func (h *IPHandler) ListSubnetIPs(ctx *gin.Context) {
+	subnetIDStr := ctx.Param("id")
+	pageStr := ctx.DefaultQuery("page", "1")
+	limitStr := ctx.DefaultQuery("limit", "10")
+
+	page, _ := strconv.Atoi(pageStr)
+	limit, _ := strconv.Atoi(limitStr)
+
+	if page < 1 {
+		page = 1
+	}
+	if limit < 1 || limit > 100 {
+		limit = 10
+	}
+
+	var subnetID int
+	var err error
+
+	if subnetIDStr == "" {
+		subnetID = 0
+	} else {
+		subnetID, err = strconv.Atoi(subnetIDStr)
+		if err != nil {
+			print(err)
+			ctx.JSON(http.StatusBadRequest, dto.ErrorResponse{
+				Error: dto.ErrorDetail{
+					Code:    "VALIDATION_ERROR",
+					Message: "id must be a integer",
+				},
+			})
+			return
+		}
+	}
+
+	input := ip.ListSubnetIPsInput{
+		SubnetID: subnetID,
+		Page:     page,
+		Limit:    limit,
+	}
+
+	output, err := h.listSubnetIPsUC.Execute(ctx, input)
+	if err != nil {
+		handleError(ctx, err)
+		return
+	}
+
+	ctx.JSON(http.StatusOK, dto.MapSubnetIPAddressesToResponse(output))
 }

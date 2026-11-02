@@ -58,6 +58,8 @@ func (r *Router) Setup() *gin.Engine {
 			subnets.GET("/:id", r.subnetHandler.GetSubnet)
 			subnets.DELETE("/:id", r.subnetHandler.DeleteSubnet)
 			subnets.PUT("/:id", r.subnetHandler.UpdateSubnet)
+
+			subnets.GET("/:id/ips", r.ipHandler.ListSubnetIPs)
 		}
 
 		ips := v1.Group("ips")

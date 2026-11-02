@@ -11,9 +11,9 @@ import (
 type AllocationStatus string
 
 const (
-	StatusAssigned AllocationStatus = "assigned"
-	StatusReserved AllocationStatus = "reserved"
-	// Available.
+	StatusAssigned  AllocationStatus = "assigned"
+	StatusReserved  AllocationStatus = "reserved"
+	StatusAvailable AllocationStatus = "available"
 )
 
 func (s AllocationStatus) IsValid() bool {

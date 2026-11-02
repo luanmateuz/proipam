@@ -123,6 +123,26 @@ func (r *ipRepository) FindBySubnetID(ctx context.Context, subnetID, limit, offs
 	return allocations, total, nil
 }
 
+func (r *ipRepository) FindBySubnetIDAndIPAddresses(ctx context.Context, subnetID int, ipAddresses []string) ([]*entity.IP, error) {
+	if len(ipAddresses) == 0 {
+		return []*entity.IP{}, nil
+	}
+
+	var gormModels []model.IP
+
+	err := r.db.WithContext(ctx).Where("subnet_id = ? AND ip_address IN ?", subnetID, ipAddresses).Find(&gormModels).Error
+	if err != nil {
+		return nil, domainErrors.NewInternalError("failed to find ip allocations by address", err)
+	}
+
+	allocations := make([]*entity.IP, 0, len(gormModels))
+	for _, dbModel := range gormModels {
+		allocations = append(allocations, ipModelToDomain(&dbModel))
+	}
+
+	return allocations, nil
+}
+
 func (r *ipRepository) FindAll(ctx context.Context, limit, offset int) ([]*entity.IP, int64, error) {
 	var gormModels []model.IP
 	var total int64

@@ -223,3 +223,44 @@ func ToAllocationIPDetailResponse(output *ipUC.GetIPOutput) AllocationIPDetailRe
 		Network:    MapNetworkToResponse(output.Network),
 	}
 }
+
+// SubnetIPAddressResponse is one ip address of a subnet space.
+type SubnetIPAddressResponse struct {
+	IPAddress  string              `json:"ipAddress"`
+	Status     string              `json:"status"`
+	Allocation *AllocateIPResponse `json:"allocation"`
+}
+
+type SubnetIPAddressesResponse struct {
+	Subnet    SubnetResponse            `json:"subnet"`
+	Addresses []SubnetIPAddressResponse `json:"addresses"`
+	Total     int                       `json:"total"`
+	Page      int                       `json:"page"`
+	Limit     int                       `json:"limit"`
+}
+
+func MapSubnetIPAddressesToResponse(output *ipUC.ListSubnetIPsOutput) SubnetIPAddressesResponse {
+	addresses := make([]SubnetIPAddressResponse, 0, len(output.IPAddresses))
+
+	for _, ipAddress := range output.IPAddresses {
+		entry := SubnetIPAddressResponse{
+			IPAddress: ipAddress.IPAddress,
+			Status:    string(ipAddress.Status),
+		}
+
+		if ipAddress.Allocation != nil {
+			allocation := MapIPToResponse(ipAddress.Allocation)
+			entry.Allocation = &allocation
+		}
+
+		addresses = append(addresses, entry)
+	}
+
+	return SubnetIPAddressesResponse{
+		Subnet:    MapSubnetToResponse(output.Subnet),
+		Addresses: addresses,
+		Total:     output.Total,
+		Page:      output.Page,
+		Limit:     output.Limit,
+	}
+}
