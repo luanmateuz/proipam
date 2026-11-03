@@ -1,7 +1,7 @@
 <script setup lang="ts">
 const open = ref(false)
 
-const links = [[{
+const links = [{
   label: 'Dashboard',
   icon: 'i-heroicons-chart-bar',
   to: '/',
@@ -29,8 +29,14 @@ const links = [[{
   onSelect: () => {
     open.value = false
   }
-}]]
-
+}, {
+  label: 'IP Allocations',
+  icon: 'i-heroicons-arrows-right-left',
+  to: '/ips',
+  onSelect: () => {
+    open.value = false
+  }
+}]
 </script>
 
 <template>
@@ -48,18 +54,11 @@ class="bg-elevated/25"
 
       <template #default="{ collapsed }">
         <UNavigationMenu
-:collapsed="collapsed"
-:items="links[0]"
-orientation="vertical"
-tooltip
-popover />
-
-        <UNavigationMenu
-:collapsed="collapsed"
-:items="links[1]"
-orientation="vertical"
-tooltip
-class="mt-auto" />
+          :collapsed="collapsed"
+          :items="links"
+          orientation="vertical"
+          tooltip
+          popover />
       </template>
 
       <template #footer="{ collapsed }">

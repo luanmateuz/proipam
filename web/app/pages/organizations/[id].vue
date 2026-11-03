@@ -2,9 +2,12 @@
 import type { Organization } from '~/types'
 
 const route = useRoute()
+const { getApiError } = useApiError()
 
 const organization = ref<Organization>()
 const loading = ref(false)
+const errorMessage = ref<string | null>(null)
+const notFound = ref(false)
 
 onMounted(() => {
   loadOrganizationData()
@@ -20,6 +23,8 @@ function formatDate(dateString: string) {
 
 async function loadOrganizationData() {
   loading.value = true
+  errorMessage.value = null
+  notFound.value = false
 
   try {
     const id = route.params.id
@@ -28,7 +33,16 @@ async function loadOrganizationData() {
 
     organization.value = response
   } catch (error) {
-    console.error('Failed to load organization:', error)
+    organization.value = undefined
+
+    const apiError = getApiError(error)
+
+    if (apiError?.code === 'NOT_FOUND') {
+      notFound.value = true
+    } else {
+      errorMessage.value
+        = apiError?.message ?? 'Failed to load the organization'
+    }
   } finally {
     loading.value = false
   }
@@ -46,8 +60,33 @@ async function loadOrganizationData() {
     </template>
 
     <template #body>
-      <div v-if="loading" class="flex items-center justify-center h-64">
-        <UIcon name="i-heroicons-arrow-path" class="w-8 h-8 animate-spin" />
+      <!-- Error -->
+      <UAlert
+        v-if="errorMessage"
+        color="error"
+        variant="soft"
+        class="mb-4">
+        <template #title>
+          <span class="font-semibold">Error loading organization</span>
+        </template>
+
+        <template #description>
+          <div class="space-y-2">
+            <p>{{ errorMessage }}</p>
+
+            <UButton
+              color="error"
+              variant="soft"
+              size="sm"
+              icon="i-heroicons-arrow-path"
+              label="Try Again"
+              @click="loadOrganizationData" />
+          </div>
+        </template>
+      </UAlert>
+
+      <div v-if="loading" class="flex h-64 items-center justify-center">
+        <UIcon name="i-lucide-loader-circle" class="size-8 animate-spin" />
       </div>
 
       <div v-else-if="organization">
@@ -114,6 +153,27 @@ class="rounded-none"
         </div>
       </div>
 
+      <!-- Not found -->
+      <div v-else-if="notFound" class="py-12 text-center">
+        <UIcon
+          name="i-heroicons-exclamation-triangle"
+          class="mx-auto mb-4 size-16 text-muted" />
+
+        <p class="text-xl font-semibold">
+          Organization not found
+        </p>
+
+        <p class="mt-2 text-sm text-muted">
+          This organization does not exist or has been deleted.
+        </p>
+
+        <UButton
+          to="/organizations"
+          class="mt-4"
+          variant="outline"
+          color="neutral"
+          label="Back to Organizations" />
+      </div>
     </template>
   </UDashboardPanel>
 </template>

@@ -1,181 +1,141 @@
 <script setup lang="ts">
-import { h, resolveComponent } from 'vue'
-import { getPaginationRowModel } from '@tanstack/vue-table'
 import type { TableColumn } from '@nuxt/ui'
-import type { Organization, Network } from '~/types'
+import type {
+  NetworkSummaryResponse,
+  NetworksListResponse,
+  Organization
+} from '~/types'
 
-
-type NetworkOrg = Network & {
+type NetworkSummaryWithOrg = NetworkSummaryResponse & {
   organization?: Organization
 }
 
-const table = useTemplateRef('table')
+const { getApiError } = useApiError()
+const { formatUtilization } = useUtilization()
 
 // Data
-const networks = ref<NetworkOrg[]>([])
+const networks = ref<NetworkSummaryWithOrg[]>([])
 const organizations = ref<Organization[]>([])
-
-// Filters
-const searchText = ref('')
-const tagFilter = ref('')
+const total = ref(0)
 
 // Loading
 const loading = ref(false)
+const errorMessage = ref<string | null>(null)
+
+// Filters. Both narrow the current page only, since pagination is server-side.
+const searchText = ref('')
+const tagFilter = ref('')
 
 // Pagination
 const pagination = ref({
-  pageIndex: 0,
-  pageSize: 15
+  page: 1,
+  limit: 10
 })
 
-// Filter networks by tag
-const filteredNetworks = computed(() => {
+watch(() => pagination.value.page, () => {
+  loadData()
+})
+
+watch(() => pagination.value.limit, () => {
+  pagination.value.page = 1
+  loadData()
+})
+
+const hasActiveFilters = computed(
+  () => searchText.value.trim() !== '' || tagFilter.value.trim() !== ''
+)
+
+const visibleNetworks = computed(() => {
+  let filtered = networks.value
+
   const tag = tagFilter.value.trim().toLowerCase()
 
-  if (!tag) {
-    return networks.value
-  }
-
-  return networks.value.filter(network =>
-    network.tags?.some(networkTag =>
-      networkTag.toLowerCase().includes(tag)
-    )
-  )
-})
-
-// Reset pagination when tag filter changes
-watch(tagFilter, () => {
-  pagination.value.pageIndex = 0
-})
-
-// Reset pagination when global search changes
-watch(searchText, () => {
-  pagination.value.pageIndex = 0
-})
-
-// Columns
-const columns: TableColumn<Network>[] = [
-  {
-    accessorKey: 'id',
-    header: '#',
-    cell: ({ row }) => `#${row.original.id}`
-  },
-
-  {
-    accessorKey: 'network',
-    header: 'Network',
-    cell: ({ row }) => {
-      const network = row.original
-
-      return `${network.network}/${network.cidr}`
-    }
-  },
-
-  {
-    id: 'organizationCode',
-    header: 'Code',
-    accessorFn: row => row.organization?.code ?? '-'
-  },
-
-  {
-    id: 'organizationName',
-    header: 'Organization',
-    accessorFn: row => row.organization?.name ?? '-'
-  },
-
-  {
-    accessorKey: 'description',
-    header: 'Description',
-    cell: ({ row }) => row.original.description || '-'
-  },
-
-  {
-    accessorKey: 'tags',
-    header: 'Tags',
-    cell: ({ row }) => {
-      const tags = row.original.tags || []
-
-      // Return strings e.g., tag1, tag2
-      // return tags.length > 0
-      //   ? tags.join(', ')
-      //   : '-'
-
-      // Return badges
-      return h(
-        'div',
-        {
-          class: 'flex flex-wrap gap-1'
-        },
-        tags.map(tag =>
-          h(
-            resolveComponent('UBadge'),
-            {
-              key: tag,
-              icon: 'i-heroicons-tag',
-              color: 'neutral',
-              size: 'sm',
-              variant: 'subtle'
-            },
-            () => tag
-          )
-        )
+  if (tag) {
+    filtered = filtered.filter(summary =>
+      summary.network.tags?.some(networkTag =>
+        networkTag.toLowerCase().includes(tag)
       )
-    }
-  },
-
-  {
-    id: 'utilization',
-    header: 'Utilization',
-    cell: () => '15.0%'
-  },
-
-  {
-    id: 'stats',
-    header: 'Statistics',
-    cell: () => '8/254 IPs'
+    )
   }
+
+  const search = searchText.value.trim().toLowerCase()
+
+  if (search) {
+    filtered = filtered.filter((summary) => {
+      const network = summary.network
+      const organization = summary.organization
+
+      return (
+        network.network.toLowerCase().includes(search)
+        || network.description?.toLowerCase().includes(search)
+        || organization?.name?.toLowerCase().includes(search)
+        || organization?.code?.toLowerCase().includes(search)
+      )
+    })
+  }
+
+  return filtered
+})
+
+const columns: TableColumn<NetworkSummaryWithOrg>[] = [
+  { id: 'id', header: '#' },
+  { id: 'network', header: 'Network' },
+  { id: 'organizationCode', header: 'Code' },
+  { id: 'organizationName', header: 'Organization' },
+  { id: 'description', header: 'Description' },
+  { id: 'tags', header: 'Tags' },
+  { id: 'utilization', header: 'Utilization' },
+  { id: 'stats', header: 'Statistics' }
 ]
 
-// Row click
-function handleRowClick(
+function clearFilters() {
+  searchText.value = ''
+  tagFilter.value = ''
+}
+
+function handleRowSelect(
   _event: Event,
-  row: { original: Network }
+  row: { original: NetworkSummaryWithOrg }
 ) {
-  navigateTo(`/networks/${row.original.id}`)
+  navigateTo(`/networks/${row.original.network.id}`)
 }
 
 onMounted(() => {
   loadData()
 })
 
-// Load data
 async function loadData() {
   loading.value = true
+  errorMessage.value = null
 
   try {
-    const [
-      networksResponse,
-      organizationsResponse
-    ] = await Promise.all([
-      $fetch<{ networks: Network[] }>('/app/v1/networks'),
-      $fetch<{ organizations: Organization[] }>('/app/v1/organizations')
+    const { page, limit } = pagination.value
+
+    const [networksResponse, organizationsResponse] = await Promise.all([
+      $fetch<NetworksListResponse>(
+        `/app/v1/networks?page=${page}&limit=${limit}`
+      ),
+      $fetch<{ organizations: Organization[] }>(
+        '/app/v1/organizations?page=1&limit=100'
+      )
     ])
 
     organizations.value = organizationsResponse.organizations || []
 
     const organizationMap = new Map(
-      organizations.value.map(organization => [
-        organization.id,
-        organization
-      ])
+      organizations.value.map(organization => [organization.id, organization])
     )
 
-    networks.value = (networksResponse.networks || []).map(network => ({
-      ...network,
-      organization: organizationMap.get(network.organizationId)
+    networks.value = (networksResponse.networks || []).map(summary => ({
+      ...summary,
+      organization: organizationMap.get(summary.network.organizationId)
     }))
+
+    total.value = networksResponse.total || 0
   } catch (error) {
-    console.error('Failed to load data:', error)
+    networks.value = []
+    total.value = 0
+    errorMessage.value = getApiError(error)?.message ?? 'Failed to load networks'
   } finally {
     loading.value = false
   }
@@ -190,80 +150,171 @@ async function loadData() {
         <template #leading>
           <UDashboardSidebarCollapse />
         </template>
+
+        <template #right>
+          <UButton
+            label="Refresh"
+            color="neutral"
+            variant="ghost"
+            icon="i-heroicons-arrow-path"
+            :loading="loading"
+            @click="loadData" />
+        </template>
       </UDashboardNavbar>
     </template>
 
     <!-- Body -->
     <template #body>
       <!-- Filters -->
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-        <!-- Search -->
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
         <UInput
-v-model="searchText"
-class="flex-1 min-w-[320px]"
-icon="i-heroicons-magnifying-glass"
-          placeholder="Search network block..." />
+          v-model="searchText"
+          class="min-w-[280px] flex-1"
+          icon="i-heroicons-magnifying-glass"
+          placeholder="Filter this page by network, description, org..." />
 
-        <!-- Tag filter -->
         <UInput
-v-model="tagFilter"
-class="w-full sm:w-[310px]"
-icon="i-heroicons-tag"
-placeholder="Filter by tag..." />
+          v-model="tagFilter"
+          class="w-full sm:w-[240px]"
+          icon="i-heroicons-tag"
+          placeholder="Filter by tag..." />
 
-        <!-- Create -->
         <NetworksAddModal class="ml-auto" @created="loadData" />
       </div>
 
-      <!-- Loading -->
-      <div v-if="loading" class="flex justify-center py-8">
-        <UIcon name="i-lucide-loader-circle" class="size-6 animate-spin" />
-      </div>
+      <!-- Error -->
+      <UAlert
+        v-if="errorMessage"
+        color="error"
+        variant="soft"
+        class="mb-4">
+        <template #title>
+          <span class="font-semibold">Error loading networks</span>
+        </template>
+
+        <template #description>
+          <div class="space-y-2">
+            <p>{{ errorMessage }}</p>
+
+            <UButton
+              color="error"
+              variant="soft"
+              size="sm"
+              icon="i-heroicons-arrow-path"
+              label="Try Again"
+              @click="loadData" />
+          </div>
+        </template>
+      </UAlert>
 
       <!-- Networks -->
-      <div v-else-if="networks.length > 0">
-        <!-- Table container -->
+      <div v-if="loading || networks.length > 0">
         <UCard
-:ui="{
-          body: 'p-0 sm:p-0'
-        }"
-class="overflow-hidden border-default">
-          <!-- Table -->
+          :ui="{ body: 'p-0 sm:p-0' }"
+          class="overflow-hidden border-default">
           <UTable
-ref="table"
-v-model:pagination="pagination"
-v-model:global-filter="searchText"
-            :data="filteredNetworks"
-:columns="columns"
-:pagination-options="{
-              getPaginationRowModel: getPaginationRowModel()
-            }"
-class="cursor-pointer"
-@select="handleRowClick" />
+            :data="visibleNetworks"
+            :columns="columns"
+            :loading="loading"
+            empty="No networks match your filters."
+            class="w-full"
+            @select="handleRowSelect">
+            <template #id-cell="{ row }">
+              #{{ row.original.network.id }}
+            </template>
+
+            <template #network-cell="{ row }">
+              <span class="font-mono font-medium">
+                {{ row.original.network.cidrNotation }}
+              </span>
+            </template>
+
+            <template #organizationCode-cell="{ row }">
+              {{ row.original.organization?.code ?? '-' }}
+            </template>
+
+            <template #organizationName-cell="{ row }">
+              {{ row.original.organization?.name ?? '-' }}
+            </template>
+
+            <template #description-cell="{ row }">
+              <span class="text-sm">
+                {{ row.original.network.description || '-' }}
+              </span>
+            </template>
+
+            <template #tags-cell="{ row }">
+              <div class="flex flex-wrap gap-1">
+                <UBadge
+                  v-for="tag in row.original.network.tags"
+                  :key="tag"
+                  icon="i-heroicons-tag"
+                  color="neutral"
+                  size="sm"
+                  variant="subtle">
+                  {{ tag }}
+                </UBadge>
+                <span v-if="!row.original.network.tags?.length">-</span>
+              </div>
+            </template>
+
+            <template #utilization-cell="{ row }">
+              {{ formatUtilization(row.original.utilization) }}
+            </template>
+
+            <template #stats-cell="{ row }">
+              <span class="text-sm">
+                {{ row.original.allocatedIPs }}/{{ row.original.usableIPs }} IPs
+              </span>
+            </template>
+          </UTable>
 
           <!-- Pagination -->
           <div
-v-if="table?.tableApi"
-            class="flex flex-wrap items-center justify-between gap-3 border-t border-default px-4 py-3">
+            v-if="total > pagination.limit"
+            class="flex items-center justify-between border-t border-default px-4 py-3">
             <div class="text-sm text-muted">
-              {{ table.tableApi.getFilteredRowModel().rows.length }}
-              networks
+              Showing {{ Math.min(((pagination.page - 1) * pagination.limit) + 1, total) }}
+              to {{ Math.min(pagination.page * pagination.limit, total) }}
+              of {{ total }} {{ total === 1 ? 'network' : 'networks' }}
             </div>
 
             <UPagination
-:page="pagination.pageIndex + 1"
-:items-per-page="pagination.pageSize"
-              :total="table.tableApi.getFilteredRowModel().rows.length"
-@update:page="page => {
-                pagination.pageIndex = page - 1
-              }" />
+              :page="pagination.page"
+              :items-per-page="pagination.limit"
+              :total="total"
+              @update:page="(newPage: number) => (pagination.page = newPage)" />
           </div>
         </UCard>
+
+        <p
+          v-if="hasActiveFilters && !loading"
+          class="mt-2 text-sm text-muted">
+          Showing {{ visibleNetworks.length }} of {{ networks.length }} networks on this page.
+          <UButton
+            variant="link"
+            color="neutral"
+            size="sm"
+            label="Clear filters"
+            @click="clearFilters" />
+        </p>
       </div>
 
       <!-- Empty state -->
-      <div v-else class="py-8 text-center text-gray-500">
-        No networks found.
+      <div v-else-if="!errorMessage" class="py-16 text-center">
+        <UIcon
+          name="i-heroicons-cloud"
+          class="mx-auto mb-4 size-16 text-muted" />
+
+        <p class="text-xl font-semibold">
+          No networks found
+        </p>
+
+        <p class="mt-2 mb-4 text-sm text-muted">
+          Get started by creating your first network block.
+        </p>
+
+        <NetworksAddModal @created="loadData" />
       </div>
     </template>
   </UDashboardPanel>

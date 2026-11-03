@@ -1,140 +1,93 @@
 <script setup lang="ts">
-import { h, resolveComponent } from 'vue'
 import type { TableColumn } from '@nuxt/ui'
-import type { Subnet, SubnetsResponse } from '~/types'
+import type { SubnetSummaryResponse, SubnetsResponse } from '~/types'
 
-const table = useTemplateRef('table')
+const { getApiError } = useApiError()
+const { formatUtilization, utilizationColor } = useUtilization()
 
 // Data
-const subnets = ref<Subnet[]>([])
+const subnets = ref<SubnetSummaryResponse[]>([])
+const total = ref(0)
 
 // Loading
 const loading = ref(false)
+const errorMessage = ref<string | null>(null)
+
+// Filters
+const searchText = ref('')
 
 // Pagination
 const pagination = ref({
-  pageIndex: 0,
-  pageSize: 15
+  page: 1,
+  limit: 10
 })
 
-// Columns
-const columns: TableColumn<Subnet>[] = [
-  // {
-  //   accessorKey: 'id',
-  //   header: '#',
-  //   cell: ({ row }) => `#${row.original.id}`
-  // },
+watch(() => pagination.value.page, () => {
+  loadData()
+})
 
-  {
-    accessorKey: 'network',
-    header: 'Subnet',
-    cell: ({ row }) => {
-      return h(
-        'div',
-        {
-        },
-        [
-          h(
-            'p',
-            {
-              class: 'font-medium'
-            },
-            row.original.cidrNotation
-          ),
-          h(
-            'p',
-            {
-              class: 'font-sm text-gray-400'
-            },
-            row.original.name
-          ),
-        ]
-      )
-    }
-  },
-  // {
-  //   accessorKey: 'name',
-  //   header: 'Name',
-  //   cell: ({ row }) => `${row.original.name}`
-  // },
-  // {
-  //   accessorKey: 'cidrNotation',
-  //   header: 'Network',
-  //   cell: ({ row }) => `${row.original.cidrNotation}`
-  // },
+watch(() => pagination.value.limit, () => {
+  pagination.value.page = 1
+  loadData()
+})
 
-  {
-    accessorKey: 'description',
-    header: 'Description',
-    cell: ({ row }) => row.original.description || '-'
-  },
+// Narrows the current page only, since pagination is server-side.
+const visibleSubnets = computed(() => {
+  const search = searchText.value.trim().toLowerCase()
 
-  // {
-  //   accessorKey: 'vlanId',
-  //   header: 'VLAN ID',
-  //   cell: ({ row }) => `${row.original.vlanId}` || '-'
-  // },
-  {
-    accessorKey: 'vlanId',
-    header: 'VLAN',
-    cell: ({ row }) => {
-
-      if (row.original.vlanId== null) {
-        return '-'
-      }
-
-      const vlan = `VLAN ${row.original.vlanId}`;
-
-      return h(
-        resolveComponent('UBadge'),
-        {
-          key: vlan,
-          // icon: 'i-heroicons-tag',
-          color: 'secondary',
-          variant: 'subtle',
-          size: 'sm'
-        },
-        () => vlan
-      )
-    }
-  },
-
-  {
-    id: 'utilization',
-    header: 'Utilization',
-    cell: () => '15.0%'
-  },
-
-  {
-    id: 'stats',
-    header: 'Statistics',
-    cell: () => '8/254 IPs'
+  if (!search) {
+    return subnets.value
   }
+
+  return subnets.value.filter((summary) => {
+    const subnet = summary.subnet
+
+    return (
+      subnet.name?.toLowerCase().includes(search)
+      || subnet.cidrNotation?.toLowerCase().includes(search)
+      || subnet.description?.toLowerCase().includes(search)
+      || subnet.vlanId?.toString().includes(search)
+    )
+  })
+})
+
+const columns: TableColumn<SubnetSummaryResponse>[] = [
+  { id: 'id', header: '#' },
+  { id: 'subnet', header: 'Subnet' },
+  { id: 'description', header: 'Description' },
+  { id: 'vlanId', header: 'VLAN' },
+  { id: 'utilization', header: 'Utilization' },
+  { id: 'stats', header: 'IPs' }
 ]
 
-// Row click
-function handleRowClick(
+function handleRowSelect(
   _event: Event,
-  row: { original: Subnet }
+  row: { original: SubnetSummaryResponse }
 ) {
-  navigateTo(`/subnets/${row.original.id}`)
+  navigateTo(`/subnets/${row.original.subnet.id}`)
 }
 
 onMounted(() => {
   loadData()
 })
 
-// Load data
 async function loadData() {
   loading.value = true
+  errorMessage.value = null
 
   try {
-    const subnetResponse = await $fetch<SubnetsResponse>('/app/v1/subnets')
+    const { page, limit } = pagination.value
 
-    subnets.value = subnetResponse.subnets || []
-    console.log(subnets.value)
+    const response = await $fetch<SubnetsResponse>(
+      `/app/v1/subnets?page=${page}&limit=${limit}`
+    )
+
+    subnets.value = response.subnets || []
+    total.value = response.total || 0
   } catch (error) {
-    console.error('Failed to load data:', error)
+    subnets.value = []
+    total.value = 0
+    errorMessage.value = getApiError(error)?.message ?? 'Failed to load subnets'
   } finally {
     loading.value = false
   }
@@ -149,62 +102,168 @@ async function loadData() {
         <template #leading>
           <UDashboardSidebarCollapse />
         </template>
+
+        <template #right>
+          <UButton
+            label="Refresh"
+            color="neutral"
+            variant="ghost"
+            icon="i-heroicons-arrow-path"
+            :loading="loading"
+            @click="loadData" />
+        </template>
       </UDashboardNavbar>
     </template>
 
     <!-- Body -->
     <template #body>
       <!-- Filters -->
-      <div class="flex flex-wrap items-center justify-end gap-2 mb-4">
-        <!-- Create -->
-        <!-- <SubnetsAddModal class="ml-auto" @created="loadData" /> -->
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <UInput
+          v-model="searchText"
+          class="min-w-[320px] flex-1"
+          icon="i-heroicons-magnifying-glass"
+          placeholder="Filter this page by name, CIDR, VLAN..." />
+
+        <SubnetsAddModal class="ml-auto" @created="loadData" />
       </div>
 
-      <!-- Loading -->
-      <div v-if="loading" class="flex justify-center py-8">
-        <UIcon name="i-lucide-loader-circle" class="size-6 animate-spin" />
-      </div>
+      <!-- Error -->
+      <UAlert
+        v-if="errorMessage"
+        color="error"
+        variant="soft"
+        class="mb-4">
+        <template #title>
+          <span class="font-semibold">Error loading subnets</span>
+        </template>
+
+        <template #description>
+          <div class="space-y-2">
+            <p>{{ errorMessage }}</p>
+
+            <UButton
+              color="error"
+              variant="soft"
+              size="sm"
+              icon="i-heroicons-arrow-path"
+              label="Try Again"
+              @click="loadData" />
+          </div>
+        </template>
+      </UAlert>
 
       <!-- Subnets -->
-      <div v-else-if="subnets.length > 0">
-        <!-- Table container -->
+      <div v-if="loading || subnets.length > 0">
         <UCard
-:ui="{
-          body: 'p-0 sm:p-0'
-        }"
-class="overflow-hidden border-default">
-          <!-- Table -->
+          :ui="{ body: 'p-0 sm:p-0' }"
+          class="overflow-hidden border-default">
           <UTable
-ref="table"
-v-model:pagination="pagination"
-:columns="columns"
-:data="subnets"
-class="cursor-pointer"
-            @select="handleRowClick" />
+            :data="visibleSubnets"
+            :columns="columns"
+            :loading="loading"
+            empty="No subnets match your search."
+            class="w-full"
+            @select="handleRowSelect">
+            <template #id-cell="{ row }">
+              #{{ row.original.subnet.id }}
+            </template>
+
+            <template #subnet-cell="{ row }">
+              <div>
+                <p class="font-mono font-medium">
+                  {{ row.original.subnet.cidrNotation }}
+                </p>
+                <p class="text-sm text-muted">
+                  {{ row.original.subnet.name || 'Unnamed' }}
+                </p>
+              </div>
+            </template>
+
+            <template #description-cell="{ row }">
+              <span class="text-sm">
+                {{ row.original.subnet.description || '-' }}
+              </span>
+            </template>
+
+            <template #vlanId-cell="{ row }">
+              <UBadge
+                v-if="row.original.subnet.vlanId != null"
+                color="secondary"
+                variant="subtle"
+                size="sm">
+                VLAN {{ row.original.subnet.vlanId }}
+              </UBadge>
+              <span v-else>-</span>
+            </template>
+
+            <template #utilization-cell="{ row }">
+              <UBadge
+                :color="utilizationColor(row.original.utilization)"
+                variant="subtle"
+                size="sm">
+                {{ formatUtilization(row.original.utilization) }}
+              </UBadge>
+            </template>
+
+            <template #stats-cell="{ row }">
+              <div class="text-sm">
+                <p class="font-medium">
+                  {{ row.original.allocatedIPs }} / {{ row.original.usableIPs }}
+                </p>
+                <p class="text-xs text-muted">
+                  {{ row.original.availableIPs }} available
+                </p>
+              </div>
+            </template>
+          </UTable>
 
           <!-- Pagination -->
           <div
-v-if="table?.tableApi"
-            class="flex flex-wrap items-center justify-between gap-3 border-t border-default px-4 py-3">
+            v-if="total > pagination.limit"
+            class="flex items-center justify-between border-t border-default px-4 py-3">
             <div class="text-sm text-muted">
-              {{ table.tableApi.getFilteredRowModel().rows.length }}
-              networks
+              Showing {{ Math.min(((pagination.page - 1) * pagination.limit) + 1, total) }}
+              to {{ Math.min(pagination.page * pagination.limit, total) }}
+              of {{ total }} {{ total === 1 ? 'subnet' : 'subnets' }}
             </div>
 
             <UPagination
-:page="pagination.pageIndex + 1"
-:items-per-page="pagination.pageSize"
-              :total="table.tableApi.getFilteredRowModel().rows.length"
-@update:page="page => {
-                pagination.pageIndex = page - 1
-              }" />
+              :page="pagination.page"
+              :items-per-page="pagination.limit"
+              :total="total"
+              @update:page="(newPage: number) => (pagination.page = newPage)" />
           </div>
         </UCard>
+
+        <p
+          v-if="searchText.trim() && !loading"
+          class="mt-2 text-sm text-muted">
+          Showing {{ visibleSubnets.length }} of {{ subnets.length }} subnets on this page.
+          <UButton
+            variant="link"
+            color="neutral"
+            size="sm"
+            label="Clear search"
+            @click="searchText = ''" />
+        </p>
       </div>
 
       <!-- Empty state -->
-      <div v-else class="py-8 text-center text-gray-500">
-        No subnets found.
+      <div v-else-if="!errorMessage" class="py-16 text-center">
+        <UIcon
+          name="i-heroicons-queue-list"
+          class="mx-auto mb-4 size-16 text-muted" />
+
+        <p class="text-xl font-semibold">
+          No subnets found
+        </p>
+
+        <p class="mt-2 mb-4 text-sm text-muted">
+          Get started by creating your first subnet.
+        </p>
+
+        <SubnetsAddModal @created="loadData" />
       </div>
     </template>
   </UDashboardPanel>
