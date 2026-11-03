@@ -38,6 +38,21 @@ export interface NetworkResponse {
   updatedAt: string
 }
 
+export interface NetworkSummaryResponse {
+  network: NetworkResponse
+  totalIPs: number
+  usableIPs: number
+  allocatedIPs: number
+  availableIPs: number
+  subnetCount: number
+  utilization: number
+}
+
+export interface NetworksListResponse {
+  networks: NetworkSummaryResponse[]
+  total: number
+}
+
 export interface Subnet {
   id: number
   networkId: number
@@ -46,12 +61,116 @@ export interface Subnet {
   cidr: number
   cidrNotation: string
   description: string
+  vlanId: number | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface SubnetResponse {
+  id: number
+  networkId: number
+  name: string
+  network: string
+  cidr: number
+  cidrNotation: string
+  description: string
+  // vlanId: number | null
   vlanId: number
   createdAt: string
   updatedAt: string
 }
 
+export interface SubnetStatistics {
+  totalIPs: number
+  usableIPs: number
+  allocatedIPs: number
+  availableIPs: number
+  reservedIPs: number
+  assignedIPs: number
+  utilization: number
+  networkAddress: string
+  broadcastAddress: string
+  firstUsableIP: string
+  lastUsableIP: string
+}
+
+export interface SubnetDetailResponse {
+  subnet: SubnetResponse
+  network: NetworkResponse
+  statistics: SubnetStatistics
+}
+
+export interface SubnetSummaryResponse {
+  subnet: SubnetResponse
+  totalIPs: number
+  usableIPs: number
+  allocatedIPs: number
+  availableIPs: number
+  utilization: number
+}
+
 export interface SubnetsResponse {
-  subnets: Subnet[]
+  subnets: SubnetSummaryResponse[]
   total: number
+}
+
+/** Mirrors entity.AllocationStatus. The backend only accepts these two values. */
+export type AllocationStatus = 'assigned' | 'reserved'
+
+export interface IPAllocation {
+  id: number
+  subnetId: number
+  ipAddress: string
+  macAddress: string
+  status: AllocationStatus
+  hostname: string
+  note: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface IPAllocationSummary {
+  allocation: IPAllocation
+  subnet: SubnetResponse
+}
+
+export interface IPAllocationsResponse {
+  allocations: IPAllocationSummary[]
+  total: number
+}
+
+/** Response of GET /ips/:id, which also resolves the parent subnet and network. */
+export interface IPAllocationDetailResponse {
+  allocation: IPAllocation
+  subnet: SubnetResponse
+  network: NetworkResponse
+}
+
+/**
+ * Status of one address in a subnet's space. Extends the two persisted
+ * allocation statuses with the three the backend computes: only assigned and
+ * reserved addresses exist as rows.
+ */
+export type AddressStatus =
+  | 'assigned'
+  | 'reserved'
+  | 'available'
+  | 'network'
+  | 'broadcast'
+
+export interface SubnetAddress {
+  ipAddress: string
+  status: AddressStatus
+  /** Null for available, network and broadcast addresses. */
+  allocation: IPAllocation | null
+}
+
+/** Response of GET /subnets/:id/addresses. */
+export interface SubnetAddressesResponse {
+  subnet: SubnetResponse
+  addresses: SubnetAddress[]
+  /** The size of the subnet, not the number of stored allocations. */
+  total: number
+  page: number
+  limit: number
 }

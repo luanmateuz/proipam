@@ -12,10 +12,6 @@ export default defineNuxtConfig({
     enabled: true
   },
 
-  ui: {
-    icons: ['heroicons']
-  },
-
   css: ['~/assets/css/main.css'],
 
   routeRules: {
