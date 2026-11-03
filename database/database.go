@@ -8,14 +8,21 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
+	"github.com/luanmateuz/proipam/config"
 	"github.com/luanmateuz/proipam/internal/adapter/repository/gorm/model"
 )
 
 // Initialize creates and configures the database schema.
-func Initialize() (*gorm.DB, error) {
-	gormLogger := logger.Default.LogMode(logger.Info)
+func Initialize(config config.Database) (*gorm.DB, error) {
+	var gormLogger logger.Interface
 
-	db, err := gorm.Open(sqlite.Open("./ipam.db"), &gorm.Config{
+	if config.Log == "development" {
+		gormLogger = logger.Default.LogMode(logger.Info)
+	} else {
+		gormLogger = logger.Default.LogMode(logger.Silent)
+	}
+
+	db, err := gorm.Open(sqlite.Open(config.Path), &gorm.Config{
 		Logger:         gormLogger,
 		TranslateError: true,
 	})

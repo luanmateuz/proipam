@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"flag"
+	"fmt"
 	"log"
 	"net/http"
 	"os"
@@ -9,6 +11,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/luanmateuz/proipam/config"
 	"github.com/luanmateuz/proipam/database"
 	httpAdapter "github.com/luanmateuz/proipam/internal/adapter/http"
 	"github.com/luanmateuz/proipam/internal/adapter/http/handler"
@@ -21,7 +24,15 @@ import (
 )
 
 func main() {
-	db, err := database.Initialize()
+	configPath := flag.String("config", "", "path to the config file")
+	flag.Parse()
+
+	config, err := config.LoadConfig(*configPath)
+	if err != nil {
+		log.Fatalf("failed to load config: %v", err)
+	}
+
+	db, err := database.Initialize(config.Database)
 	if err != nil {
 		log.Fatalf("failed to initialize database: %v", err)
 	}
@@ -76,13 +87,13 @@ func main() {
 	ginEngine := router.Setup()
 
 	srv := &http.Server{
-		Addr:    ":8080",
+		Addr:    fmt.Sprintf(":%d", config.Server.Port),
 		Handler: ginEngine,
 	}
 
 	go func() {
-		log.Println("server running on :8080")
-		log.Println("api available on http://localhost:8080/api/v1")
+		log.Printf("server running on :%d", config.Server.Port)
+		log.Printf("api available on http://localhost:%d/api/v1", config.Server.Port)
 
 		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			log.Fatalf("failed to start server: %v", err)
