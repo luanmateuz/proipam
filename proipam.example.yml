@@ -1,0 +1,11 @@
+# Example configuration
+# `proipam --config /path/to/proipam.yml`
+database:
+  # Env: PROIPAM_DATABASE_PATH
+  path: ./ipam.db
+  # Env: PROIPAM_DATABASE_LOG
+  log: development
+
+server:
+  # Env: PROIPAM_SERVER_PORT
+  port: 8080
