@@ -102,7 +102,7 @@ function resetForm() {
 async function loadSubnets() {
   try {
     const response = await $fetch<SubnetsResponse>(
-      '/app/v1/subnets?page=1&limit=100'
+      '/api/v1/subnets?page=1&limit=100'
     )
 
     subnets.value = (response.subnets || []).map(summary => ({
@@ -119,7 +119,7 @@ async function allocateIP(event: FormSubmitEvent<Schema>) {
   loading.value = true
 
   try {
-    await $fetch('/app/v1/ips', {
+    await $fetch('/api/v1/ips', {
       method: 'POST',
       body: event.data
     })

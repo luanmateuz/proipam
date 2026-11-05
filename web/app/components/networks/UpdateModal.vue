@@ -106,7 +106,7 @@ onMounted(() => {
 async function loadOrganizations() {
   try {
     const response = await $fetch<OrganizationsResponse>(
-      '/app/v1/organizations'
+      '/api/v1/organizations'
     )
 
     organizations.value = response.organizations || []
@@ -127,7 +127,7 @@ async function updateNetworkBlockSubmit(
   }
 
   try {
-    await $fetch(`/app/v1/networks/${props.network.id}`, {
+    await $fetch(`/api/v1/networks/${props.network.id}`, {
       method: 'PUT',
       body: data
     })

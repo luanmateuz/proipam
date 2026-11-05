@@ -96,7 +96,7 @@ function resetForm() {
 async function loadNetworks() {
   try {
     const response = await $fetch<NetworksListResponse>(
-      '/app/v1/networks?page=1&limit=100'
+      '/api/v1/networks?page=1&limit=100'
     )
 
     networks.value = (response.networks || []).map(summary => ({
@@ -114,7 +114,7 @@ async function createSubnet(
   formErrors.value = []
 
   try {
-    await $fetch('/app/v1/subnets', {
+    await $fetch('/api/v1/subnets', {
       method: 'POST',
       body: event.data
     })

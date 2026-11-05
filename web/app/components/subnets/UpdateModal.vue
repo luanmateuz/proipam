@@ -85,7 +85,7 @@ async function updateSubnetSubmit(
   loading.value = true
 
   try {
-    await $fetch(`/app/v1/subnets/${props.subnet.id}`, {
+    await $fetch(`/api/v1/subnets/${props.subnet.id}`, {
       method: 'PUT',
       body: event.data
     })

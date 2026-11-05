@@ -90,7 +90,7 @@ function resetForm() {
 async function loadOrganizations() {
   try {
     const response = await $fetch<OrganizationsResponse>(
-      '/app/v1/organizations'
+      '/api/v1/organizations'
     )
 
     organizations.value = response.organizations || []
@@ -105,7 +105,7 @@ async function createNetworkBlock(
   formErrors.value = []
 
   try {
-    await $fetch('/app/v1/networks', {
+    await $fetch('/api/v1/networks', {
       method: 'POST',
       body: event.data
     })

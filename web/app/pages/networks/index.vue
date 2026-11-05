@@ -113,10 +113,10 @@ async function loadData() {
 
     const [networksResponse, organizationsResponse] = await Promise.all([
       $fetch<NetworksListResponse>(
-        `/app/v1/networks?page=${page}&limit=${limit}`
+        `/api/v1/networks?page=${page}&limit=${limit}`
       ),
       $fetch<{ organizations: Organization[] }>(
-        '/app/v1/organizations?page=1&limit=100'
+        '/api/v1/organizations?page=1&limit=100'
       )
     ])
 

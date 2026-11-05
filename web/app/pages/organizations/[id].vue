@@ -29,7 +29,7 @@ async function loadOrganizationData() {
   try {
     const id = route.params.id
 
-    const response = await $fetch<Organization>(`/app/v1/organizations/${id}`)
+    const response = await $fetch<Organization>(`/api/v1/organizations/${id}`)
 
     organization.value = response
   } catch (error) {
