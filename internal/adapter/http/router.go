@@ -1,8 +1,12 @@
 package http
 
 import (
+	"net/http"
+	"strings"
+
 	"github.com/gin-gonic/gin"
 
+	"github.com/luanmateuz/proipam/internal/adapter/http/dto"
 	"github.com/luanmateuz/proipam/internal/adapter/http/handler"
 )
 
@@ -11,14 +15,20 @@ type Router struct {
 	networkHandler      *handler.NetworkHandler
 	subnetHandler       *handler.SubnetHandler
 	ipHandler           *handler.IPHandler
+
+	// uiHandler serves the embedded interface. Nil runs API-only.
+	uiHandler http.Handler
 }
 
-func NewRouter(organizationHandler *handler.OrganizationHandler, networkHandler *handler.NetworkHandler, subnetHandler *handler.SubnetHandler, ipHandler *handler.IPHandler) *Router {
+const apiPrefix = "/api/"
+
+func NewRouter(organizationHandler *handler.OrganizationHandler, networkHandler *handler.NetworkHandler, subnetHandler *handler.SubnetHandler, ipHandler *handler.IPHandler, uiHandler http.Handler) *Router {
 	return &Router{
 		organizationHandler: organizationHandler,
 		networkHandler:      networkHandler,
 		subnetHandler:       subnetHandler,
 		ipHandler:           ipHandler,
+		uiHandler:           uiHandler,
 	}
 }
 
@@ -72,5 +82,24 @@ func (r *Router) Setup() *gin.Engine {
 		}
 	}
 
+	router.NoRoute(r.handleNoRoute)
+
 	return router
+}
+
+func (r *Router) handleNoRoute(ctx *gin.Context) {
+	isAPIPath := strings.HasPrefix(ctx.Request.URL.Path, apiPrefix)
+
+	if isAPIPath || r.uiHandler == nil {
+		ctx.JSON(http.StatusNotFound, dto.ErrorResponse{
+			Error: dto.ErrorDetail{
+				Code:    "NOT_FOUND",
+				Message: "route not found: " + ctx.Request.URL.Path,
+			},
+		})
+
+		return
+	}
+
+	r.uiHandler.ServeHTTP(ctx.Writer, ctx.Request)
 }

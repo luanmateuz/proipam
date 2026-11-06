@@ -31,3 +31,17 @@ go.work.sum
 # Editor/IDE
 # .idea/
 # .vscode/
+
+# Built binary
+/proipam
+
+# SQLite database
+*.db
+
+# Local configuration
+/proipam.yml
+
+# Web (UI)
+# .gitkeep stays committed so //go:embed still compiles
+/internal/adapter/ui/dist/*
+!/internal/adapter/ui/dist/.gitkeep

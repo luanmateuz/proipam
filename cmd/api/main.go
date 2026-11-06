@@ -16,6 +16,7 @@ import (
 	httpAdapter "github.com/luanmateuz/proipam/internal/adapter/http"
 	"github.com/luanmateuz/proipam/internal/adapter/http/handler"
 	repo "github.com/luanmateuz/proipam/internal/adapter/repository/gorm"
+	"github.com/luanmateuz/proipam/internal/adapter/ui"
 	"github.com/luanmateuz/proipam/internal/domain/service"
 	"github.com/luanmateuz/proipam/internal/usecase/ip"
 	"github.com/luanmateuz/proipam/internal/usecase/network"
@@ -83,7 +84,14 @@ func main() {
 	ipHandler := handler.NewIPHandler(allocateIPUC, releaseIPUC, listIPUC, getIPUC, updateIPUC, listSubnetIPsUC)
 	log.Println("handlers initialized")
 
-	router := httpAdapter.NewRouter(organizationHandler, networkHandler, subnetHandler, ipHandler)
+	// web ui
+	uiHandler, err := ui.Handler()
+	if err != nil {
+		log.Printf("web interface not embedded, running API-only: %v", err)
+		uiHandler = nil
+	}
+
+	router := httpAdapter.NewRouter(organizationHandler, networkHandler, subnetHandler, ipHandler, uiHandler)
 	ginEngine := router.Setup()
 
 	srv := &http.Server{
