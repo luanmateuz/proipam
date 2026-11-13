@@ -66,7 +66,7 @@ async function loadOrganizations() {
     }
 
     const response = await $fetch<OrganizationsResponse>(
-      `/app/v1/organizations?${query.toString()}`
+      `/api/v1/organizations?${query.toString()}`
     )
 
     organizations.value = response.organizations || []

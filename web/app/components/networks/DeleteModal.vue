@@ -18,7 +18,7 @@ async function onSubmit() {
   try {
     const id = route.params.id
 
-    await $fetch(`/app/v1/networks/${id}`, {
+    await $fetch(`/api/v1/networks/${id}`, {
       method: 'DELETE',
     })
     navigateTo('/networks')

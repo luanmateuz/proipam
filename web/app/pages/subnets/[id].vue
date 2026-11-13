@@ -161,7 +161,7 @@ async function loadAddresses() {
     const { page, limit } = addressPagination.value
 
     const response = await $fetch<SubnetAddressesResponse>(
-      `/app/v1/subnets/${route.params.id}/ips?page=${page}&limit=${limit}`
+      `/api/v1/subnets/${route.params.id}/ips?page=${page}&limit=${limit}`
     )
 
     addresses.value = response.addresses || []
@@ -182,7 +182,7 @@ async function loadSubnetData() {
 
   try {
     const id = route.params.id
-    const response = await $fetch<SubnetDetailResponse>(`/app/v1/subnets/${id}`)
+    const response = await $fetch<SubnetDetailResponse>(`/api/v1/subnets/${id}`)
 
     if (!response?.subnet) {
       throw new Error('API did not return subnet data')
@@ -222,7 +222,7 @@ async function loadAllocations(subnetId: number): Promise<IPAllocation[]> {
 
   do {
     const response = await $fetch<IPAllocationsResponse>(
-      `/app/v1/ips?subnetId=${subnetId}&page=${page}&limit=${pageSize}`
+      `/api/v1/ips?subnetId=${subnetId}&page=${page}&limit=${pageSize}`
     )
 
     const pageItems = response.allocations || []

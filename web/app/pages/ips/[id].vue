@@ -44,7 +44,7 @@ async function loadAllocation() {
 
   try {
     const response = await $fetch<IPAllocationDetailResponse>(
-      `/app/v1/ips/${route.params.id}`
+      `/api/v1/ips/${route.params.id}`
     )
 
     allocation.value = response.allocation
@@ -83,7 +83,7 @@ async function loadAllocation() {
 async function loadSubnetStatistics(subnetId: number) {
   try {
     const response = await $fetch<SubnetDetailResponse>(
-      `/app/v1/subnets/${subnetId}`
+      `/api/v1/subnets/${subnetId}`
     )
 
     statistics.value = response.statistics ?? null

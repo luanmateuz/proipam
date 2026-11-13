@@ -77,7 +77,7 @@ async function loadNetworkData() {
   try {
     const id = route.params.id
 
-    const response = await $fetch<NetworkSummaryResponse>(`/app/v1/networks/${id}`)
+    const response = await $fetch<NetworkSummaryResponse>(`/api/v1/networks/${id}`)
 
     networkSummary.value = response
 
@@ -99,7 +99,7 @@ async function loadOrganization(orgId: number) {
   loadingOrg.value = true
 
   try {
-    const response = await $fetch<Organization>(`/app/v1/organizations/${orgId}`)
+    const response = await $fetch<Organization>(`/api/v1/organizations/${orgId}`)
     organization.value = response
   } catch {
     // The organization name is supplementary; the page still works without it.
@@ -116,7 +116,7 @@ async function loadSubnets(networkId: number) {
   try {
     const { page, limit } = subnetsPagination.value
     const response = await $fetch<SubnetsResponse>(
-      `/app/v1/subnets?networkId=${networkId}&page=${page}&limit=${limit}`
+      `/api/v1/subnets?networkId=${networkId}&page=${page}&limit=${limit}`
     )
     subnets.value = response.subnets || []
     subnetsTotal.value = response.total || 0

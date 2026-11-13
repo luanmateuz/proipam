@@ -79,7 +79,7 @@ async function loadData() {
     const { page, limit } = pagination.value
 
     const response = await $fetch<SubnetsResponse>(
-      `/app/v1/subnets?page=${page}&limit=${limit}`
+      `/api/v1/subnets?page=${page}&limit=${limit}`
     )
 
     subnets.value = response.subnets || []

@@ -23,7 +23,7 @@ async function releaseIP() {
   releasing.value = true
 
   try {
-    await $fetch(`/app/v1/ips/${props.id}`, {
+    await $fetch(`/api/v1/ips/${props.id}`, {
       method: 'DELETE'
     })
 

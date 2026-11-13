@@ -81,7 +81,7 @@ async function updateAllocation(event: FormSubmitEvent<Schema>) {
   loading.value = true
 
   try {
-    await $fetch(`/app/v1/ips/${props.allocation.id}`, {
+    await $fetch(`/api/v1/ips/${props.allocation.id}`, {
       method: 'PUT',
       body: event.data
     })

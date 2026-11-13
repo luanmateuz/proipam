@@ -6,6 +6,8 @@ export default defineNuxtConfig({
     '@vueuse/nuxt'
   ],
 
+  ssr: false,
+
   compatibilityDate: '2026-10-06',
 
   devtools: {
@@ -14,15 +16,9 @@ export default defineNuxtConfig({
 
   css: ['~/assets/css/main.css'],
 
-  routeRules: {
-    '/api/**': {
-      cors: true
-    }
-  },
-
   nitro: {
     devProxy: {
-      '/app': {
+      '/api': {
         target: 'http://localhost:8080/api',
         changeOrigin: true,
       }

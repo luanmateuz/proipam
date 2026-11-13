@@ -117,7 +117,7 @@ onMounted(() => {
 async function loadSubnets() {
   try {
     const response = await $fetch<SubnetsResponse>(
-      '/app/v1/subnets?page=1&limit=100'
+      '/api/v1/subnets?page=1&limit=100'
     )
 
     subnets.value = (response.subnets || []).map(summary => ({
@@ -146,7 +146,7 @@ async function loadAllocations() {
     }
 
     const response = await $fetch<IPAllocationsResponse>(
-      `/app/v1/ips?${query.toString()}`
+      `/api/v1/ips?${query.toString()}`
     )
 
     allocations.value = response.allocations || []

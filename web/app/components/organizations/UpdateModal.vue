@@ -64,7 +64,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
   formErrors.value = []
 
   try {
-    await $fetch(`/app/v1/organizations/${props.organization.id}`, {
+    await $fetch(`/api/v1/organizations/${props.organization.id}`, {
       method: 'PUT',
       body: event.data
     })
