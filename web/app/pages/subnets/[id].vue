@@ -8,6 +8,7 @@ import type {
   SubnetAddress,
   SubnetAddressesResponse,
   SubnetDetailResponse,
+  SubnetDiscoveryResponse,
   SubnetResponse,
   SubnetStatistics
 } from '~/types'
@@ -20,7 +21,8 @@ interface IPMapItem {
 }
 
 const route = useRoute()
-const { getApiError } = useApiError()
+const toast = useToast()
+const { getApiError, handleApiError } = useApiError()
 const {
   formatUtilization,
   utilizationColor,
@@ -73,16 +75,36 @@ const addressPagination = ref({
   limit: 10
 })
 
+// Discovery
+const discovery = ref<SubnetDiscoveryResponse | null>(null)
+const startingDiscovery = ref(false)
+let discoveryPoll: ReturnType<typeof setTimeout> | null = null
+
+const discoveryEnabled = computed(() => discovery.value?.enabled ?? false)
+const discoveryScan = computed(() => discovery.value?.scan ?? null)
+const sweepRunning = computed(() => discoveryScan.value?.status === 'running')
+
+const sweepProgress = computed(() => {
+  const scan = discoveryScan.value
+
+  if (!scan || scan.totalAddresses === 0) {
+    return 0
+  }
+
+  return (scan.probedCount / scan.totalAddresses) * 100
+})
+
 // The endpoint has no status filter, so this narrows the current page only.
-const addressStatusFilter = ref<AddressStatus | 'all'>('all')
+const addressStatusFilter = ref<AddressStatus | 'all' | 'unmanaged'>('all')
 
 const addressStatusItems = [
   { value: 'all', label: 'All statuses' },
+  { value: 'unmanaged', label: 'Unmanaged' },
   { value: 'available', label: 'Available' },
   { value: 'assigned', label: 'Assigned' },
   { value: 'reserved', label: 'Reserved' },
-  { value: 'network', label: 'Network' },
-  { value: 'broadcast', label: 'Broadcast' }
+  // { value: 'network', label: 'Network' },
+  // { value: 'broadcast', label: 'Broadcast' }
 ]
 
 const visibleAddresses = computed(() => {
@@ -90,14 +112,23 @@ const visibleAddresses = computed(() => {
     return addresses.value
   }
 
+  if (addressStatusFilter.value === 'unmanaged') {
+    return addresses.value.filter(address => address.unmanaged)
+  }
+
   return addresses.value.filter(
     address => address.status === addressStatusFilter.value
   )
 })
 
+const unmanagedOnPage = computed(
+  () => addresses.value.filter(address => address.unmanaged).length
+)
+
 const addressColumns: TableColumn<SubnetAddress>[] = [
   { id: 'ipAddress', header: 'IP Address' },
   { id: 'status', header: 'Status' },
+  { id: 'network', header: 'Network' },
   { id: 'hostname', header: 'Hostname' },
   { id: 'macAddress', header: 'MAC Address' },
   { id: 'note', header: 'Note' },
@@ -118,7 +149,13 @@ function addressStatusColor(status: AddressStatus) {
   }
 }
 
+function formatRtt(rttMs: number) {
+  if (rttMs >= 10) {
+    return `${Math.round(rttMs)} ms`
+  }
 
+  return `${rttMs.toFixed(1)} ms`
+}
 
 function formatDate(dateString: string) {
   if (!dateString) {
@@ -151,6 +188,67 @@ onMounted(() => {
 function reloadAll() {
   loadSubnetData()
   loadAddresses()
+}
+
+// Stops polling when leaving the page, so a swwp does not keep a timer alive.
+onUnmounted(() => {
+  cancelDiscoveryPoll()
+})
+
+function cancelDiscoveryPoll() {
+  if (discoveryPoll !== null) {
+    clearTimeout(discoveryPoll)
+    discoveryPoll = null
+  }
+}
+
+async function loadDiscovery() {
+  try {
+    discovery.value = await $fetch<SubnetDiscoveryResponse>(
+      `/api/v1/subnets/${route.params.id}/discovery`
+    )
+  } catch (error) {
+    discovery.value = null
+    getApiError(error)
+  }
+}
+
+function scheduleDiscoveryPoll() {
+  cancelDiscoveryPoll()
+
+  discoveryPoll = setTimeout(async () => {
+    await loadDiscovery()
+
+    if (sweepRunning.value) {
+      scheduleDiscoveryPoll()
+      return
+    }
+
+    await loadAddresses()
+  }, 1000)
+}
+
+async function startDiscovery() {
+  startingDiscovery.value = true
+
+  try {
+    discovery.value = await $fetch<SubnetDiscoveryResponse>(
+      `/api/v1/subnets/${route.params.id}/discovery`,
+      { method: 'POST' }
+    )
+
+    toast.add({
+      title: 'Discovery started',
+      description: `Probing ${discoveryScan.value?.totalAddresses ?? 0} addresses.`,
+      color: 'info'
+    })
+
+    scheduleDiscoveryPoll()
+  } catch (error) {
+    handleApiError(error)
+  } finally {
+    startingDiscovery.value = false
+  }
 }
 
 async function loadAddresses() {
@@ -198,6 +296,13 @@ async function loadSubnetData() {
 
     if (addresses.value.length === 0 && !addressesError.value) {
       await loadAddresses()
+    }
+
+    await loadDiscovery()
+
+    // A sweep started before this page was opened is still worth following.
+    if (sweepRunning.value) {
+      scheduleDiscoveryPoll()
     }
   } catch (error) {
     subnet.value = null
@@ -337,10 +442,10 @@ function hideTooltip() {
     <template #body>
       <!-- Error -->
       <UAlert
-        v-if="errorMessage"
-        color="error"
-        variant="soft"
-        class="mb-4">
+v-if="errorMessage"
+color="error"
+variant="soft"
+class="mb-4">
         <template #title>
           <span class="font-semibold">Error loading subnet</span>
         </template>
@@ -350,11 +455,11 @@ function hideTooltip() {
             <p>{{ errorMessage }}</p>
 
             <UButton
-              color="error"
-              variant="soft"
-              size="sm"
-              icon="i-heroicons-arrow-path"
-              label="Try Again"
+color="error"
+variant="soft"
+size="sm"
+icon="i-heroicons-arrow-path"
+label="Try Again"
               @click="loadSubnetData" />
           </div>
         </template>
@@ -370,23 +475,23 @@ function hideTooltip() {
         <!-- Actions -->
         <div class="mb-4 flex w-full justify-between gap-2">
           <UButton
-            to="/subnets"
-            icon="i-heroicons-arrow-left"
-            variant="outline"
-            color="neutral"
-            class="rounded-none" />
+to="/subnets"
+icon="i-heroicons-arrow-left"
+variant="outline"
+color="neutral"
+class="rounded-none" />
 
           <div class="flex gap-2">
             <SubnetsUpdateModal
-              :subnet="{
-                id: subnet.id,
-                name: subnet.name,
-                network: subnet.network,
-                cidr: subnet.cidr,
-                vlanId: subnet.vlanId,
-                description: subnet.description
-              }"
-              @updated="loadSubnetData" />
+:subnet="{
+              id: subnet.id,
+              name: subnet.name,
+              network: subnet.network,
+              cidr: subnet.cidr,
+              vlanId: subnet.vlanId,
+              description: subnet.description
+            }"
+@updated="loadSubnetData" />
 
             <SubnetsDeleteModal :subnet-name="subnet.name || 'Unnamed'" />
           </div>
@@ -401,10 +506,7 @@ function hideTooltip() {
               </h3>
 
               <div class="flex items-center gap-2">
-                <UBadge
-                  v-if="subnet.vlanId"
-                  color="info"
-                  variant="subtle">
+                <UBadge v-if="subnet.vlanId" color="info" variant="subtle">
                   VLAN {{ subnet.vlanId }}
                 </UBadge>
 
@@ -439,11 +541,11 @@ function hideTooltip() {
                 Network Block
               </p>
               <UButton
-                :to="`/networks/${subnet.networkId}`"
-                :label="block?.cidrNotation || 'View Block'"
-                variant="link"
+:to="`/networks/${subnet.networkId}`"
+:label="block?.cidrNotation || 'View Block'"
+variant="link"
                 size="sm"
-                class="h-auto p-0" />
+class="h-auto p-0" />
             </div>
 
             <div>
@@ -524,7 +626,7 @@ function hideTooltip() {
         <div class="mb-6 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
           <UCard>
             <div class="flex items-center gap-4">
-              <UIcon name="i-heroicons-hashtag" class="size-6 text-info" />
+              <!-- <UIcon name="i-heroicons-hashtag" class="size-6 text-info" /> -->
               <div>
                 <p class="text-sm text-muted">
                   Total IPs
@@ -538,7 +640,7 @@ function hideTooltip() {
 
           <UCard>
             <div class="flex items-center gap-4">
-              <UIcon name="i-heroicons-check-circle" class="size-6 text-success" />
+              <!-- <UIcon name="i-heroicons-check-circle" class="size-6 text-success" /> -->
               <div>
                 <p class="text-sm text-muted">
                   Usable IPs
@@ -552,7 +654,7 @@ function hideTooltip() {
 
           <UCard>
             <div class="flex items-center gap-4">
-              <UIcon name="i-heroicons-computer-desktop" class="size-6 text-secondary" />
+              <!-- <UIcon name="i-heroicons-computer-desktop" class="size-6 text-secondary" /> -->
               <div>
                 <p class="text-sm text-muted">
                   Allocated
@@ -566,7 +668,7 @@ function hideTooltip() {
 
           <UCard>
             <div class="flex items-center gap-4">
-              <UIcon name="i-heroicons-circle-stack" class="size-6 text-warning" />
+              <!-- <UIcon name="i-heroicons-circle-stack" class="size-6 text-warning" /> -->
               <div>
                 <p class="text-sm text-muted">
                   Available
@@ -611,21 +713,21 @@ function hideTooltip() {
           <div v-if="ipMap.length > 0" class="space-y-2">
             <div class="relative flex flex-wrap gap-1">
               <div
-                v-for="ip in ipMap"
-                :key="ip.address"
-                :class="[
-                  'size-3 transition-transform hover:scale-150',
-                  ip.allocationId ? 'cursor-pointer' : 'cursor-default',
-                  getIPColorClass(ip.status)
-                ]"
-                @click="handleIPClick(ip)"
-                @mouseenter="showTooltip(ip)"
-                @mousemove="updateTooltipPosition($event)"
+v-for="ip in ipMap"
+:key="ip.address"
+:class="[
+                'size-3 transition-transform hover:scale-150',
+                ip.allocationId ? 'cursor-pointer' : 'cursor-default',
+                getIPColorClass(ip.status)
+              ]"
+@click="handleIPClick(ip)"
+@mouseenter="showTooltip(ip)"
+@mousemove="updateTooltipPosition($event)"
                 @mouseleave="hideTooltip" />
 
               <div
-                v-if="tooltipVisible"
-                class="pointer-events-none fixed z-50"
+v-if="tooltipVisible"
+class="pointer-events-none fixed z-50"
                 :style="{ left: `${tooltipX}px`, top: `${tooltipY}px` }">
                 <div
                   class="-mt-2 -translate-x-1/2 -translate-y-full rounded bg-inverted px-2 py-1 text-xs text-inverted shadow-lg">
@@ -688,9 +790,7 @@ function hideTooltip() {
               <p class="text-sm font-medium text-muted">
                 Utilization
               </p>
-              <p
-                class="mt-1 text-2xl font-bold"
-                :class="utilizationTextClass(usage.utilization)">
+              <p class="mt-1 text-2xl font-bold" :class="utilizationTextClass(usage.utilization)">
                 {{ formatUtilization(usage.utilization) }}
               </p>
             </div>
@@ -707,9 +807,9 @@ function hideTooltip() {
             </div>
 
             <UProgress
-              :model-value="usage.utilization"
-              :max="100"
-              :color="utilizationColor(usage.utilization)"
+:model-value="usage.utilization"
+:max="100"
+:color="utilizationColor(usage.utilization)"
               size="md" />
           </div>
         </UCard>
@@ -730,41 +830,105 @@ function hideTooltip() {
 
               <div class="flex flex-wrap items-center gap-2">
                 <USelectMenu
-                  v-model="addressStatusFilter"
-                  :items="addressStatusItems"
-                  label-key="label"
+v-model="addressStatusFilter"
+:items="addressStatusItems"
+label-key="label"
                   value-key="value"
-                  size="sm"
-                  class="w-[170px]" />
+size="sm"
+class="w-[170px]" />
 
                 <UButton
-                  :to="`/ips?subnetId=${subnet.id}`"
-                  label="Allocations only"
-                  color="neutral"
-                  variant="outline"
+:to="`/ips?subnetId=${subnet.id}`"
+label="Allocations only"
+color="neutral"
+variant="outline"
                   size="sm" />
 
-                <IpsAddModal
-                  :subnet-id="subnet.id"
-                  @created="reloadAll">
+                <UTooltip
+                  :text="discoveryEnabled ? 'Send an ICMP echo to every usable address' : 'Discovery is disabled, enable it with discovery.enabled'">
+                  <UButton
+label="Run discovery"
+icon="i-lucide-radio"
+color="neutral"
+variant="outline"
+size="sm"
+                    :disabled="!discoveryEnabled || sweepRunning"
+:loading="startingDiscovery || sweepRunning"
+                    @click="startDiscovery" />
+                </UTooltip>
+
+                <IpsAddModal :subnet-id="subnet.id" @created="reloadAll">
                   <template #default="{ open }">
                     <UButton
-                      label="Allocate IP"
-                      icon="i-heroicons-plus"
-                      size="sm"
-                      @click="open" />
+label="Allocate IP"
+icon="i-heroicons-plus"
+size="sm"
+@click="open" />
                   </template>
                 </IpsAddModal>
               </div>
+
             </div>
+
+            <!-- Sweep in progress -->
+            <div v-if="sweepRunning && discoveryScan" class="mt-3 rounded-lg bg-elevated/50 px-3 py-2">
+              <div class="mb-2 flex items-center gap-2">
+                <UIcon name="i-lucide-loader-circle" class="size-4 animate-spin text-info" />
+                <span class="text-sm text-muted">Probing {{ discoveryScan.probedCount }} of {{
+                  discoveryScan.totalAddresses }}
+                  addresses, {{ discoveryScan.respondedCount }} answerd so far.</span>
+              </div>
+
+              <UProgress
+:model-value="sweepProgress"
+:max="100"
+color="info"
+size="sm" />
+            </div>
+
+            <!-- Failed sweep -->
+            <div
+v-else-if="discoveryScan?.status === 'failed'"
+              class="mt-3 flex flex-wrap items-center gap-2 rounded-lg bg-elevated/50 px-3 py-2">
+              <UIcon name="i-heroicons-exclamation-triangle" class="size-4 text-error" />
+              <span class="text-sm text-muted">
+                The last discovery sweep failed: {{ discoveryScan.error }}
+              </span>
+            </div>
+
+            <!-- Stored evidence -->
+            <div
+v-else-if="discovery?.lastProbedAt"
+              class="mt-3 flex flex-wrap items-center gap-2 rounded-lg bg-elevated/50 px-3 py-2">
+              <UIcon name="i-lucide-radio" class="size-4 text-info" />
+              <span class="text-sm text-muted">
+                Last discovery {{ formatDate(discovery.lastProbedAt) }}: {{ discovery.respondedCount }} of {{
+                  discoveryScan?.totalAddresses
+                }} probed addresses answered.
+              </span>
+
+              <UBadge
+v-if="unmanagedOnPage > 0"
+color="error"
+variant="subtle"
+size="sm">
+                {{ unmanagedOnPage }} unmanaged on this page
+              </UBadge>
+            </div>
+
+            <p v-if="discovery?.lastProbedAt && !sweepRunning" class="mt-2 text-xs text-muted">
+              A silent address is not proof it is free: hosts behind a firewall do not answer ICMP, and WIndows blocks
+              it by
+              default. Discovery never changes an allocation on its own.
+            </p>
           </template>
 
           <!-- Error -->
           <UAlert
-            v-if="addressesError"
-            color="error"
-            variant="soft"
-            class="m-4">
+v-if="addressesError"
+color="error"
+variant="soft"
+class="m-4">
             <template #title>
               <span class="font-semibold">Error loading the address space</span>
             </template>
@@ -774,23 +938,23 @@ function hideTooltip() {
                 <p>{{ addressesError }}</p>
 
                 <UButton
-                  color="error"
-                  variant="soft"
-                  size="sm"
-                  icon="i-heroicons-arrow-path"
-                  label="Try Again"
+color="error"
+variant="soft"
+size="sm"
+icon="i-heroicons-arrow-path"
+label="Try Again"
                   @click="loadAddresses" />
               </div>
             </template>
           </UAlert>
 
           <UTable
-            v-else
-            :data="visibleAddresses"
-            :columns="addressColumns"
-            :loading="loadingAddresses"
+v-else
+:data="visibleAddresses"
+:columns="addressColumns"
+:loading="loadingAddresses"
             empty="No addresses match this filter on the current page."
-            class="w-full">
+class="w-full">
             <template #ipAddress-cell="{ row }">
               <span class="font-mono font-medium">
                 {{ row.original.ipAddress }}
@@ -798,12 +962,39 @@ function hideTooltip() {
             </template>
 
             <template #status-cell="{ row }">
-              <UBadge
-                :color="addressStatusColor(row.original.status)"
-                variant="subtle"
-                size="sm">
-                {{ row.original.status }}
-              </UBadge>
+              <div class="flex items-center gap-1">
+                <UBadge :color="addressStatusColor(row.original.status)" variant="subtle" size="sm">
+                  {{ row.original.status }}
+                </UBadge>
+
+                <UTooltip v-if="row.original.unmanaged" text="Answers on the network but is not registered">
+                  <UBadge color="error" variant="subtle" size="sm">unmanaged</UBadge>
+                </UTooltip>
+              </div>
+            </template>
+
+            <template #network-cell="{ row }">
+              <span v-if="!row.original.probe" class="text-sm text-muted">
+                -
+              </span>
+
+              <UTooltip
+v-else-if="row.original.probe.responded"
+                :text="`Answered in ${formatRtt(row.original.probe.rttMs)}, probed ${formatDate(row.original.probe.probedAt)}`">
+                <span class="flex items-center gap-1 text-sm">
+                  <UIcon name="i-lucide-radio" class="size-4 text-success" />
+                  {{ formatRtt(row.original.probe.rttMs) }}
+                </span>
+              </UTooltip>
+
+              <UTooltip
+v-else
+                :text="`No answer when probed ${formatDate(row.original.probe.probedAt)}. A firewall host looks the same.`">
+                <span class="flex items-center gap-1 text-sm text-muted">
+                  <UIcon name="i-lucide-radio-slash" class="size-4" />
+                  silent
+                </span>
+              </UTooltip>
             </template>
 
             <template #hostname-cell="{ row }">
@@ -828,26 +1019,26 @@ function hideTooltip() {
               <div class="flex justify-end gap-1">
                 <!-- Allocated: open the allocation -->
                 <UButton
-                  v-if="row.original.allocation"
-                  :to="`/ips/${row.original.allocation.id}`"
+v-if="row.original.allocation"
+:to="`/ips/${row.original.allocation.id}`"
                   icon="i-heroicons-arrow-right"
-                  color="neutral"
-                  variant="ghost"
-                  size="sm" />
+color="neutral"
+variant="ghost"
+size="sm" />
 
                 <!-- Available: allocate this exact address -->
                 <IpsAddModal
-                  v-else-if="row.original.status === 'available'"
-                  :subnet-id="subnet.id"
+v-else-if="row.original.status === 'available'"
+:subnet-id="subnet.id"
                   :ip-address="row.original.ipAddress"
-                  @created="reloadAll">
+@created="reloadAll">
                   <template #default="{ open }">
                     <UButton
-                      label="Allocate"
-                      icon="i-heroicons-plus"
-                      color="primary"
-                      variant="ghost"
-                      size="sm"
+label="Allocate"
+icon="i-heroicons-plus"
+color="primary"
+variant="ghost"
+size="sm"
                       @click="open" />
                   </template>
                 </IpsAddModal>
@@ -857,7 +1048,7 @@ function hideTooltip() {
 
           <!-- Pagination -->
           <div
-            v-if="!addressesError && addressesTotal > addressPagination.limit"
+v-if="!addressesError && addressesTotal > addressPagination.limit"
             class="flex flex-wrap items-center justify-between gap-2 border-t border-default px-4 py-3">
             <div class="text-sm text-muted">
               Showing {{ Math.min(((addressPagination.page - 1) * addressPagination.limit) + 1, addressesTotal) }}
@@ -866,10 +1057,10 @@ function hideTooltip() {
             </div>
 
             <UPagination
-              :page="addressPagination.page"
-              :items-per-page="addressPagination.limit"
+:page="addressPagination.page"
+:items-per-page="addressPagination.limit"
               :total="addressesTotal"
-              :sibling-count="1"
+:sibling-count="1"
               @update:page="(newPage: number) => (addressPagination.page = newPage)" />
           </div>
         </UCard>
@@ -877,9 +1068,7 @@ function hideTooltip() {
 
       <!-- Not found -->
       <div v-else-if="!errorMessage" class="py-12 text-center">
-        <UIcon
-          name="i-heroicons-exclamation-triangle"
-          class="mx-auto mb-4 size-16 text-muted" />
+        <UIcon name="i-heroicons-exclamation-triangle" class="mx-auto mb-4 size-16 text-muted" />
 
         <p class="text-xl font-semibold">
           Subnet not found
@@ -890,11 +1079,11 @@ function hideTooltip() {
         </p>
 
         <UButton
-          to="/subnets"
-          class="mt-4"
-          variant="outline"
-          color="neutral"
-          label="Back to Subnets" />
+to="/subnets"
+class="mt-4"
+variant="outline"
+color="neutral"
+label="Back to Subnets" />
       </div>
     </template>
   </UDashboardPanel>
