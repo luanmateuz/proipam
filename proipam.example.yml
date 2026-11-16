@@ -9,3 +9,15 @@ database:
 server:
   # Env: PROIPAM_SERVER_PORT
   port: 8080
+
+discovery:
+  # Env: PROIPAM_DISCOVERY_ENABLED
+  enabled: false
+  # Env: PROIPAM_DISCOVERY_TIMEOUT
+  timeout: 2s
+  # Env: PROIPAM_DISCOVERY_BATCH_SIZE
+  batch_size: 256
+  # Env: PROIPAM_DISCOVERY_MAX_ADDRESSES
+  max_addresses: 1024
+  # Env: PROIPAM_DISCOVERY_PRIVILEGED
+  privileged: false
