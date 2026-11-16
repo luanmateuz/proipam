@@ -23,20 +23,23 @@ type ListSubnetIPsOutput struct {
 }
 
 type ListSubnetIPsUseCase struct {
-	ipRepo     ports.IPRepository
-	subnetRepo ports.SubnetRepository
-	calculator *service.IPCalculator
+	ipRepo        ports.IPRepository
+	subnetRepo    ports.SubnetRepository
+	discoveryRepo ports.DiscoveryRepository
+	calculator    *service.IPCalculator
 }
 
 func NewListSubnetIPsUseCase(
 	ipRepo ports.IPRepository,
 	subnetRepo ports.SubnetRepository,
+	discoveryRepo ports.DiscoveryRepository,
 	calculator *service.IPCalculator,
 ) *ListSubnetIPsUseCase {
 	return &ListSubnetIPsUseCase{
-		ipRepo:     ipRepo,
-		subnetRepo: subnetRepo,
-		calculator: calculator,
+		ipRepo:        ipRepo,
+		subnetRepo:    subnetRepo,
+		discoveryRepo: discoveryRepo,
+		calculator:    calculator,
 	}
 }
 
@@ -69,6 +72,14 @@ func (uc *ListSubnetIPsUseCase) Execute(ctx context.Context, input ListSubnetIPs
 		}
 
 		ipAddresses = uc.calculator.ApplyIPAllocations(ipAddresses, allocations)
+
+		// Discovery evidence for the same page
+		probes, err := uc.discoveryRepo.FindBySubnetIDAndIPAddresses(ctx, subnet.ID, wanted)
+		if err != nil {
+			return nil, err
+		}
+
+		ipAddresses = uc.calculator.ApplyProbes(ipAddresses, probes)
 	}
 
 	return &ListSubnetIPsOutput{

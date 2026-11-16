@@ -3,6 +3,7 @@ package gorm
 import (
 	"context"
 	"log"
+	"time"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -69,7 +70,24 @@ func (r *discoveryRepository) SaveProbes(ctx context.Context, probes []*entity.A
 }
 
 func (r *discoveryRepository) FindBySubnetIDAndIPAddresses(ctx context.Context, subnetID int, ipAddresses []string) (map[string]*entity.AddressProbe, error) {
-	return nil, nil
+	probes := make(map[string]*entity.AddressProbe, len(ipAddresses))
+
+	if len(ipAddresses) == 0 {
+		return probes, nil
+	}
+
+	var rows []model.AddressProbe
+
+	err := r.db.WithContext(ctx).Where("subnet_id = ? AND ip_address IN ?", subnetID, ipAddresses).Find(&rows).Error
+	if err != nil {
+		return nil, domainErrors.NewInternalError("failed to find discovery probes", err)
+	}
+
+	for index := range rows {
+		probes[rows[index].IPAddress] = probeModelToDomain(&rows[index])
+	}
+
+	return probes, nil
 }
 
 func (r *discoveryRepository) SubnetSummary(ctx context.Context, subnetID int) (ports.DiscoverySummary, error) {
@@ -109,4 +127,15 @@ func (r *discoveryRepository) DeleteBySubnetID(ctx context.Context, subnetID int
 	}
 
 	return nil
+}
+
+func probeModelToDomain(row *model.AddressProbe) *entity.AddressProbe {
+	return &entity.AddressProbe{
+		ID:        row.ID,
+		SubnetID:  row.SubnetID,
+		IPAddress: row.IPAddress,
+		Responded: row.Responded,
+		RTT:       time.Duration(row.RTTNanos),
+		ProbedAt:  row.ProbedAt,
+	}
 }

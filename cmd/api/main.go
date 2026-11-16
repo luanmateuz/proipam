@@ -76,7 +76,7 @@ func main() {
 	listIPUC := ip.NewListIPUseCase(ipRepo, subnetRepo)
 	getIPUC := ip.NewGetIPUseCase(ipRepo, subnetRepo, networkRepo)
 	updateIPUC := ip.NewUpdateIPUseCase(ipRepo, subnetRepo, ipCalculator)
-	listSubnetIPsUC := ip.NewListSubnetIPsUseCase(ipRepo, subnetRepo, ipCalculator)
+	listSubnetIPsUC := ip.NewListSubnetIPsUseCase(ipRepo, subnetRepo, discoveryRepo, ipCalculator)
 
 	log.Println("usecases initialized")
 

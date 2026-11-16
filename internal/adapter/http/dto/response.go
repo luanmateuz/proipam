@@ -225,11 +225,20 @@ func ToAllocationIPDetailResponse(output *ipUC.GetIPOutput) AllocationIPDetailRe
 	}
 }
 
+// AddressProbeResponse is the last network evidence for an ip address.
+type AddressProbeResponse struct {
+	Responded bool    `json:"responded"`
+	RTTMs     float64 `json:"rttMs"`
+	ProbedAt  string  `json:"probedAt"`
+}
+
 // SubnetIPAddressResponse is one ip address of a subnet space.
 type SubnetIPAddressResponse struct {
-	IPAddress  string              `json:"ipAddress"`
-	Status     string              `json:"status"`
-	Allocation *AllocateIPResponse `json:"allocation"`
+	IPAddress  string                `json:"ipAddress"`
+	Status     string                `json:"status"`
+	Allocation *AllocateIPResponse   `json:"allocation"`
+	Probe      *AddressProbeResponse `json:"probe"`
+	Unmanaged  bool                  `json:"unmanaged"`
 }
 
 type SubnetIPAddressesResponse struct {
@@ -253,6 +262,16 @@ func MapSubnetIPAddressesToResponse(output *ipUC.ListSubnetIPsOutput) SubnetIPAd
 			allocation := MapIPToResponse(ipAddress.Allocation)
 			entry.Allocation = &allocation
 		}
+
+		if ipAddress.Probe != nil {
+			entry.Probe = &AddressProbeResponse{
+				Responded: ipAddress.Probe.Responded,
+				RTTMs:     float64(ipAddress.Probe.RTT.Microseconds()) / 1000,
+				ProbedAt:  ipAddress.Probe.ProbedAt.Format("2006-01-02T15:04:05Z07:00"),
+			}
+		}
+
+		entry.Unmanaged = ipAddress.Unmanaged()
 
 		addresses = append(addresses, entry)
 	}

@@ -124,6 +124,11 @@ type SubnetIPAddress struct {
 	IPAddress  string
 	Status     entity.AllocationStatus
 	Allocation *entity.IP
+	Probe      *entity.AddressProbe
+}
+
+func (a SubnetIPAddress) Unmanaged() bool {
+	return a.Allocation == nil && a.Status == entity.StatusAvailable && a.Probe != nil && a.Probe.Responded
 }
 
 func (c *IPCalculator) EnumerateSubnetIPAddresses(subnet *entity.Subnet, offset, limit int) []SubnetIPAddress {
@@ -183,6 +188,20 @@ func (c *IPCalculator) ApplyIPAllocations(ipAddresses []SubnetIPAddress, allocat
 			ipAddresses[index].Status = entity.StatusAssigned
 		} else {
 			ipAddresses[index].Status = entity.StatusReserved
+		}
+	}
+
+	return ipAddresses
+}
+
+func (c *IPCalculator) ApplyProbes(ipAddresses []SubnetIPAddress, probes map[string]*entity.AddressProbe) []SubnetIPAddress {
+	if len(ipAddresses) == 0 || len(probes) == 0 {
+		return ipAddresses
+	}
+
+	for index := range ipAddresses {
+		if probe, found := probes[ipAddresses[index].IPAddress]; found {
+			ipAddresses[index].Probe = probe
 		}
 	}
 
