@@ -15,6 +15,7 @@ type Router struct {
 	networkHandler      *handler.NetworkHandler
 	subnetHandler       *handler.SubnetHandler
 	ipHandler           *handler.IPHandler
+	discoveryHandler    *handler.DiscoveryHandler
 
 	// uiHandler serves the embedded interface. Nil runs API-only.
 	uiHandler http.Handler
@@ -22,12 +23,13 @@ type Router struct {
 
 const apiPrefix = "/api/"
 
-func NewRouter(organizationHandler *handler.OrganizationHandler, networkHandler *handler.NetworkHandler, subnetHandler *handler.SubnetHandler, ipHandler *handler.IPHandler, uiHandler http.Handler) *Router {
+func NewRouter(organizationHandler *handler.OrganizationHandler, networkHandler *handler.NetworkHandler, subnetHandler *handler.SubnetHandler, ipHandler *handler.IPHandler, discoveryHandler *handler.DiscoveryHandler, uiHandler http.Handler) *Router {
 	return &Router{
 		organizationHandler: organizationHandler,
 		networkHandler:      networkHandler,
 		subnetHandler:       subnetHandler,
 		ipHandler:           ipHandler,
+		discoveryHandler:    discoveryHandler,
 		uiHandler:           uiHandler,
 	}
 }
@@ -70,6 +72,10 @@ func (r *Router) Setup() *gin.Engine {
 			subnets.PUT("/:id", r.subnetHandler.UpdateSubnet)
 
 			subnets.GET("/:id/ips", r.ipHandler.ListSubnetIPs)
+
+			// Discovery
+			subnets.POST("/:id/discovery", r.discoveryHandler.StartSubnetDiscovery)
+			subnets.GET("/:id/discovery", r.discoveryHandler.GetSubnetDiscovery)
 		}
 
 		ips := v1.Group("ips")

@@ -15,9 +15,11 @@ import (
 	"github.com/luanmateuz/proipam/database"
 	httpAdapter "github.com/luanmateuz/proipam/internal/adapter/http"
 	"github.com/luanmateuz/proipam/internal/adapter/http/handler"
+	icmpprobe "github.com/luanmateuz/proipam/internal/adapter/probe/icmp"
 	repo "github.com/luanmateuz/proipam/internal/adapter/repository/gorm"
 	"github.com/luanmateuz/proipam/internal/adapter/ui"
 	"github.com/luanmateuz/proipam/internal/domain/service"
+	"github.com/luanmateuz/proipam/internal/usecase/discovery"
 	"github.com/luanmateuz/proipam/internal/usecase/ip"
 	"github.com/luanmateuz/proipam/internal/usecase/network"
 	"github.com/luanmateuz/proipam/internal/usecase/organization"
@@ -44,6 +46,7 @@ func main() {
 	networkRepo := repo.NewNetworkRepository(db)
 	subnetRepo := repo.NewSubnetRepository(db)
 	ipRepo := repo.NewIPRepository(db)
+	discoveryRepo := repo.NewDiscoveryRepository(db)
 	log.Println("repositories initialized")
 
 	// Init Services
@@ -77,11 +80,36 @@ func main() {
 
 	log.Println("usecases initialized")
 
+	prober := icmpprobe.New(icmpprobe.Options{
+		Timeout:   config.Discovery.Timeout,
+		BatchSize: config.Discovery.BatchSize,
+		PreferRaw: config.Discovery.Privileged,
+	})
+
+	if config.Discovery.Enabled {
+		if mode, err := prober.Check(); err != nil {
+			log.Printf("discovery is enabled but no probe socket is available: %v", err)
+		} else {
+			log.Printf("discovery enabled, probing in %s mode", mode)
+		}
+	}
+
+	discoveryRegistry := discovery.NewRegistry()
+	startDiscoveryUC := discovery.NewStartSubnetDiscoveryUseCase(subnetRepo, discoveryRepo, prober, ipCalculator, discoveryRegistry, discovery.Options{
+		Enabled:      config.Discovery.Enabled,
+		BatchSize:    config.Discovery.BatchSize,
+		MaxAddresses: config.Discovery.MaxAddresses,
+		ProbeTimeout: config.Discovery.Timeout,
+	})
+	getDiscoveryUC := discovery.NewGetSubnetDiscoveryUseCase(subnetRepo, discoveryRepo, discoveryRegistry, config.Discovery.Enabled)
+
 	// Init Handlers
 	organizationHandler := handler.NewOrganizationHandler(createOrganizationUC, getOrganizationUC, listOrganizationUC, updateOrganizationUC, deleteOrganizationUC)
 	networkHandler := handler.NewNetworkHandler(createNetworkUC, getNetworkUC, listNetworkUC, deleteNetworkUC, updateNetworkUC)
 	subnetHandler := handler.NewSubnetHandler(createSubnetUC, getSubnetUC, listSubnetUC, deleteSubnetUC, updateSubnetUC)
 	ipHandler := handler.NewIPHandler(allocateIPUC, releaseIPUC, listIPUC, getIPUC, updateIPUC, listSubnetIPsUC)
+	discoveryHandler := handler.NewDiscoveryHandler(startDiscoveryUC, getDiscoveryUC)
+
 	log.Println("handlers initialized")
 
 	// web ui
@@ -91,7 +119,7 @@ func main() {
 		uiHandler = nil
 	}
 
-	router := httpAdapter.NewRouter(organizationHandler, networkHandler, subnetHandler, ipHandler, uiHandler)
+	router := httpAdapter.NewRouter(organizationHandler, networkHandler, subnetHandler, ipHandler, discoveryHandler, uiHandler)
 	ginEngine := router.Setup()
 
 	srv := &http.Server{
