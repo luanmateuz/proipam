@@ -124,6 +124,11 @@ type SubnetIPAddress struct {
 	IPAddress  string
 	Status     entity.AllocationStatus
 	Allocation *entity.IP
+	Discovery  *entity.IPDiscovery
+}
+
+func (a SubnetIPAddress) Unmanaged() bool {
+	return a.Allocation == nil && a.Status == entity.StatusAvailable && a.Discovery != nil && a.Discovery.Responded
 }
 
 func (c *IPCalculator) EnumerateSubnetIPAddresses(subnet *entity.Subnet, offset, limit int) []SubnetIPAddress {
@@ -183,6 +188,20 @@ func (c *IPCalculator) ApplyIPAllocations(ipAddresses []SubnetIPAddress, allocat
 			ipAddresses[index].Status = entity.StatusAssigned
 		} else {
 			ipAddresses[index].Status = entity.StatusReserved
+		}
+	}
+
+	return ipAddresses
+}
+
+func (c *IPCalculator) ApplyIPDiscovery(ipAddresses []SubnetIPAddress, discovered map[string]*entity.IPDiscovery) []SubnetIPAddress {
+	if len(ipAddresses) == 0 || len(discovered) == 0 {
+		return ipAddresses
+	}
+
+	for index := range ipAddresses {
+		if d, found := discovered[ipAddresses[index].IPAddress]; found {
+			ipAddresses[index].Discovery = d
 		}
 	}
 

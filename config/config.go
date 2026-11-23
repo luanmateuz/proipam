@@ -4,17 +4,9 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/spf13/viper"
-)
-
-const (
-	configName = "proipam"
-	envPrefix  = "PROIPAM"
-
-	defaultDatabasePath = "./ipam.db"
-	defaultDatabaseLog  = "development"
-	defaultServerPort   = 8080
 )
 
 type LogLevel string
@@ -28,10 +20,35 @@ type Server struct {
 	Port int `mapstructure:"port"`
 }
 
-type Config struct {
-	Database Database `mapstructure:"database"`
-	Server   Server   `mapstructure:"server"`
+type Discovery struct {
+	Enabled      bool          `mapstructure:"enabled"`
+	Timeout      time.Duration `mapstructure:"timeout"`
+	BatchSize    int           `mapstructure:"batch_size"`
+	MaxAddresses int           `mapstructure:"max_addresses"`
+	Privileged   bool          `mapstructure:"privileged"`
 }
+
+type Config struct {
+	Database  Database  `mapstructure:"database"`
+	Server    Server    `mapstructure:"server"`
+	Discovery Discovery `mapstructure:"discovery"`
+}
+
+const (
+	configName = "proipam"
+	envPrefix  = "PROIPAM"
+
+	defaultDatabasePath = "./ipam.db"
+	defaultDatabaseLog  = "development"
+	defaultServerPort   = 8080
+
+	defaultDiscoveryEnabled      = false
+	defaultDiscoveryTimeout      = 2 * time.Second
+	defaultDiscoveryBatchSize    = 256
+	defaultDiscoveryMaxAddresses = 1024
+	maxDiscoveryBatchSize        = 65535
+	minDiscoveryTimeout          = 10 * time.Millisecond
+)
 
 func LoadConfig(path string) (*Config, error) {
 	v := viper.New()
@@ -39,11 +56,25 @@ func LoadConfig(path string) (*Config, error) {
 	v.SetDefault("database.path", defaultDatabasePath)
 	v.SetDefault("database.log", defaultDatabaseLog)
 	v.SetDefault("server.port", defaultServerPort)
+	v.SetDefault("discovery.enabled", defaultDiscoveryEnabled)
+	v.SetDefault("discovery.timeout", defaultDiscoveryTimeout)
+	v.SetDefault("discovery.batch_size", defaultDiscoveryBatchSize)
+	v.SetDefault("discovery.max_addresses", defaultDiscoveryMaxAddresses)
+	v.SetDefault("discovery.privileged", false)
 
 	v.SetEnvPrefix(envPrefix)
 	v.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
 
-	for _, key := range []string{"database.path", "database.log", "server.port"} {
+	for _, key := range []string{
+		"database.path",
+		"database.log",
+		"server.port",
+		"discovery.enabled",
+		"discovery.timeout",
+		"discovery.batch_size",
+		"discovery.max_addresses",
+		"discovery.privileged",
+	} {
 		if err := v.BindEnv(key); err != nil {
 			return nil, fmt.Errorf("binding %s to the environment: %w", key, err)
 		}
@@ -88,6 +119,18 @@ func (c *Config) validate() error {
 
 	if c.Server.Port < 1 || c.Server.Port > 65535 {
 		return fmt.Errorf("server.port is %d, must be between 1 and 65535", c.Server.Port)
+	}
+
+	if c.Discovery.Timeout < minDiscoveryTimeout {
+		return fmt.Errorf("discovery.timeout is %s, must be at least %s", c.Discovery.Timeout, minDiscoveryTimeout)
+	}
+
+	if c.Discovery.BatchSize < 1 || c.Discovery.BatchSize > maxDiscoveryBatchSize {
+		return fmt.Errorf("discovery.batch_size is %d, must be between 1 and %d", c.Discovery.BatchSize, defaultDiscoveryBatchSize)
+	}
+
+	if c.Discovery.MaxAddresses < 1 {
+		return fmt.Errorf("discovery.max_addresses is %d, must be at least 1", c.Discovery.MaxAddresses)
 	}
 
 	return nil

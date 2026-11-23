@@ -158,11 +158,41 @@ export type AddressStatus =
   | 'network'
   | 'broadcast'
 
+export interface IPDiscovery {
+  responded: boolean
+  rttMs: number
+  discoveredAt: string
+}
+
 export interface SubnetAddress {
   ipAddress: string
   status: AddressStatus
   /** Null for available, network and broadcast addresses. */
   allocation: IPAllocation | null
+  discovery: IPDiscovery | null
+  unmanaged: boolean
+}
+
+export type DiscoveryScanStatus = 'running' | 'completed' | 'failed'
+
+export interface DiscoveryScan {
+  status: DiscoveryScanStatus
+  totalAddresses: number
+  discoveredCount: number
+  respondedCount: number
+  startedAt: string
+  finishedAt: string | null
+  error?: string
+}
+
+/** Response of GET and POST /subnets/:id/discovery. */
+export interface SubnetDiscoveryResponse {
+  subnet: SubnetResponse
+  enabled: boolean
+  scan: DiscoveryScan | null
+  discoveredCount: number
+  respondedCount: number
+  lastDiscoveredAt: string | null
 }
 
 /** Response of GET /subnets/:id/addresses. */

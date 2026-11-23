@@ -3,6 +3,7 @@ package dto
 import (
 	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/domain/service"
+	discoveryUC "github.com/luanmateuz/proipam/internal/usecase/discovery"
 	ipUC "github.com/luanmateuz/proipam/internal/usecase/ip"
 	networkUC "github.com/luanmateuz/proipam/internal/usecase/network"
 	subnetUC "github.com/luanmateuz/proipam/internal/usecase/subnet"
@@ -224,11 +225,20 @@ func ToAllocationIPDetailResponse(output *ipUC.GetIPOutput) AllocationIPDetailRe
 	}
 }
 
+// AddressDiscoveryResponse is the last network evidence for an ip address.
+type AddressDiscoveryResponse struct {
+	Responded    bool    `json:"responded"`
+	RTTMs        float64 `json:"rttMs"`
+	DiscoveredAt string  `json:"discoveredAt"`
+}
+
 // SubnetIPAddressResponse is one ip address of a subnet space.
 type SubnetIPAddressResponse struct {
-	IPAddress  string              `json:"ipAddress"`
-	Status     string              `json:"status"`
-	Allocation *AllocateIPResponse `json:"allocation"`
+	IPAddress  string                    `json:"ipAddress"`
+	Status     string                    `json:"status"`
+	Allocation *AllocateIPResponse       `json:"allocation"`
+	Discovery  *AddressDiscoveryResponse `json:"discovery"`
+	Unmanaged  bool                      `json:"unmanaged"`
 }
 
 type SubnetIPAddressesResponse struct {
@@ -253,6 +263,16 @@ func MapSubnetIPAddressesToResponse(output *ipUC.ListSubnetIPsOutput) SubnetIPAd
 			entry.Allocation = &allocation
 		}
 
+		if ipAddress.Discovery != nil {
+			entry.Discovery = &AddressDiscoveryResponse{
+				Responded:    ipAddress.Discovery.Responded,
+				RTTMs:        float64(ipAddress.Discovery.RTT.Microseconds()) / 1000,
+				DiscoveredAt: ipAddress.Discovery.DiscoveredAt.Format("2006-01-02T15:04:05Z07:00"),
+			}
+		}
+
+		entry.Unmanaged = ipAddress.Unmanaged()
+
 		addresses = append(addresses, entry)
 	}
 
@@ -262,5 +282,71 @@ func MapSubnetIPAddressesToResponse(output *ipUC.ListSubnetIPsOutput) SubnetIPAd
 		Total:     output.Total,
 		Page:      output.Page,
 		Limit:     output.Limit,
+	}
+}
+
+type DiscoveryScanResponse struct {
+	Status          string  `json:"status"`
+	TotalAddresses  int     `json:"totalAddresses"`
+	DiscoveredCount int     `json:"discoveredCount"`
+	RespondedCount  int     `json:"respondedCount"`
+	StartedAt       string  `json:"startedAt"`
+	FinishedAt      *string `json:"finishedAt"`
+	Error           string  `json:"error,omitempty"`
+}
+
+type SubnetDiscoveryResponse struct {
+	Subnet           SubnetResponse         `json:"subnet"`
+	Enabled          bool                   `json:"enabled"`
+	Scan             *DiscoveryScanResponse `json:"scan"`
+	DiscoveredCount  int                    `json:"discoveredCount"`
+	RespondedCount   int                    `json:"respondedCount"`
+	LastDiscoveredAt *string                `json:"lastDiscoveredAt"`
+}
+
+func MapDiscoveryScanToResponse(scan *discoveryUC.Scan) *DiscoveryScanResponse {
+	if scan == nil {
+		return nil
+	}
+
+	response := &DiscoveryScanResponse{
+		Status:          string(scan.Status),
+		TotalAddresses:  scan.TotalAddresses,
+		DiscoveredCount: scan.DiscoveredCount,
+		RespondedCount:  scan.RespondedCount,
+		StartedAt:       scan.StartedAt.Format("2006-01-02T15:04:05Z07:00"),
+		Error:           scan.Error,
+	}
+
+	if scan.FinishedAt != nil {
+		finishedAt := scan.FinishedAt.Format("2006-01-02T15:04:05Z07:00")
+		response.FinishedAt = &finishedAt
+	}
+
+	return response
+}
+
+func MapSubnetDiscoveryToResponse(output *discoveryUC.GetSubnetDiscoveryOutput) SubnetDiscoveryResponse {
+	response := SubnetDiscoveryResponse{
+		Subnet:          MapSubnetToResponse(output.Subnet),
+		Enabled:         output.Enabled,
+		Scan:            MapDiscoveryScanToResponse(output.Scan),
+		DiscoveredCount: output.DiscoveredCount,
+		RespondedCount:  output.RespondedCount,
+	}
+
+	if output.LastDiscoveredAt != nil {
+		lastDiscoveredAt := output.LastDiscoveredAt.Format("2006-01-02T15:04:05Z07:00")
+		response.LastDiscoveredAt = &lastDiscoveredAt
+	}
+
+	return response
+}
+
+func MapStartDiscoveryToResponse(output *discoveryUC.StartSubnetDiscoveryOutput) SubnetDiscoveryResponse {
+	return SubnetDiscoveryResponse{
+		Subnet:  MapSubnetToResponse(output.Subnet),
+		Enabled: true,
+		Scan:    MapDiscoveryScanToResponse(output.Scan),
 	}
 }
