@@ -187,6 +187,40 @@ func (r *ipRepository) CountByNetworkBlockID(ctx context.Context, networkID int)
 	return count, nil
 }
 
+func (r *ipRepository) CountByStatusForSubnetIDs(ctx context.Context, subnetIDs []int) (map[int]ports.IPAllocationCounts, error) {
+	counts := make(map[int]ports.IPAllocationCounts, len(subnetIDs))
+
+	if len(subnetIDs) == 0 {
+		return counts, nil
+	}
+
+	var rows []struct {
+		SubnetID int
+		Status   string
+		Total    int
+	}
+
+	err := r.db.WithContext(ctx).Model(&model.IP{}).Select("subnet_id, status, COUNT(*) AS total").Where("subnet_id IN ?", subnetIDs).Group("subnet_id, status").Scan(&rows).Error
+	if err != nil {
+		return nil, domainErrors.NewInternalError("failed to count ip allocations by status", err)
+	}
+
+	for _, row := range rows {
+		entry := counts[row.SubnetID]
+
+		switch model.AllocationStatus(row.Status) {
+		case model.StatusAssigned:
+			entry.Assigned = row.Total
+		case model.StatusReserved:
+			entry.Reserved = row.Total
+		}
+
+		counts[row.SubnetID] = entry
+	}
+
+	return counts, nil
+}
+
 func domainToIPModel(ip *entity.IP) *model.IP {
 	return &model.IP{
 		ID:         ip.ID,

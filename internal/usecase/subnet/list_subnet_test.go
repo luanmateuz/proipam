@@ -10,11 +10,13 @@ import (
 	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/domain/service"
 	"github.com/luanmateuz/proipam/internal/mocks"
+	"github.com/luanmateuz/proipam/internal/ports"
 	"github.com/luanmateuz/proipam/pkg/errors"
 )
 
 func TestListSubnetUseCase_Success_AllSubnets(t *testing.T) {
 	mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
+	mockIPRepo := mocks.NewIPRepositoryMock(t)
 	calculator := service.NewIPCalculator()
 	ctx := context.Background()
 
@@ -64,8 +66,12 @@ func TestListSubnetUseCase_Success_AllSubnets(t *testing.T) {
 	}
 
 	mockSubnetRepo.EXPECT().FindAllWithPagination(ctx, 10, 0).Return(expectedSubnets, int64(3), nil).Once()
+	mockIPRepo.EXPECT().CountByStatusForSubnetIDs(ctx, []int{1, 2, 3}).Return(map[int]ports.IPAllocationCounts{
+		1: {Assigned: 10, Reserved: 4},
+		3: {Assigned: 1},
+	}, nil).Once()
 
-	useCase := NewListSubnetUseCase(mockSubnetRepo, calculator)
+	useCase := NewListSubnetUseCase(mockSubnetRepo, mockIPRepo, calculator)
 
 	output, err := useCase.Execute(ctx, input)
 
@@ -91,11 +97,26 @@ func TestListSubnetUseCase_Success_AllSubnets(t *testing.T) {
 	require.Equal(t, 3, output.Subnets[2].Subnet.ID)
 	require.Nil(t, output.Subnets[2].Subnet.VlanID)
 
+	require.Equal(t, uint32(256), output.Subnets[0].TotalIPs)
+	require.Equal(t, uint32(254), output.Subnets[0].UsableIPs)
+	require.Equal(t, uint32(14), output.Subnets[0].AllocatedIPs)
+	require.Equal(t, uint32(240), output.Subnets[0].AvailableIPs)
+	require.InDelta(t, 5.5118, output.Subnets[0].Utilization, 0.001)
+
+	require.Zero(t, output.Subnets[1].AllocatedIPs)
+	require.Zero(t, output.Subnets[1].Utilization)
+	require.Equal(t, uint32(254), output.Subnets[1].AvailableIPs)
+
+	require.Equal(t, uint32(1), output.Subnets[2].AllocatedIPs)
+	require.Equal(t, uint32(253), output.Subnets[2].AvailableIPs)
+
 	mockSubnetRepo.AssertExpectations(t)
+	mockIPRepo.AssertExpectations(t)
 }
 
 func TestListSubnetUseCase_Success_FilteredByNetworkID(t *testing.T) {
 	mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
+	mockIPRepo := mocks.NewIPRepositoryMock(t)
 	calculator := service.NewIPCalculator()
 	ctx := context.Background()
 
@@ -134,8 +155,9 @@ func TestListSubnetUseCase_Success_FilteredByNetworkID(t *testing.T) {
 	}
 
 	mockSubnetRepo.EXPECT().FindByNetworkIDWithPagination(ctx, 1, 10, 0).Return(expectedSubnets, int64(2), nil).Once()
+	mockIPRepo.EXPECT().CountByStatusForSubnetIDs(ctx, []int{1, 2}).Return(map[int]ports.IPAllocationCounts{}, nil).Once()
 
-	useCase := NewListSubnetUseCase(mockSubnetRepo, calculator)
+	useCase := NewListSubnetUseCase(mockSubnetRepo, mockIPRepo, calculator)
 
 	output, err := useCase.Execute(ctx, input)
 
@@ -154,6 +176,7 @@ func TestListSubnetUseCase_Success_FilteredByNetworkID(t *testing.T) {
 
 func TestListSubnetUseCase_EmptyList(t *testing.T) {
 	mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
+	mockIPRepo := mocks.NewIPRepositoryMock(t)
 	calculator := service.NewIPCalculator()
 	ctx := context.Background()
 
@@ -165,7 +188,7 @@ func TestListSubnetUseCase_EmptyList(t *testing.T) {
 
 	mockSubnetRepo.EXPECT().FindAllWithPagination(ctx, 10, 0).Return([]*entity.Subnet{}, int64(0), nil).Once()
 
-	useCase := NewListSubnetUseCase(mockSubnetRepo, calculator)
+	useCase := NewListSubnetUseCase(mockSubnetRepo, mockIPRepo, calculator)
 
 	output, err := useCase.Execute(ctx, input)
 
@@ -182,6 +205,7 @@ func TestListSubnetUseCase_EmptyList(t *testing.T) {
 
 func TestListSubnetUseCase_RepositoryError(t *testing.T) {
 	mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
+	mockIPRepo := mocks.NewIPRepositoryMock(t)
 	calculator := service.NewIPCalculator()
 	ctx := context.Background()
 
@@ -194,7 +218,7 @@ func TestListSubnetUseCase_RepositoryError(t *testing.T) {
 	dbError := errors.NewInternalError("failed to list subnets", nil)
 	mockSubnetRepo.EXPECT().FindAllWithPagination(ctx, 10, 0).Return(nil, int64(0), dbError).Once()
 
-	useCase := NewListSubnetUseCase(mockSubnetRepo, calculator)
+	useCase := NewListSubnetUseCase(mockSubnetRepo, mockIPRepo, calculator)
 
 	output, err := useCase.Execute(ctx, input)
 
@@ -209,6 +233,7 @@ func TestListSubnetUseCase_RepositoryError(t *testing.T) {
 
 func TestListSubnetUseCase_SingleSubnet(t *testing.T) {
 	mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
+	mockIPRepo := mocks.NewIPRepositoryMock(t)
 	calculator := service.NewIPCalculator()
 	ctx := context.Background()
 
@@ -234,8 +259,9 @@ func TestListSubnetUseCase_SingleSubnet(t *testing.T) {
 	}
 
 	mockSubnetRepo.EXPECT().FindAllWithPagination(ctx, 10, 0).Return(expectedSubnets, int64(1), nil).Once()
+	mockIPRepo.EXPECT().CountByStatusForSubnetIDs(ctx, []int{1}).Return(map[int]ports.IPAllocationCounts{}, nil).Once()
 
-	useCase := NewListSubnetUseCase(mockSubnetRepo, calculator)
+	useCase := NewListSubnetUseCase(mockSubnetRepo, mockIPRepo, calculator)
 
 	output, err := useCase.Execute(ctx, input)
 
@@ -252,6 +278,7 @@ func TestListSubnetUseCase_SingleSubnet(t *testing.T) {
 
 func TestListSubnetUseCase_DefaultValues(t *testing.T) {
 	mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
+	mockIPRepo := mocks.NewIPRepositoryMock(t)
 	calculator := service.NewIPCalculator()
 	ctx := context.Background()
 
@@ -278,8 +305,9 @@ func TestListSubnetUseCase_DefaultValues(t *testing.T) {
 
 	// Expect default values: page=1 (offset=0), limit=10
 	mockSubnetRepo.EXPECT().FindAllWithPagination(ctx, 10, 0).Return(expectedSubnets, int64(1), nil).Once()
+	mockIPRepo.EXPECT().CountByStatusForSubnetIDs(ctx, []int{1}).Return(map[int]ports.IPAllocationCounts{}, nil).Once()
 
-	useCase := NewListSubnetUseCase(mockSubnetRepo, calculator)
+	useCase := NewListSubnetUseCase(mockSubnetRepo, mockIPRepo, calculator)
 
 	output, err := useCase.Execute(ctx, input)
 
@@ -294,6 +322,7 @@ func TestListSubnetUseCase_DefaultValues(t *testing.T) {
 
 func TestListSubnetUseCase_MaxLimit(t *testing.T) {
 	mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
+	mockIPRepo := mocks.NewIPRepositoryMock(t)
 	calculator := service.NewIPCalculator()
 	ctx := context.Background()
 
@@ -307,7 +336,7 @@ func TestListSubnetUseCase_MaxLimit(t *testing.T) {
 	// Limit should be normalized to 10 (invalid value)
 	mockSubnetRepo.EXPECT().FindAllWithPagination(ctx, 10, 0).Return([]*entity.Subnet{}, int64(0), nil).Once()
 
-	useCase := NewListSubnetUseCase(mockSubnetRepo, calculator)
+	useCase := NewListSubnetUseCase(mockSubnetRepo, mockIPRepo, calculator)
 
 	output, err := useCase.Execute(ctx, input)
 
@@ -319,6 +348,7 @@ func TestListSubnetUseCase_MaxLimit(t *testing.T) {
 
 func TestListSubnetUseCase_WithPagination_FirstPage(t *testing.T) {
 	mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
+	mockIPRepo := mocks.NewIPRepositoryMock(t)
 	calculator := service.NewIPCalculator()
 	ctx := context.Background()
 
@@ -357,8 +387,9 @@ func TestListSubnetUseCase_WithPagination_FirstPage(t *testing.T) {
 	}
 
 	mockSubnetRepo.EXPECT().FindAllWithPagination(ctx, 2, 0).Return(firstPageSubnets, int64(5), nil).Once()
+	mockIPRepo.EXPECT().CountByStatusForSubnetIDs(ctx, []int{1, 2}).Return(map[int]ports.IPAllocationCounts{}, nil).Once()
 
-	useCase := NewListSubnetUseCase(mockSubnetRepo, calculator)
+	useCase := NewListSubnetUseCase(mockSubnetRepo, mockIPRepo, calculator)
 
 	output, err := useCase.Execute(ctx, input)
 
@@ -375,6 +406,7 @@ func TestListSubnetUseCase_WithPagination_FirstPage(t *testing.T) {
 
 func TestListSubnetUseCase_WithPagination_SecondPage(t *testing.T) {
 	mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
+	mockIPRepo := mocks.NewIPRepositoryMock(t)
 	calculator := service.NewIPCalculator()
 	ctx := context.Background()
 
@@ -414,8 +446,9 @@ func TestListSubnetUseCase_WithPagination_SecondPage(t *testing.T) {
 
 	// Page 2, limit 2 = offset 2
 	mockSubnetRepo.EXPECT().FindAllWithPagination(ctx, 2, 2).Return(secondPageSubnets, int64(5), nil).Once()
+	mockIPRepo.EXPECT().CountByStatusForSubnetIDs(ctx, []int{3, 4}).Return(map[int]ports.IPAllocationCounts{}, nil).Once()
 
-	useCase := NewListSubnetUseCase(mockSubnetRepo, calculator)
+	useCase := NewListSubnetUseCase(mockSubnetRepo, mockIPRepo, calculator)
 
 	output, err := useCase.Execute(ctx, input)
 
@@ -432,6 +465,7 @@ func TestListSubnetUseCase_WithPagination_SecondPage(t *testing.T) {
 
 func TestListSubnetUseCase_FilteredByNetworkID_EmptyResult(t *testing.T) {
 	mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
+	mockIPRepo := mocks.NewIPRepositoryMock(t)
 	calculator := service.NewIPCalculator()
 	ctx := context.Background()
 
@@ -443,7 +477,7 @@ func TestListSubnetUseCase_FilteredByNetworkID_EmptyResult(t *testing.T) {
 
 	mockSubnetRepo.EXPECT().FindByNetworkIDWithPagination(ctx, 999, 10, 0).Return([]*entity.Subnet{}, int64(0), nil).Once()
 
-	useCase := NewListSubnetUseCase(mockSubnetRepo, calculator)
+	useCase := NewListSubnetUseCase(mockSubnetRepo, mockIPRepo, calculator)
 
 	output, err := useCase.Execute(ctx, input)
 
@@ -458,6 +492,7 @@ func TestListSubnetUseCase_FilteredByNetworkID_EmptyResult(t *testing.T) {
 
 func TestListSubnetUseCase_ValidLimit50(t *testing.T) {
 	mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
+	mockIPRepo := mocks.NewIPRepositoryMock(t)
 	calculator := service.NewIPCalculator()
 	ctx := context.Background()
 
@@ -469,7 +504,7 @@ func TestListSubnetUseCase_ValidLimit50(t *testing.T) {
 
 	mockSubnetRepo.EXPECT().FindAllWithPagination(ctx, 50, 0).Return([]*entity.Subnet{}, int64(0), nil).Once()
 
-	useCase := NewListSubnetUseCase(mockSubnetRepo, calculator)
+	useCase := NewListSubnetUseCase(mockSubnetRepo, mockIPRepo, calculator)
 
 	output, err := useCase.Execute(ctx, input)
 

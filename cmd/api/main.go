@@ -66,8 +66,8 @@ func main() {
 	updateNetworkUC := network.NewUpdateNetworkUseCase(networkRepo)
 
 	createSubnetUC := subnet.NewCreateSubnetUseCase(networkRepo, subnetRepo)
-	getSubnetUC := subnet.NewGetSubnetUseCase(subnetRepo, networkRepo, ipCalculator)
-	listSubnetUC := subnet.NewListSubnetUseCase(subnetRepo, ipCalculator)
+	getSubnetUC := subnet.NewGetSubnetUseCase(subnetRepo, networkRepo, ipRepo, ipCalculator)
+	listSubnetUC := subnet.NewListSubnetUseCase(subnetRepo, ipRepo, ipCalculator)
 	deleteSubnetUC := subnet.NewDeleteSubnetUseCase(subnetRepo)
 	updateSubnetUC := subnet.NewUpdateSubnetUseCase(subnetRepo)
 
