@@ -129,7 +129,7 @@ func (d *Discoverer) discoveryBatch(ctx context.Context, addresses []string) ([]
 	if err != nil {
 		return nil, err
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	// Channel
 	done := make(chan struct{})
