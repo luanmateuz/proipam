@@ -72,35 +72,32 @@ type SubnetStatistics struct {
 	LastUsableIP     string
 }
 
-func (c *IPCalculator) GetSubnetStatistics(subnet *entity.Subnet) *SubnetStatistics {
+func (c *IPCalculator) GetSubnetStatistics(subnet *entity.Subnet, assignedIPs, reservedIPs int) *SubnetStatistics {
 	if subnet == nil {
 		return nil
 	}
 
+	assignedCount := max(assignedIPs, 0)
+	reservedCount := max(reservedIPs, 0)
+
 	totalIPs := subnet.GetTotalIPs()
 	usableIPs := subnet.GetUsableIPs()
-	// TODO: Implement allocated ip count
-	allocatedIPs := 1
-	availableIPs := uint32(0)
 
+	allocatedIPs := assignedIPs + reservedIPs
+
+	availableIPs := 0
 	if usableIPs > allocatedIPs {
-		availableIPs = uint32(usableIPs) - uint32(allocatedIPs)
+		availableIPs = usableIPs - allocatedIPs
 	}
-
-	utilization := subnet.CalculateUtilization(allocatedIPs)
-
-	// TODO: Count reserved and assigned ips
-	reservedCount := uint32(1)
-	assignedCount := uint32(1)
 
 	return &SubnetStatistics{
 		TotalIPs:         uint32(totalIPs),
 		UsableIPs:        uint32(usableIPs),
 		AllocatedIPs:     uint32(allocatedIPs),
-		AvailableIPs:     availableIPs,
-		ReservedIPs:      reservedCount,
-		AssignedIPs:      assignedCount,
-		Utilization:      utilization,
+		AvailableIPs:     uint32(availableIPs),
+		ReservedIPs:      uint32(reservedCount),
+		AssignedIPs:      uint32(assignedCount),
+		Utilization:      subnet.CalculateUtilization(allocatedIPs),
 		NetworkAddress:   subnet.GetNetworkAddress(),
 		BroadcastAddress: subnet.GetBroadcastAddress(),
 		FirstUsableIP:    subnet.GetFirstUsableIP(),

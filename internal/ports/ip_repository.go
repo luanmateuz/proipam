@@ -6,6 +6,11 @@ import (
 	"github.com/luanmateuz/proipam/internal/domain/entity"
 )
 
+type IPAllocationCounts struct {
+	Assigned int
+	Reserved int
+}
+
 type IPRepository interface {
 	// Create saves a new IP allocation to the repository
 	// Returns error if IP is already allocated in the subnet
@@ -43,4 +48,9 @@ type IPRepository interface {
 	// CountByNetworkBlockID counts the number of allocaations acrros all subnets in a network block
 	// Used for network block utilization calculations
 	CountByNetworkBlockID(ctx context.Context, networkID int) (int64, error)
+
+	// CountByStatusForSubnetIDs counts the ips allocations of each given subnet, grouped by status
+	// Resolves a whole page of subnets in a single query, so it serves both the detail and the list use cases
+	// Subnets with no allocations are absent from the map, and an empty map is returned for an empty input
+	CountByStatusForSubnetIDs(ctx context.Context, subnetIDs []int) (map[int]IPAllocationCounts, error)
 }

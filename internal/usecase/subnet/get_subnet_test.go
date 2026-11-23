@@ -10,12 +10,14 @@ import (
 	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/domain/service"
 	"github.com/luanmateuz/proipam/internal/mocks"
+	"github.com/luanmateuz/proipam/internal/ports"
 	"github.com/luanmateuz/proipam/pkg/errors"
 )
 
 func TestGetSubnetUseCase_Success(t *testing.T) {
 	mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
 	mockNetworkRepo := mocks.NewNetworkRepositoryMock(t)
+	mockIPRepo := mocks.NewIPRepositoryMock(t)
 	calculator := service.NewIPCalculator()
 	ctx := context.Background()
 
@@ -49,8 +51,9 @@ func TestGetSubnetUseCase_Success(t *testing.T) {
 
 	mockSubnetRepo.EXPECT().FindByID(ctx, 1).Return(expectedSubnet, nil).Once()
 	mockNetworkRepo.EXPECT().FindByID(ctx, 1).Return(expectedNetwork, nil).Once()
+	mockIPRepo.EXPECT().CountByStatusForSubnetIDs(ctx, []int{1}).Return(map[int]ports.IPAllocationCounts{1: {Assigned: 3, Reserved: 2}}, nil).Once()
 
-	useCase := NewGetSubnetUseCase(mockSubnetRepo, mockNetworkRepo, calculator)
+	useCase := NewGetSubnetUseCase(mockSubnetRepo, mockNetworkRepo, mockIPRepo, calculator)
 
 	output, err := useCase.Execute(ctx, input)
 
@@ -79,13 +82,23 @@ func TestGetSubnetUseCase_Success(t *testing.T) {
 	require.Equal(t, "192.168.1.1", output.Statistics.FirstUsableIP)
 	require.Equal(t, "192.168.1.254", output.Statistics.LastUsableIP)
 
+	require.Equal(t, uint32(256), output.Statistics.TotalIPs)
+	require.Equal(t, uint32(254), output.Statistics.UsableIPs)
+	require.Equal(t, uint32(3), output.Statistics.AssignedIPs)
+	require.Equal(t, uint32(2), output.Statistics.ReservedIPs)
+	require.Equal(t, uint32(5), output.Statistics.AllocatedIPs)
+	require.Equal(t, uint32(249), output.Statistics.AvailableIPs)
+	require.InDelta(t, 1.9685, output.Statistics.Utilization, 0.01)
+
 	mockSubnetRepo.AssertExpectations(t)
 	mockNetworkRepo.AssertExpectations(t)
+	mockIPRepo.AssertExpectations(t)
 }
 
 func TestGetSubnetUseCase_SubnetNotFound(t *testing.T) {
 	mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
 	mockNetworkRepo := mocks.NewNetworkRepositoryMock(t)
+	mockIPRepo := mocks.NewIPRepositoryMock(t)
 	calculator := service.NewIPCalculator()
 	ctx := context.Background()
 
@@ -96,7 +109,7 @@ func TestGetSubnetUseCase_SubnetNotFound(t *testing.T) {
 	notFoundErr := errors.NewNotFoundError(input.ID, "subnet")
 	mockSubnetRepo.EXPECT().FindByID(ctx, input.ID).Return(nil, notFoundErr).Once()
 
-	useCase := NewGetSubnetUseCase(mockSubnetRepo, mockNetworkRepo, calculator)
+	useCase := NewGetSubnetUseCase(mockSubnetRepo, mockNetworkRepo, mockIPRepo, calculator)
 
 	output, err := useCase.Execute(ctx, input)
 
@@ -112,6 +125,7 @@ func TestGetSubnetUseCase_SubnetNotFound(t *testing.T) {
 func TestGetSubnetUseCase_NetworkNotFound(t *testing.T) {
 	mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
 	mockNetworkRepo := mocks.NewNetworkRepositoryMock(t)
+	mockIPRepo := mocks.NewIPRepositoryMock(t)
 	calculator := service.NewIPCalculator()
 	ctx := context.Background()
 
@@ -135,7 +149,7 @@ func TestGetSubnetUseCase_NetworkNotFound(t *testing.T) {
 	mockSubnetRepo.EXPECT().FindByID(ctx, 1).Return(expectedSubnet, nil).Once()
 	mockNetworkRepo.EXPECT().FindByID(ctx, 999).Return(nil, notFoundErr).Once()
 
-	useCase := NewGetSubnetUseCase(mockSubnetRepo, mockNetworkRepo, calculator)
+	useCase := NewGetSubnetUseCase(mockSubnetRepo, mockNetworkRepo, mockIPRepo, calculator)
 
 	output, err := useCase.Execute(ctx, input)
 
@@ -152,6 +166,7 @@ func TestGetSubnetUseCase_NetworkNotFound(t *testing.T) {
 func TestGetSubnetUseCase_SubnetRepositoryError(t *testing.T) {
 	mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
 	mockNetworkRepo := mocks.NewNetworkRepositoryMock(t)
+	mockIPRepo := mocks.NewIPRepositoryMock(t)
 	calculator := service.NewIPCalculator()
 	ctx := context.Background()
 
@@ -162,7 +177,7 @@ func TestGetSubnetUseCase_SubnetRepositoryError(t *testing.T) {
 	dbError := errors.NewInternalError("database connection failed", nil)
 	mockSubnetRepo.EXPECT().FindByID(ctx, input.ID).Return(nil, dbError).Once()
 
-	useCase := NewGetSubnetUseCase(mockSubnetRepo, mockNetworkRepo, calculator)
+	useCase := NewGetSubnetUseCase(mockSubnetRepo, mockNetworkRepo, mockIPRepo, calculator)
 
 	output, err := useCase.Execute(ctx, input)
 
@@ -178,6 +193,7 @@ func TestGetSubnetUseCase_SubnetRepositoryError(t *testing.T) {
 func TestGetSubnetUseCase_NetworkRepositoryError(t *testing.T) {
 	mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
 	mockNetworkRepo := mocks.NewNetworkRepositoryMock(t)
+	mockIPRepo := mocks.NewIPRepositoryMock(t)
 	calculator := service.NewIPCalculator()
 	ctx := context.Background()
 
@@ -201,7 +217,7 @@ func TestGetSubnetUseCase_NetworkRepositoryError(t *testing.T) {
 	mockSubnetRepo.EXPECT().FindByID(ctx, 1).Return(expectedSubnet, nil).Once()
 	mockNetworkRepo.EXPECT().FindByID(ctx, 1).Return(nil, dbError).Once()
 
-	useCase := NewGetSubnetUseCase(mockSubnetRepo, mockNetworkRepo, calculator)
+	useCase := NewGetSubnetUseCase(mockSubnetRepo, mockNetworkRepo, mockIPRepo, calculator)
 
 	output, err := useCase.Execute(ctx, input)
 
@@ -217,6 +233,7 @@ func TestGetSubnetUseCase_NetworkRepositoryError(t *testing.T) {
 func TestGetSubnetUseCase_SubnetWithoutVLAN(t *testing.T) {
 	mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
 	mockNetworkRepo := mocks.NewNetworkRepositoryMock(t)
+	mockIPRepo := mocks.NewIPRepositoryMock(t)
 	calculator := service.NewIPCalculator()
 	ctx := context.Background()
 
@@ -249,8 +266,9 @@ func TestGetSubnetUseCase_SubnetWithoutVLAN(t *testing.T) {
 
 	mockSubnetRepo.EXPECT().FindByID(ctx, 2).Return(expectedSubnet, nil).Once()
 	mockNetworkRepo.EXPECT().FindByID(ctx, 1).Return(expectedNetwork, nil).Once()
+	mockIPRepo.EXPECT().CountByStatusForSubnetIDs(ctx, []int{2}).Return(map[int]ports.IPAllocationCounts{}, nil).Once()
 
-	useCase := NewGetSubnetUseCase(mockSubnetRepo, mockNetworkRepo, calculator)
+	useCase := NewGetSubnetUseCase(mockSubnetRepo, mockNetworkRepo, mockIPRepo, calculator)
 
 	output, err := useCase.Execute(ctx, input)
 
@@ -266,6 +284,7 @@ func TestGetSubnetUseCase_SubnetWithoutVLAN(t *testing.T) {
 func TestGetSubnetUseCase_DifferentCIDRSizes(t *testing.T) {
 	mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
 	mockNetworkRepo := mocks.NewNetworkRepositoryMock(t)
+	mockIPRepo := mocks.NewIPRepositoryMock(t)
 	calculator := service.NewIPCalculator()
 	ctx := context.Background()
 
@@ -313,8 +332,9 @@ func TestGetSubnetUseCase_DifferentCIDRSizes(t *testing.T) {
 
 			mockSubnetRepo.EXPECT().FindByID(ctx, 1).Return(subnet, nil).Once()
 			mockNetworkRepo.EXPECT().FindByID(ctx, 1).Return(network, nil).Once()
+			mockIPRepo.EXPECT().CountByStatusForSubnetIDs(ctx, []int{1}).Return(map[int]ports.IPAllocationCounts{}, nil).Once()
 
-			useCase := NewGetSubnetUseCase(mockSubnetRepo, mockNetworkRepo, calculator)
+			useCase := NewGetSubnetUseCase(mockSubnetRepo, mockNetworkRepo, mockIPRepo, calculator)
 
 			output, err := useCase.Execute(ctx, input)
 
@@ -324,6 +344,10 @@ func TestGetSubnetUseCase_DifferentCIDRSizes(t *testing.T) {
 
 			require.Equal(t, tc.expectedTotalIP, output.Statistics.TotalIPs, "Total IPs mismatch for "+tc.name)
 			require.Equal(t, tc.expectedUsable, output.Statistics.UsableIPs, "Usable IPs mismatch for "+tc.name)
+
+			require.Zero(t, output.Statistics.AllocatedIPs)
+			require.Equal(t, tc.expectedUsable, output.Statistics.AvailableIPs)
+			require.Zero(t, output.Statistics.Utilization)
 		})
 	}
 }

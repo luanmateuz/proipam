@@ -74,11 +74,8 @@ async function loadAllocation() {
 
 /**
  * The allocation payload carries the subnet's network and CIDR but not its
- * computed boundaries, so the network/broadcast addresses come from the subnet
- * endpoint rather than being recalculated here.
- *
- * Only the address and size fields are read: allocatedIPs, assignedIPs and
- * reservedIPs are still hardcoded to 1 by GetSubnetStatistics on the backend.
+ * computed boundaries, so the network/broadcast addresses and the occupation
+ * counts com from the subnet endpoint rather than being recalculated here.
  */
 async function loadSubnetStatistics(subnetId: number) {
   try {

@@ -21,16 +21,19 @@ type GetSubnetOutput struct {
 type GetSubnetUseCase struct {
 	subnetRepository  ports.SubnetRepository
 	networkRepository ports.NetworkRepository
+	ipRepository      ports.IPRepository
 	calculator        *service.IPCalculator
 }
 
 func NewGetSubnetUseCase(subnetRepo ports.SubnetRepository,
 	networkRepository ports.NetworkRepository,
+	ipRepository ports.IPRepository,
 	calculator *service.IPCalculator,
 ) *GetSubnetUseCase {
 	return &GetSubnetUseCase{
 		subnetRepository:  subnetRepo,
 		networkRepository: networkRepository,
+		ipRepository:      ipRepository,
 		calculator:        calculator,
 	}
 }
@@ -46,7 +49,13 @@ func (uc *GetSubnetUseCase) Execute(ctx context.Context, input GetSubnetInput) (
 		return nil, err
 	}
 
-	statistics := uc.calculator.GetSubnetStatistics(subnet)
+	counts, err := uc.ipRepository.CountByStatusForSubnetIDs(ctx, []int{subnet.ID})
+	if err != nil {
+		return nil, err
+	}
+
+	allocations := counts[subnet.ID]
+	statistics := uc.calculator.GetSubnetStatistics(subnet, allocations.Assigned, allocations.Reserved)
 
 	return &GetSubnetOutput{
 		Subnet:     subnet,
