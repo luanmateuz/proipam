@@ -34,36 +34,36 @@ type Options struct {
 	PreferRaw bool
 }
 
-type Prober struct {
+type Discoverer struct {
 	timeout   time.Duration
 	batchSize int
 	preferRaw bool
 }
 
-func New(options Options) *Prober {
-	prober := &Prober{
+func New(options Options) *Discoverer {
+	discoverer := &Discoverer{
 		timeout:   options.Timeout,
 		batchSize: options.BatchSize,
 		preferRaw: options.PreferRaw,
 	}
 
-	if prober.timeout <= 0 {
-		prober.timeout = defaultTimeout
+	if discoverer.timeout <= 0 {
+		discoverer.timeout = defaultTimeout
 	}
 
-	if prober.batchSize <= 0 {
-		prober.batchSize = defaultBatchSize
+	if discoverer.batchSize <= 0 {
+		discoverer.batchSize = defaultBatchSize
 	}
 
-	if prober.batchSize > maxSequence {
-		prober.batchSize = maxSequence
+	if discoverer.batchSize > maxSequence {
+		discoverer.batchSize = maxSequence
 	}
 
-	return prober
+	return discoverer
 }
 
-func (p *Prober) Check() (Mode, error) {
-	conn, mode, err := p.listen()
+func (d *Discoverer) Check() (Mode, error) {
+	conn, mode, err := d.listen()
 	if err != nil {
 		return "", err
 	}
@@ -71,9 +71,9 @@ func (p *Prober) Check() (Mode, error) {
 	return mode, conn.Close()
 }
 
-func (p *Prober) listen() (*icmp.PacketConn, Mode, error) {
+func (d *Discoverer) listen() (*icmp.PacketConn, Mode, error) {
 	order := []Mode{ModeUnprivileged, ModeRaw}
-	if p.preferRaw {
+	if d.preferRaw {
 		order = []Mode{ModeRaw, ModeUnprivileged}
 	}
 
@@ -88,7 +88,7 @@ func (p *Prober) listen() (*icmp.PacketConn, Mode, error) {
 		failures = append(failures, fmt.Errorf("%s: %w", mode, err))
 	}
 
-	return nil, "", fmt.Errorf("icmp: cannot open a probe socket (%w)", errors.Join(failures...))
+	return nil, "", fmt.Errorf("icmp: cannot open a discovery socket (%w)", errors.Join(failures...))
 }
 
 func network(mode Mode) string {
@@ -99,16 +99,16 @@ func network(mode Mode) string {
 	return "udp4"
 }
 
-func (p *Prober) Probe(ctx context.Context, addresses []string) ([]ports.ProbeResult, error) {
+func (d *Discoverer) Discovery(ctx context.Context, addresses []string) ([]ports.DiscoveryResult, error) {
 	if len(addresses) == 0 {
-		return []ports.ProbeResult{}, nil
+		return []ports.DiscoveryResult{}, nil
 	}
 
-	results := make([]ports.ProbeResult, 0, len(addresses))
-	for start := 0; start < len(addresses); start += p.batchSize {
-		end := min(start+p.batchSize, len(addresses))
+	results := make([]ports.DiscoveryResult, 0, len(addresses))
+	for start := 0; start < len(addresses); start += d.batchSize {
+		end := min(start+d.batchSize, len(addresses))
 
-		batch, err := p.probeBatch(ctx, addresses[start:end])
+		batch, err := d.discoveryBatch(ctx, addresses[start:end])
 		if err != nil {
 			return nil, err
 		}
@@ -119,13 +119,13 @@ func (p *Prober) Probe(ctx context.Context, addresses []string) ([]ports.ProbeRe
 	return results, nil
 }
 
-// probeBatch sends every address of the batch on one socket, then reads replies until the deadline.
-func (p *Prober) probeBatch(ctx context.Context, addresses []string) ([]ports.ProbeResult, error) {
+// discoveryBatch sends every address of the batch on one socket, then reads replies until the deadline.
+func (d *Discoverer) discoveryBatch(ctx context.Context, addresses []string) ([]ports.DiscoveryResult, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
 
-	conn, mode, err := p.listen()
+	conn, mode, err := d.listen()
 	if err != nil {
 		return nil, err
 	}
@@ -175,7 +175,7 @@ func (p *Prober) probeBatch(ctx context.Context, addresses []string) ([]ports.Pr
 		}
 	}
 
-	if err := conn.SetReadDeadline(time.Now().Add(p.timeout)); err != nil {
+	if err := conn.SetReadDeadline(time.Now().Add(d.timeout)); err != nil {
 		return nil, fmt.Errorf("icmp: setting read deadline: %w", err)
 	}
 
@@ -210,12 +210,12 @@ func (p *Prober) probeBatch(ctx context.Context, addresses []string) ([]ports.Pr
 		return nil, err
 	}
 
-	results := make([]ports.ProbeResult, 0, len(addresses))
+	results := make([]ports.DiscoveryResult, 0, len(addresses))
 
 	for _, address := range addresses {
 		elapsed, responded := rtt[address]
 
-		results = append(results, ports.ProbeResult{
+		results = append(results, ports.DiscoveryResult{
 			IPAddress: address,
 			Responded: responded,
 			RTT:       elapsed,

@@ -13,12 +13,12 @@ type GetSubnetDiscoveryInput struct {
 }
 
 type GetSubnetDiscoveryOutput struct {
-	Subnet         *entity.Subnet
-	Scan           *Scan
-	ProbedCount    int
-	RespondedCount int
-	LastProbedAt   *time.Time
-	Enabled        bool
+	Subnet           *entity.Subnet
+	Scan             *Scan
+	DiscoveredCount  int
+	RespondedCount   int
+	LastDiscoveredAt *time.Time
+	Enabled          bool
 }
 
 type GetSubnetDiscoveryUseCase struct {
@@ -54,11 +54,11 @@ func (uc *GetSubnetDiscoveryUseCase) Execute(ctx context.Context, input GetSubne
 	}
 
 	return &GetSubnetDiscoveryOutput{
-		Subnet:         subnet,
-		Scan:           uc.registry.Get(subnet.ID),
-		ProbedCount:    summary.ProbedCount,
-		RespondedCount: summary.RespondedCount,
-		LastProbedAt:   summary.LastProbedAt,
-		Enabled:        uc.enabled,
+		Subnet:           subnet,
+		Scan:             uc.registry.Get(subnet.ID),
+		DiscoveredCount:  summary.DiscoveredCount,
+		RespondedCount:   summary.RespondedCount,
+		LastDiscoveredAt: summary.LastDiscoveredAt,
+		Enabled:          uc.enabled,
 	}, nil
 }

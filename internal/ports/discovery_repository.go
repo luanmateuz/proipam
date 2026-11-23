@@ -8,9 +8,9 @@ import (
 )
 
 type DiscoveryRepository interface {
-	SaveProbes(ctx context.Context, probes []*entity.AddressProbe) error
+	InsertDiscovery(ctx context.Context, ips []*entity.IPDiscovery) error
 
-	FindBySubnetIDAndIPAddresses(ctx context.Context, subnetID int, ipAddresses []string) (map[string]*entity.AddressProbe, error)
+	FindBySubnetIDAndIPAddresses(ctx context.Context, subnetID int, ipAddresses []string) (map[string]*entity.IPDiscovery, error)
 
 	SubnetSummary(ctx context.Context, subnetID int) (DiscoverySummary, error)
 
@@ -18,7 +18,7 @@ type DiscoveryRepository interface {
 }
 
 type DiscoverySummary struct {
-	ProbedCount    int
-	RespondedCount int
-	LastProbedAt   *time.Time
+	DiscoveredCount  int
+	RespondedCount   int
+	LastDiscoveredAt *time.Time
 }

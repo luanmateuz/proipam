@@ -74,12 +74,12 @@ func (uc *ListSubnetIPsUseCase) Execute(ctx context.Context, input ListSubnetIPs
 		ipAddresses = uc.calculator.ApplyIPAllocations(ipAddresses, allocations)
 
 		// Discovery evidence for the same page
-		probes, err := uc.discoveryRepo.FindBySubnetIDAndIPAddresses(ctx, subnet.ID, wanted)
+		discovered, err := uc.discoveryRepo.FindBySubnetIDAndIPAddresses(ctx, subnet.ID, wanted)
 		if err != nil {
 			return nil, err
 		}
 
-		ipAddresses = uc.calculator.ApplyProbes(ipAddresses, probes)
+		ipAddresses = uc.calculator.ApplyIPDiscovery(ipAddresses, discovered)
 	}
 
 	return &ListSubnetIPsOutput{

@@ -158,10 +158,10 @@ export type AddressStatus =
   | 'network'
   | 'broadcast'
 
-export interface AddressProbe {
+export interface IPDiscovery {
   responded: boolean
   rttMs: number
-  probedAt: string
+  discoveredAt: string
 }
 
 export interface SubnetAddress {
@@ -169,7 +169,7 @@ export interface SubnetAddress {
   status: AddressStatus
   /** Null for available, network and broadcast addresses. */
   allocation: IPAllocation | null
-  probe: AddressProbe | null
+  discovery: IPDiscovery | null
   unmanaged: boolean
 }
 
@@ -178,7 +178,7 @@ export type DiscoveryScanStatus = 'running' | 'completed' | 'failed'
 export interface DiscoveryScan {
   status: DiscoveryScanStatus
   totalAddresses: number
-  probedCount: number
+  discoveredCount: number
   respondedCount: number
   startedAt: string
   finishedAt: string | null
@@ -190,9 +190,9 @@ export interface SubnetDiscoveryResponse {
   subnet: SubnetResponse
   enabled: boolean
   scan: DiscoveryScan | null
-  probedCount: number
+  discoveredCount: number
   respondedCount: number
-  lastProbedAt: string | null
+  lastDiscoveredAt: string | null
 }
 
 /** Response of GET /subnets/:id/addresses. */

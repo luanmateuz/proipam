@@ -13,9 +13,9 @@ import (
 
 	"github.com/luanmateuz/proipam/config"
 	"github.com/luanmateuz/proipam/database"
+	discoveryICMP "github.com/luanmateuz/proipam/internal/adapter/discovery/icmp"
 	httpAdapter "github.com/luanmateuz/proipam/internal/adapter/http"
 	"github.com/luanmateuz/proipam/internal/adapter/http/handler"
-	icmpprobe "github.com/luanmateuz/proipam/internal/adapter/probe/icmp"
 	repo "github.com/luanmateuz/proipam/internal/adapter/repository/gorm"
 	"github.com/luanmateuz/proipam/internal/adapter/ui"
 	"github.com/luanmateuz/proipam/internal/domain/service"
@@ -80,26 +80,26 @@ func main() {
 
 	log.Println("usecases initialized")
 
-	prober := icmpprobe.New(icmpprobe.Options{
+	discoverer := discoveryICMP.New(discoveryICMP.Options{
 		Timeout:   config.Discovery.Timeout,
 		BatchSize: config.Discovery.BatchSize,
 		PreferRaw: config.Discovery.Privileged,
 	})
 
 	if config.Discovery.Enabled {
-		if mode, err := prober.Check(); err != nil {
-			log.Printf("discovery is enabled but no probe socket is available: %v", err)
+		if mode, err := discoverer.Check(); err != nil {
+			log.Printf("discovery is enabled but no socket is available: %v", err)
 		} else {
-			log.Printf("discovery enabled, probing in %s mode", mode)
+			log.Printf("discovery enabled, discovering in %s mode", mode)
 		}
 	}
 
 	discoveryRegistry := discovery.NewRegistry()
-	startDiscoveryUC := discovery.NewStartSubnetDiscoveryUseCase(subnetRepo, discoveryRepo, prober, ipCalculator, discoveryRegistry, discovery.Options{
-		Enabled:      config.Discovery.Enabled,
-		BatchSize:    config.Discovery.BatchSize,
-		MaxAddresses: config.Discovery.MaxAddresses,
-		ProbeTimeout: config.Discovery.Timeout,
+	startDiscoveryUC := discovery.NewStartSubnetDiscoveryUseCase(subnetRepo, discoveryRepo, discoverer, ipCalculator, discoveryRegistry, discovery.Options{
+		Enabled:          config.Discovery.Enabled,
+		BatchSize:        config.Discovery.BatchSize,
+		MaxAddresses:     config.Discovery.MaxAddresses,
+		DiscoveryTimeout: config.Discovery.Timeout,
 	})
 	getDiscoveryUC := discovery.NewGetSubnetDiscoveryUseCase(subnetRepo, discoveryRepo, discoveryRegistry, config.Discovery.Enabled)
 

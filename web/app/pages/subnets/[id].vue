@@ -91,7 +91,7 @@ const sweepProgress = computed(() => {
     return 0
   }
 
-  return (scan.probedCount / scan.totalAddresses) * 100
+  return (scan.discoveredCount / scan.totalAddresses) * 100
 })
 
 // The endpoint has no status filter, so this narrows the current page only.
@@ -128,7 +128,8 @@ const unmanagedOnPage = computed(
 const addressColumns: TableColumn<SubnetAddress>[] = [
   { id: 'ipAddress', header: 'IP Address' },
   { id: 'status', header: 'Status' },
-  { id: 'network', header: 'Network' },
+  // { id: 'network', header: 'Network' },
+  { id: 'network', header: 'RTT' },
   { id: 'hostname', header: 'Hostname' },
   { id: 'macAddress', header: 'MAC Address' },
   { id: 'note', header: 'Note' },
@@ -239,7 +240,7 @@ async function startDiscovery() {
 
     toast.add({
       title: 'Discovery started',
-      description: `Probing ${discoveryScan.value?.totalAddresses ?? 0} addresses.`,
+      description: `Discovering ${discoveryScan.value?.totalAddresses ?? 0} addresses.`,
       color: 'info'
     })
 
@@ -820,7 +821,7 @@ class="pointer-events-none fixed z-50"
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 class="text-lg font-semibold">
-                  Address Space
+                  IP Address Space
                 </h3>
                 <p class="mt-1 text-sm text-muted">
                   Every address in {{ subnet.cidrNotation }}, including the
@@ -874,7 +875,7 @@ size="sm"
             <div v-if="sweepRunning && discoveryScan" class="mt-3 rounded-lg bg-elevated/50 px-3 py-2">
               <div class="mb-2 flex items-center gap-2">
                 <UIcon name="i-lucide-loader-circle" class="size-4 animate-spin text-info" />
-                <span class="text-sm text-muted">Probing {{ discoveryScan.probedCount }} of {{
+                <span class="text-sm text-muted">Pinging {{ discoveryScan.discoveredCount }} of {{
                   discoveryScan.totalAddresses }}
                   addresses, {{ discoveryScan.respondedCount }} answerd so far.</span>
               </div>
@@ -898,13 +899,13 @@ v-else-if="discoveryScan?.status === 'failed'"
 
             <!-- Stored evidence -->
             <div
-v-else-if="discovery?.lastProbedAt"
+v-else-if="discovery?.lastDiscoveredAt"
               class="mt-3 flex flex-wrap items-center gap-2 rounded-lg bg-elevated/50 px-3 py-2">
               <UIcon name="i-lucide-radio" class="size-4 text-info" />
               <span class="text-sm text-muted">
-                Last discovery {{ formatDate(discovery.lastProbedAt) }}: {{ discovery.respondedCount }} of {{
+                Last discovery {{ formatDate(discovery.lastDiscoveredAt) }}: {{ discovery.respondedCount }} of {{
                   discoveryScan?.totalAddresses
-                }} probed addresses answered.
+                }} ip addresses answered.
               </span>
 
               <UBadge
@@ -915,12 +916,6 @@ size="sm">
                 {{ unmanagedOnPage }} unmanaged on this page
               </UBadge>
             </div>
-
-            <p v-if="discovery?.lastProbedAt && !sweepRunning" class="mt-2 text-xs text-muted">
-              A silent address is not proof it is free: hosts behind a firewall do not answer ICMP, and WIndows blocks
-              it by
-              default. Discovery never changes an allocation on its own.
-            </p>
           </template>
 
           <!-- Error -->
@@ -974,22 +969,22 @@ class="w-full">
             </template>
 
             <template #network-cell="{ row }">
-              <span v-if="!row.original.probe" class="text-sm text-muted">
+              <span v-if="!row.original.discovery" class="text-sm text-muted">
                 -
               </span>
 
               <UTooltip
-v-else-if="row.original.probe.responded"
-                :text="`Answered in ${formatRtt(row.original.probe.rttMs)}, probed ${formatDate(row.original.probe.probedAt)}`">
+v-else-if="row.original.discovery.responded"
+                :text="`Answered in ${formatRtt(row.original.discovery.rttMs)}, discovered ${formatDate(row.original.discovery.discoveredAt)}`">
                 <span class="flex items-center gap-1 text-sm">
                   <UIcon name="i-lucide-radio" class="size-4 text-success" />
-                  {{ formatRtt(row.original.probe.rttMs) }}
+                  {{ formatRtt(row.original.discovery.rttMs) }}
                 </span>
               </UTooltip>
 
               <UTooltip
 v-else
-                :text="`No answer when probed ${formatDate(row.original.probe.probedAt)}. A firewall host looks the same.`">
+                :text="`No answer when discovered ${formatDate(row.original.discovery.discoveredAt)}. A firewall host looks the same.`">
                 <span class="flex items-center gap-1 text-sm text-muted">
                   <UIcon name="i-lucide-radio-slash" class="size-4" />
                   silent

@@ -24,27 +24,27 @@ func NewDiscoveryRepository(db *gorm.DB) ports.DiscoveryRepository {
 	return &discoveryRepository{db: db}
 }
 
-func (r *discoveryRepository) SaveProbes(ctx context.Context, probes []*entity.AddressProbe) error {
-	if len(probes) == 0 {
+func (r *discoveryRepository) InsertDiscovery(ctx context.Context, ips []*entity.IPDiscovery) error {
+	if len(ips) == 0 {
 		return nil
 	}
 
-	rows := make([]model.AddressProbe, 0, len(probes))
-	for _, probe := range probes {
-		if !probe.Responded {
+	rows := make([]model.IPDiscovery, 0, len(ips))
+	for _, ip := range ips {
+		if !ip.Responded {
 			continue
 		}
 
-		ipProbed := model.AddressProbe{
-			SubnetID:  probe.SubnetID,
-			IPAddress: probe.IPAddress,
-			Responded: probe.Responded,
-			RTTNanos:  probe.RTT.Nanoseconds(),
-			ProbedAt:  probe.ProbedAt,
+		ipDiscovered := model.IPDiscovery{
+			SubnetID:     ip.SubnetID,
+			IPAddress:    ip.IPAddress,
+			Responded:    ip.Responded,
+			RTTNanos:     ip.RTT.Nanoseconds(),
+			DiscoveredAt: ip.DiscoveredAt,
 		}
-		log.Printf("discovered IP: subnetID: %d, IP Addr: %s, Responded: %t", ipProbed.SubnetID, ipProbed.IPAddress, ipProbed.Responded)
+		log.Printf("discovered IP: subnetID: %d, IP Addr: %s, Responded: %t", ipDiscovered.SubnetID, ipDiscovered.IPAddress, ipDiscovered.Responded)
 
-		rows = append(rows, ipProbed)
+		rows = append(rows, ipDiscovered)
 	}
 
 	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
@@ -53,7 +53,7 @@ func (r *discoveryRepository) SaveProbes(ctx context.Context, probes []*entity.A
 
 			err := tx.Clauses(clause.OnConflict{
 				Columns:   []clause.Column{{Name: "subnet_id"}, {Name: "ip_address"}},
-				DoUpdates: clause.AssignmentColumns([]string{"responded", "rtt_nanos", "probed_at"}),
+				DoUpdates: clause.AssignmentColumns([]string{"responded", "rtt_nanos", "discovered_at"}),
 			}).Create(rows[start:end]).Error
 			if err != nil {
 				return err
@@ -63,79 +63,79 @@ func (r *discoveryRepository) SaveProbes(ctx context.Context, probes []*entity.A
 		return nil
 	})
 	if err != nil {
-		return domainErrors.NewInternalError("failed to save discovery probes", err)
+		return domainErrors.NewInternalError("failed to insert discovery", err)
 	}
 
 	return nil
 }
 
-func (r *discoveryRepository) FindBySubnetIDAndIPAddresses(ctx context.Context, subnetID int, ipAddresses []string) (map[string]*entity.AddressProbe, error) {
-	probes := make(map[string]*entity.AddressProbe, len(ipAddresses))
+func (r *discoveryRepository) FindBySubnetIDAndIPAddresses(ctx context.Context, subnetID int, ipAddresses []string) (map[string]*entity.IPDiscovery, error) {
+	ips := make(map[string]*entity.IPDiscovery, len(ipAddresses))
 
 	if len(ipAddresses) == 0 {
-		return probes, nil
+		return ips, nil
 	}
 
-	var rows []model.AddressProbe
+	var rows []model.IPDiscovery
 
 	err := r.db.WithContext(ctx).Where("subnet_id = ? AND ip_address IN ?", subnetID, ipAddresses).Find(&rows).Error
 	if err != nil {
-		return nil, domainErrors.NewInternalError("failed to find discovery probes", err)
+		return nil, domainErrors.NewInternalError("failed to find discovery", err)
 	}
 
 	for index := range rows {
-		probes[rows[index].IPAddress] = probeModelToDomain(&rows[index])
+		ips[rows[index].IPAddress] = ipDiscoveryModelToDomain(&rows[index])
 	}
 
-	return probes, nil
+	return ips, nil
 }
 
 func (r *discoveryRepository) SubnetSummary(ctx context.Context, subnetID int) (ports.DiscoverySummary, error) {
 	var counts struct {
-		ProbedCount    int
-		RespondedCount int
+		DiscoveredCount int
+		RespondedCount  int
 	}
 
-	err := r.db.WithContext(ctx).Model(&model.AddressProbe{}).Select("COUNT(*) AS probed_count, COALESCE(SUM(CASE WHEN responded THEN 1 ELSE 0 END), 0) AS responded_count").Where("subnet_id = ?", subnetID).Scan(&counts).Error
+	err := r.db.WithContext(ctx).Model(&model.IPDiscovery{}).Select("COUNT(*) AS discovered_count, COALESCE(SUM(CASE WHEN responded THEN 1 ELSE 0 END), 0) AS responded_count").Where("subnet_id = ?", subnetID).Scan(&counts).Error
 	if err != nil {
-		return ports.DiscoverySummary{}, domainErrors.NewInternalError("failed to summarize discovery probes", err)
+		return ports.DiscoverySummary{}, domainErrors.NewInternalError("failed to summarize discovery", err)
 	}
 
 	summary := ports.DiscoverySummary{
-		ProbedCount:    counts.ProbedCount,
-		RespondedCount: counts.RespondedCount,
+		DiscoveredCount: counts.DiscoveredCount,
+		RespondedCount:  counts.RespondedCount,
 	}
 
-	var latest model.AddressProbe
+	var latest model.IPDiscovery
 
-	result := r.db.WithContext(ctx).Where("subnet_id = ?", subnetID).Order("probed_at DESC").Limit(1).Find(&latest)
+	result := r.db.WithContext(ctx).Where("subnet_id = ?", subnetID).Order("discovered_at DESC").Limit(1).Find(&latest)
 	if result.Error != nil {
-		return ports.DiscoverySummary{}, domainErrors.NewInternalError("failed to find the most recent discovery probe", result.Error)
+		return ports.DiscoverySummary{}, domainErrors.NewInternalError("failed to find the most recent discovery", result.Error)
 	}
 
 	if result.RowsAffected > 0 {
-		probedAt := latest.ProbedAt
-		summary.LastProbedAt = &probedAt
+		discoveredAt := latest.DiscoveredAt
+		summary.LastDiscoveredAt = &discoveredAt
 	}
 	return summary, nil
 }
 
 func (r *discoveryRepository) DeleteBySubnetID(ctx context.Context, subnetID int) error {
-	err := r.db.WithContext(ctx).Where("subnet_id = ?", subnetID).Delete(&model.AddressProbe{}).Error
+	err := r.db.WithContext(ctx).Where("subnet_id = ?", subnetID).Delete(&model.IPDiscovery{}).Error
 	if err != nil {
-		return domainErrors.NewInternalError("failed to delete discovery probes", err)
+		return domainErrors.NewInternalError("failed to delete discovery", err)
 	}
 
 	return nil
 }
 
-func probeModelToDomain(row *model.AddressProbe) *entity.AddressProbe {
-	return &entity.AddressProbe{
-		ID:        row.ID,
-		SubnetID:  row.SubnetID,
-		IPAddress: row.IPAddress,
-		Responded: row.Responded,
-		RTT:       time.Duration(row.RTTNanos),
-		ProbedAt:  row.ProbedAt,
+func ipDiscoveryModelToDomain(row *model.IPDiscovery) *entity.IPDiscovery {
+	return &entity.IPDiscovery{
+		ID:           row.ID,
+		SubnetID:     row.SubnetID,
+		IPAddress:    row.IPAddress,
+		Responded:    row.Responded,
+		RTT:          time.Duration(row.RTTNanos),
+		DiscoveredAt: row.DiscoveredAt,
 	}
 }

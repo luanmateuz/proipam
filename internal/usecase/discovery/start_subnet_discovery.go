@@ -21,16 +21,16 @@ type StartSubnetDiscoveryOutput struct {
 }
 
 type Options struct {
-	Enabled      bool
-	MaxAddresses int
-	BatchSize    int
-	ProbeTimeout time.Duration
+	Enabled          bool
+	MaxAddresses     int
+	BatchSize        int
+	DiscoveryTimeout time.Duration
 }
 
 type StartSubnetDiscoveryUseCase struct {
 	subnetRepo    ports.SubnetRepository
 	discoveryRepo ports.DiscoveryRepository
-	prober        ports.Prober
+	discoverer    ports.Discoverer
 	calculator    *service.IPCalculator
 	registry      *Registry
 	options       Options
@@ -39,7 +39,7 @@ type StartSubnetDiscoveryUseCase struct {
 func NewStartSubnetDiscoveryUseCase(
 	subnetRepo ports.SubnetRepository,
 	discoveryRepo ports.DiscoveryRepository,
-	prober ports.Prober,
+	discoverer ports.Discoverer,
 	calculator *service.IPCalculator,
 	registry *Registry,
 	options Options,
@@ -47,7 +47,7 @@ func NewStartSubnetDiscoveryUseCase(
 	return &StartSubnetDiscoveryUseCase{
 		subnetRepo:    subnetRepo,
 		discoveryRepo: discoveryRepo,
-		prober:        prober,
+		discoverer:    discoverer,
 		calculator:    calculator,
 		registry:      registry,
 		options:       options,
@@ -64,10 +64,10 @@ func (uc *StartSubnetDiscoveryUseCase) Execute(ctx context.Context, input StartS
 		return nil, err
 	}
 
-	addresses := uc.probeableAddresses(subnet)
+	addresses := uc.discoverableAddresses(subnet)
 
 	if len(addresses) == 0 {
-		return nil, errors.NewCoreRuleError("nothing_to_probe", "subnet has no usable address to probe")
+		return nil, errors.NewCoreRuleError("nothing_to_discovery", "subnet has no usable address to descovery")
 	}
 
 	if len(addresses) > uc.options.MaxAddresses {
@@ -79,7 +79,7 @@ func (uc *StartSubnetDiscoveryUseCase) Execute(ctx context.Context, input StartS
 		return nil, errors.NewConflictError("discovery", "a discovery sweep is already running for this subnet")
 	}
 
-	go uc.sweep(subnet.ID, addresses)
+	go uc.sweep(context.WithoutCancel(ctx), subnet.ID, addresses)
 
 	return &StartSubnetDiscoveryOutput{
 		Subnet: subnet,
@@ -87,7 +87,7 @@ func (uc *StartSubnetDiscoveryUseCase) Execute(ctx context.Context, input StartS
 	}, nil
 }
 
-func (uc *StartSubnetDiscoveryUseCase) probeableAddresses(subnet *entity.Subnet) []string {
+func (uc *StartSubnetDiscoveryUseCase) discoverableAddresses(subnet *entity.Subnet) []string {
 	total := subnet.GetTotalIPs()
 
 	enumerated := uc.calculator.EnumerateSubnetIPAddresses(subnet, 0, total)
@@ -100,8 +100,8 @@ func (uc *StartSubnetDiscoveryUseCase) probeableAddresses(subnet *entity.Subnet)
 	return addresses
 }
 
-func (uc *StartSubnetDiscoveryUseCase) sweep(subnetID int, addresses []string) {
-	ctx, cancel := context.WithTimeout(context.Background(), uc.sweepDeadline(len(addresses)))
+func (uc *StartSubnetDiscoveryUseCase) sweep(ctx context.Context, subnetID int, addresses []string) {
+	ctx, cancel := context.WithTimeout(ctx, uc.sweepDeadline(len(addresses)))
 	defer cancel()
 	log.Println("discovery trigged")
 
@@ -113,39 +113,40 @@ func (uc *StartSubnetDiscoveryUseCase) sweep(subnetID int, addresses []string) {
 	for start := 0; start < len(addresses); start += batchSize {
 		end := min(start+batchSize, len(addresses))
 
-		results, err := uc.prober.Probe(ctx, addresses[start:end])
+		results, err := uc.discoverer.Discovery(ctx, addresses[start:end])
 		if err != nil {
 			uc.registry.Fail(subnetID, err.Error())
-			log.Printf("discovery: sweep of subnet %d failed while probing: %v", subnetID, err)
+			log.Printf("discovery: sweep of subnet %d failed while descovering: %v", subnetID, err)
 			return
 		}
 
-		probeAt := time.Now()
-		probes := make([]*entity.AddressProbe, 0, len(results))
+		discoveredAt := time.Now()
 		responded := 0
+
+		ips := make([]*entity.IPDiscovery, 0, len(results))
 
 		for _, result := range results {
 			if result.Responded {
 				responded++
 			}
 
-			probes = append(probes, &entity.AddressProbe{
-				SubnetID:  subnetID,
-				IPAddress: result.IPAddress,
-				Responded: result.Responded,
-				RTT:       result.RTT,
-				ProbedAt:  probeAt,
+			ips = append(ips, &entity.IPDiscovery{
+				SubnetID:     subnetID,
+				IPAddress:    result.IPAddress,
+				Responded:    result.Responded,
+				RTT:          result.RTT,
+				DiscoveredAt: discoveredAt,
 			})
 		}
 
-		if err := uc.discoveryRepo.SaveProbes(ctx, probes); err != nil {
+		if err := uc.discoveryRepo.InsertDiscovery(ctx, ips); err != nil {
 			uc.registry.Fail(subnetID, err.Error())
 			log.Printf("discovery: sweep of subnet %d failed while saving: %v", subnetID, err)
 			return
 		}
 
 		uc.registry.Progress(subnetID, len(results), responded)
-		log.Printf("discovery progress, subnetID: %d, probed: %d, responded: %d", subnetID, len(results), responded)
+		log.Printf("discovery progress, subnetID: %d, discovered: %d, responded: %d", subnetID, len(results), responded)
 	}
 
 	uc.registry.Complete(subnetID)
@@ -158,12 +159,12 @@ func (uc *StartSubnetDiscoveryUseCase) sweepDeadline(addressCount int) time.Dura
 		batchSize = addressCount
 	}
 
-	probeTimeout := uc.options.ProbeTimeout
-	if probeTimeout <= 0 {
-		probeTimeout = 2 * time.Second
+	discoveryTimeout := uc.options.DiscoveryTimeout
+	if discoveryTimeout <= 0 {
+		discoveryTimeout = 2 * time.Second
 	}
 
 	batches := (addressCount + batchSize - 1) / batchSize
 
-	return time.Duration(batches)*probeTimeout*2 + 30*time.Second
+	return time.Duration(batches)*discoveryTimeout*2 + 30*time.Second
 }

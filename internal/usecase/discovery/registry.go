@@ -14,14 +14,14 @@ const (
 )
 
 type Scan struct {
-	SubnetID       int
-	Status         ScanStatus
-	TotalAddresses int
-	ProbedCount    int
-	RespondedCount int
-	StartedAt      time.Time
-	FinishedAt     *time.Time
-	Error          string
+	SubnetID        int
+	Status          ScanStatus
+	TotalAddresses  int
+	DiscoveredCount int
+	RespondedCount  int
+	StartedAt       time.Time
+	FinishedAt      *time.Time
+	Error           string
 }
 
 func (s *Scan) Running() bool {
@@ -68,7 +68,7 @@ func copyScan(scan *Scan) *Scan {
 	return &snapshot
 }
 
-func (r *Registry) Progress(subnetID, probed, responded int) {
+func (r *Registry) Progress(subnetID, discovered, responded int) {
 	r.mutex.Lock()
 	defer r.mutex.Unlock()
 
@@ -77,7 +77,7 @@ func (r *Registry) Progress(subnetID, probed, responded int) {
 		return
 	}
 
-	scan.ProbedCount += probed
+	scan.DiscoveredCount += discovered
 	scan.RespondedCount += responded
 }
 

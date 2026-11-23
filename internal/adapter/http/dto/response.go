@@ -225,20 +225,20 @@ func ToAllocationIPDetailResponse(output *ipUC.GetIPOutput) AllocationIPDetailRe
 	}
 }
 
-// AddressProbeResponse is the last network evidence for an ip address.
-type AddressProbeResponse struct {
-	Responded bool    `json:"responded"`
-	RTTMs     float64 `json:"rttMs"`
-	ProbedAt  string  `json:"probedAt"`
+// AddressDiscoveryResponse is the last network evidence for an ip address.
+type AddressDiscoveryResponse struct {
+	Responded    bool    `json:"responded"`
+	RTTMs        float64 `json:"rttMs"`
+	DiscoveredAt string  `json:"discoveredAt"`
 }
 
 // SubnetIPAddressResponse is one ip address of a subnet space.
 type SubnetIPAddressResponse struct {
-	IPAddress  string                `json:"ipAddress"`
-	Status     string                `json:"status"`
-	Allocation *AllocateIPResponse   `json:"allocation"`
-	Probe      *AddressProbeResponse `json:"probe"`
-	Unmanaged  bool                  `json:"unmanaged"`
+	IPAddress  string                    `json:"ipAddress"`
+	Status     string                    `json:"status"`
+	Allocation *AllocateIPResponse       `json:"allocation"`
+	Discovery  *AddressDiscoveryResponse `json:"discovery"`
+	Unmanaged  bool                      `json:"unmanaged"`
 }
 
 type SubnetIPAddressesResponse struct {
@@ -263,11 +263,11 @@ func MapSubnetIPAddressesToResponse(output *ipUC.ListSubnetIPsOutput) SubnetIPAd
 			entry.Allocation = &allocation
 		}
 
-		if ipAddress.Probe != nil {
-			entry.Probe = &AddressProbeResponse{
-				Responded: ipAddress.Probe.Responded,
-				RTTMs:     float64(ipAddress.Probe.RTT.Microseconds()) / 1000,
-				ProbedAt:  ipAddress.Probe.ProbedAt.Format("2006-01-02T15:04:05Z07:00"),
+		if ipAddress.Discovery != nil {
+			entry.Discovery = &AddressDiscoveryResponse{
+				Responded:    ipAddress.Discovery.Responded,
+				RTTMs:        float64(ipAddress.Discovery.RTT.Microseconds()) / 1000,
+				DiscoveredAt: ipAddress.Discovery.DiscoveredAt.Format("2006-01-02T15:04:05Z07:00"),
 			}
 		}
 
@@ -286,22 +286,22 @@ func MapSubnetIPAddressesToResponse(output *ipUC.ListSubnetIPsOutput) SubnetIPAd
 }
 
 type DiscoveryScanResponse struct {
-	Status         string  `json:"status"`
-	TotalAddresses int     `json:"totalAddresses"`
-	ProbedCount    int     `json:"probedCount"`
-	RespondedCount int     `json:"respondedCount"`
-	StartedAt      string  `json:"startedAt"`
-	FinishedAt     *string `json:"finishedAt"`
-	Error          string  `json:"error,omitempty"`
+	Status          string  `json:"status"`
+	TotalAddresses  int     `json:"totalAddresses"`
+	DiscoveredCount int     `json:"discoveredCount"`
+	RespondedCount  int     `json:"respondedCount"`
+	StartedAt       string  `json:"startedAt"`
+	FinishedAt      *string `json:"finishedAt"`
+	Error           string  `json:"error,omitempty"`
 }
 
 type SubnetDiscoveryResponse struct {
-	Subnet         SubnetResponse         `json:"subnet"`
-	Enabled        bool                   `json:"enabled"`
-	Scan           *DiscoveryScanResponse `json:"scan"`
-	ProbeCount     int                    `json:"probedCount"`
-	RespondedCount int                    `json:"respondedCount"`
-	LastProbedAt   *string                `json:"lastProbedAt"`
+	Subnet           SubnetResponse         `json:"subnet"`
+	Enabled          bool                   `json:"enabled"`
+	Scan             *DiscoveryScanResponse `json:"scan"`
+	DiscoveredCount  int                    `json:"discoveredCount"`
+	RespondedCount   int                    `json:"respondedCount"`
+	LastDiscoveredAt *string                `json:"lastDiscoveredAt"`
 }
 
 func MapDiscoveryScanToResponse(scan *discoveryUC.Scan) *DiscoveryScanResponse {
@@ -310,12 +310,12 @@ func MapDiscoveryScanToResponse(scan *discoveryUC.Scan) *DiscoveryScanResponse {
 	}
 
 	response := &DiscoveryScanResponse{
-		Status:         string(scan.Status),
-		TotalAddresses: scan.TotalAddresses,
-		ProbedCount:    scan.ProbedCount,
-		RespondedCount: scan.RespondedCount,
-		StartedAt:      scan.StartedAt.Format("2006-01-02T15:04:05Z07:00"),
-		Error:          scan.Error,
+		Status:          string(scan.Status),
+		TotalAddresses:  scan.TotalAddresses,
+		DiscoveredCount: scan.DiscoveredCount,
+		RespondedCount:  scan.RespondedCount,
+		StartedAt:       scan.StartedAt.Format("2006-01-02T15:04:05Z07:00"),
+		Error:           scan.Error,
 	}
 
 	if scan.FinishedAt != nil {
@@ -328,16 +328,16 @@ func MapDiscoveryScanToResponse(scan *discoveryUC.Scan) *DiscoveryScanResponse {
 
 func MapSubnetDiscoveryToResponse(output *discoveryUC.GetSubnetDiscoveryOutput) SubnetDiscoveryResponse {
 	response := SubnetDiscoveryResponse{
-		Subnet:         MapSubnetToResponse(output.Subnet),
-		Enabled:        output.Enabled,
-		Scan:           MapDiscoveryScanToResponse(output.Scan),
-		ProbeCount:     output.ProbedCount,
-		RespondedCount: output.RespondedCount,
+		Subnet:          MapSubnetToResponse(output.Subnet),
+		Enabled:         output.Enabled,
+		Scan:            MapDiscoveryScanToResponse(output.Scan),
+		DiscoveredCount: output.DiscoveredCount,
+		RespondedCount:  output.RespondedCount,
 	}
 
-	if output.LastProbedAt != nil {
-		lastProbedAt := output.LastProbedAt.Format("2006-01-02T15:04:05Z07:00")
-		response.LastProbedAt = &lastProbedAt
+	if output.LastDiscoveredAt != nil {
+		lastDiscoveredAt := output.LastDiscoveredAt.Format("2006-01-02T15:04:05Z07:00")
+		response.LastDiscoveredAt = &lastDiscoveredAt
 	}
 
 	return response
