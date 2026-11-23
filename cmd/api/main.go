@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"log"
@@ -25,6 +26,8 @@ import (
 	"github.com/luanmateuz/proipam/internal/usecase/organization"
 	"github.com/luanmateuz/proipam/internal/usecase/subnet"
 )
+
+const shutdownGracePeriod = 5 * time.Second
 
 func main() {
 	configPath := flag.String("config", "", "path to the config file")
@@ -131,7 +134,7 @@ func main() {
 		log.Printf("server running on :%d", config.Server.Port)
 		log.Printf("api available on http://localhost:%d/api/v1", config.Server.Port)
 
-		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			log.Fatalf("failed to start server: %v", err)
 		}
 	}()
@@ -142,13 +145,16 @@ func main() {
 
 	log.Println("shutting down server...")
 
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	cancel()
-
-	if err := srv.Shutdown(ctx); err != nil {
+	if err := shutdown(srv); err != nil {
 		log.Fatalf("server forced to shutdown: %v", err)
-		cancel()
 	}
 
 	log.Println("server exited")
+}
+
+func shutdown(srv *http.Server) error {
+	ctx, cancel := context.WithTimeout(context.Background(), shutdownGracePeriod)
+	defer cancel()
+
+	return srv.Shutdown(ctx)
 }
