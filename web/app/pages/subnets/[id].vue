@@ -20,6 +20,8 @@ interface IPMapItem {
   allocationId?: number
 }
 
+const IP_MAP_MAX_ADDRESSES = 1024
+
 const route = useRoute()
 const toast = useToast()
 const { getApiError, handleApiError } = useApiError()
@@ -45,25 +47,17 @@ const tooltipX = ref(0)
 const tooltipY = ref(0)
 
 // TODO: Fix GetSubnetStatistics.
-const usage = computed(() => {
-  const usableIPs = statistics.value?.usableIPs ?? 0
-  const allocated = allocations.value.length
-  const assigned = allocations.value.filter(
-    allocation => allocation.status === 'assigned'
-  ).length
+const usage = computed(() => ({
+  usableIPs: statistics.value?.usableIPs ?? 0,
+  allocated: statistics.value?.allocatedIPs ?? 0,
+  assigned: statistics.value?.assignedIPs ?? 0,
+  reserved: statistics.value?.reservedIPs ?? 0,
+  available: statistics.value?.availableIPs ?? 0,
+  utilization: statistics.value?.utilization ?? 0
+}))
 
-  return {
-    allocated,
-    assigned,
-    reserved: allocated - assigned,
-    available: Math.max(usableIPs - allocated, 0),
-    utilization: usableIPs > 0 ? (allocated / usableIPs) * 100 : 0
-  }
-})
-
-// Address space table, backed by GET /subnets/:id/addresses. Unlike the
-// Address space table, backed by GET /subnets/:id/ips. Unlike the
-// allocations list, this walks the whole space so available addresses show up.
+// Address space table, backed by GET /subnets/:id/ips. Unlike the allocations
+// list, this walks the whole space so available addresses show up.
 const addresses = ref<SubnetAddress[]>([])
 const addressesTotal = ref(0)
 const loadingAddresses = ref(false)
@@ -291,7 +285,9 @@ async function loadSubnetData() {
     block.value = response.network ?? null
     statistics.value = response.statistics ?? null
 
-    allocations.value = await loadAllocations(Number(id))
+    const totalIPs = response.statistics?.totalIPs ?? 0
+
+    allocations.value = totalIPs > 0 && totalIPs <= IP_MAP_MAX_ADDRESSES ? await loadAllocations(Number(id)) : []
 
     generateIPMap(response.subnet, allocations.value, response.statistics)
 
@@ -353,7 +349,7 @@ function generateIPMap(
   const totalIPs = currentStatistics?.totalIPs || 0
 
   // Rendering one square per address stops being useful past a /22.
-  if (totalIPs === 0 || totalIPs > 1024) {
+  if (totalIPs === 0 || totalIPs > IP_MAP_MAX_ADDRESSES) {
     ipMap.value = []
     return
   }
