@@ -77,6 +77,34 @@ func IsIPInRange(ip, network string, cidr int) (bool, error) {
 	return ipUnit >= networkUnit && ipUnit <= broadcastUnit, nil
 }
 
+// RangesOverlap reports whether two IPv4 blocks share at least one ip address.
+// Two ranges [startA, endA] and [startB, endB] intersect when each one starts at
+// or before the other one ends. Adjacent block, such as 10.0.0.0/25 and 10.0.0.128/25, do not overlap.
+func RangesOverlap(networkA string, cidrA int, networkB string, cidrB int) (bool, error) {
+	if err := ValidateIPv4(networkA); err != nil {
+		return false, err
+	}
+
+	if err := ValidateIPv4(networkB); err != nil {
+		return false, err
+	}
+
+	if err := ValidateCIRD(cidrA); err != nil {
+		return false, err
+	}
+
+	if err := ValidateCIRD(cidrB); err != nil {
+		return false, err
+	}
+
+	startA := IPToUint32(GetNetworkAddress(networkA, cidrA))
+	endA := IPToUint32(GetBroadcastAddress(networkA, cidrA))
+	startB := IPToUint32(GetNetworkAddress(networkB, cidrB))
+	endB := IPToUint32(GetBroadcastAddress(networkB, cidrB))
+
+	return startA <= endB && startB <= endA, nil
+}
+
 func IsSubnetWithinNetworkBlock(subnetNetwork string, subnetCIDR int, blockNetwork string, blockCIDR int) (bool, error) {
 	if err := ValidateIPv4(subnetNetwork); err != nil {
 		return false, err
