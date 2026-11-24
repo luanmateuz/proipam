@@ -1,6 +1,7 @@
 package entity
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -257,7 +258,7 @@ func TestSubnet_Update(t *testing.T) {
 	newDescription := "Updated Description"
 	newVlanID := 200
 
-	subnet.Update(newName, newDescription, &newVlanID)
+	require.NoError(t, subnet.Update(newName, newDescription, &newVlanID))
 
 	require.Equal(t, newName, subnet.Name)
 	require.Equal(t, newDescription, subnet.Description)
@@ -266,25 +267,58 @@ func TestSubnet_Update(t *testing.T) {
 	require.True(t, subnet.UpdatedAt.After(originalUpdatedAt), "UpdatedAt should be updated")
 }
 
-func TestSubnet_Update_TrimWhitespace(t *testing.T) {
+func TestSubnet_UpdateTrimWhitespace(t *testing.T) {
 	subnet, _ := NewSubnet(1, "Original", "192.168.1.0", 24, nil, "Original")
 
 	vlanID := 100
-	subnet.Update("  New Name  ", "  New Description  ", &vlanID)
+	require.NoError(t, subnet.Update("  New Name  ", "  New Description  ", &vlanID))
 
 	require.Equal(t, "New Name", subnet.Name)
 	require.Equal(t, "New Description", subnet.Description)
 }
 
-func TestSubnet_Update_RemoveVLAN(t *testing.T) {
+func TestSubnet_UpdateRemoveVLAN(t *testing.T) {
 	vlanID := 100
 	subnet, _ := NewSubnet(1, "Test", "192.168.1.0", 24, &vlanID, "Test")
 
 	require.NotNil(t, subnet.VlanID)
 
-	subnet.Update("Test", "Test", nil)
+	require.NoError(t, subnet.Update("Test", "Test", nil))
 
 	require.Nil(t, subnet.VlanID)
+}
+
+func TestSubnet_UpdateRejectsInvalidValues(t *testing.T) {
+	vlanTooLow := 0
+	vlanTooHigh := 4095
+
+	testCases := []struct {
+		name        string
+		subnetName  string
+		description string
+		vlanID      *int
+		expectedErr string
+	}{
+		{"Empty name", "", "Test", nil, "name is required"},
+		{"Name too short", "A", "Test", nil, "at least 2 characters"},
+		{"Name too long", strings.Repeat("a", 65), "Test", nil, "must not exceed 64 characters"},
+		{"Description too long", "Test", strings.Repeat("d", 257), nil, "description must not exceed 256 characters"},
+		{"VLAN too low", "Test", "Test", &vlanTooLow, "vlanid must be between 1 and 4094"},
+		{"VLAN too high", "Test", "Test", &vlanTooHigh, "vlanid must be between 1 and 4094"},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			vlanID := 100
+			subnet, err := NewSubnet(1, "Valid Name", "192.168.1.0", 24, &vlanID, "Valid description")
+			require.NoError(t, err)
+
+			err = subnet.Update(tc.subnetName, tc.description, tc.vlanID)
+
+			require.Error(t, err)
+			require.Contains(t, err.Error(), tc.expectedErr)
+		})
+	}
 }
 
 func TestSubnet_GetCIDRNotation(t *testing.T) {

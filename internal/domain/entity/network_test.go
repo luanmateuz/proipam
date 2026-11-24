@@ -1,6 +1,7 @@
 package entity
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -180,7 +181,7 @@ func TestNetwork_Update(t *testing.T) {
 	newDescription := "Updated Description"
 	newTags := []string{"new-tag-1", "new-tag-2"}
 
-	network.Update(newDescription, newTags)
+	require.NoError(t, network.Update(newDescription, newTags))
 
 	require.Equal(t, newDescription, network.Description)
 	require.Equal(t, newTags, network.Tags)
@@ -188,13 +189,67 @@ func TestNetwork_Update(t *testing.T) {
 	require.True(t, network.UpdatedAt.After(originalUpdatedAt), "UpdatedAt should be updated")
 }
 
-func TestNetwork_Update_TrimWhitespace(t *testing.T) {
+func TestNetwork_UpdateTrimWhitespace(t *testing.T) {
 	network, _ := NewNetwork(1, "10.0.0.0", 8, "Original", []string{"old"})
 
-	network.Update("  New Description  ", []string{"  tag1  ", "", "tag2"})
+	require.NoError(t, network.Update("  New Description  ", []string{"  tag1  ", "", "tag2"}))
 
 	require.Equal(t, "New Description", network.Description)
 	require.Equal(t, []string{"tag1", "tag2"}, network.Tags)
+}
+
+func TestNetwork_UpdateRejectsInvalidValues(t *testing.T) {
+	testCases := []struct {
+		name        string
+		description string
+		tags        []string
+		expectedErr string
+	}{
+		{
+			name:        "Description too long",
+			description: strings.Repeat("d", 257),
+			tags:        []string{"tag"},
+			expectedErr: "description must not exceed 256 characters",
+		},
+		{
+			name:        "Too many tags",
+			description: "Valid",
+			tags:        []string{"1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11"},
+			expectedErr: "must not have more than 10 tags",
+		},
+		{
+			name:        "Tag too long",
+			description: "Valid",
+			tags:        []string{strings.Repeat("t", 33)},
+			expectedErr: "tag must not exceed 32 characters",
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			network, err := NewNetwork(1, "10.0.0.0", 8, "Valid description", []string{"tag"})
+			require.NoError(t, err)
+
+			err = network.Update(tc.description, tc.tags)
+
+			require.Error(t, err)
+			require.Contains(t, err.Error(), tc.expectedErr)
+		})
+	}
+}
+
+func TestNetwork_UpdateAcceptsBoundaryValues(t *testing.T) {
+	network, err := NewNetwork(1, "10.0.0.0", 8, "Valid description", []string{"tag"})
+	require.NoError(t, err)
+
+	tags := make([]string, 10)
+	for i := range tags {
+		tags[i] = strings.Repeat("t", 32)
+	}
+
+	require.NoError(t, network.Update(strings.Repeat("d", 256), tags))
+	require.Len(t, network.Description, 256)
+	require.Len(t, network.Tags, 10)
 }
 
 func TestNetwork_GetCIDRNotation(t *testing.T) {
