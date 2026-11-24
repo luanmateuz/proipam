@@ -105,7 +105,9 @@ func (uc *StartSubnetDiscoveryUseCase) discoverableAddresses(subnet *entity.Subn
 func (uc *StartSubnetDiscoveryUseCase) sweep(ctx context.Context, subnetID int, addresses []string) {
 	ctx, cancel := context.WithTimeout(ctx, uc.sweepDeadline(len(addresses)))
 	defer cancel()
-	log.Println("discovery trigged")
+
+	startedAt := time.Now()
+	totalResponded := 0
 
 	batchSize := uc.options.BatchSize
 	if batchSize < 1 {
@@ -118,7 +120,7 @@ func (uc *StartSubnetDiscoveryUseCase) sweep(ctx context.Context, subnetID int, 
 		results, err := uc.discoverer.Discovery(ctx, addresses[start:end])
 		if err != nil {
 			uc.registry.Fail(subnetID, err.Error())
-			log.Printf("discovery: sweep of subnet %d failed while descovering: %v", subnetID, err)
+			log.Printf("discovery: sweep of subnet %d failed while discovering: %v", subnetID, err)
 			return
 		}
 
@@ -147,12 +149,13 @@ func (uc *StartSubnetDiscoveryUseCase) sweep(ctx context.Context, subnetID int, 
 			return
 		}
 
+		totalResponded += responded
 		uc.registry.Progress(subnetID, len(results), responded)
 		log.Printf("discovery progress, subnetID: %d, discovered: %d, responded: %d", subnetID, len(results), responded)
 	}
 
 	uc.registry.Complete(subnetID)
-	log.Println("discovery completed")
+	log.Printf("discovery: sweep of subnet %d finished, %d of %d addresses answered in %s", subnetID, totalResponded, len(addresses), time.Since(startedAt).Round(time.Millisecond))
 }
 
 func (uc *StartSubnetDiscoveryUseCase) sweepDeadline(addressCount int) time.Duration {

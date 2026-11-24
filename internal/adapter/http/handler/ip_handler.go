@@ -113,7 +113,6 @@ func (h *IPHandler) ListIPs(ctx *gin.Context) {
 	} else {
 		subnetID, err = strconv.Atoi(subnetIDStr)
 		if err != nil {
-			print(err)
 			ctx.JSON(http.StatusBadRequest, dto.ErrorResponse{
 				Error: dto.ErrorDetail{
 					Code:    "VALIDATION_ERROR",
@@ -238,7 +237,6 @@ func (h *IPHandler) ListSubnetIPs(ctx *gin.Context) {
 	} else {
 		subnetID, err = strconv.Atoi(subnetIDStr)
 		if err != nil {
-			print(err)
 			ctx.JSON(http.StatusBadRequest, dto.ErrorResponse{
 				Error: dto.ErrorDetail{
 					Code:    "VALIDATION_ERROR",
