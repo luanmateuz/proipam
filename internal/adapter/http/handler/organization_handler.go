@@ -110,7 +110,7 @@ func (h *OrganizationHandler) ListOrganizations(ctx *gin.Context) {
 		Limit:      limit,
 	}
 
-	output, err := h.listUC.Execute(ctx, input)
+	output, err := h.listUC.Execute(ctx.Request.Context(), input)
 	if err != nil {
 		handleError(ctx, err)
 		return

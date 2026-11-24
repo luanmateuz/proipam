@@ -129,7 +129,7 @@ func (h *IPHandler) ListIPs(ctx *gin.Context) {
 		Limit:    limit,
 	}
 
-	output, err := h.listUC.Execute(ctx, input)
+	output, err := h.listUC.Execute(ctx.Request.Context(), input)
 	if err != nil {
 		handleError(ctx, err)
 		return
@@ -163,7 +163,7 @@ func (h *IPHandler) GetIP(ctx *gin.Context) {
 		ID: id,
 	}
 
-	output, err := h.getUC.Execute(ctx, input)
+	output, err := h.getUC.Execute(ctx.Request.Context(), input)
 	if err != nil {
 		handleError(ctx, err)
 		return
@@ -204,7 +204,7 @@ func (h *IPHandler) UpdateIP(ctx *gin.Context) {
 		Hostname:   req.Hostname,
 		Note:       req.Note,
 	}
-	output, err := h.updateUC.Execute(ctx, input)
+	output, err := h.updateUC.Execute(ctx.Request.Context(), input)
 	if err != nil {
 		handleError(ctx, err)
 		return
@@ -253,7 +253,7 @@ func (h *IPHandler) ListSubnetIPs(ctx *gin.Context) {
 		Limit:    limit,
 	}
 
-	output, err := h.listSubnetIPsUC.Execute(ctx, input)
+	output, err := h.listSubnetIPsUC.Execute(ctx.Request.Context(), input)
 	if err != nil {
 		handleError(ctx, err)
 		return
