@@ -54,6 +54,15 @@ func (uc *CreateNetworkUseCase) Execute(ctx context.Context, input CreateNetwork
 		return nil, errors.NewConflictError("network", "a network block with this network and cidr already exists for this organization")
 	}
 
+	siblings, err := uc.networkRepository.FindByOrganizationID(ctx, input.OrganizationID)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := networkBlock.ValidateNoOverlap(siblings); err != nil {
+		return nil, err
+	}
+
 	if err = uc.networkRepository.Create(ctx, networkBlock); err != nil {
 		return nil, err
 	}

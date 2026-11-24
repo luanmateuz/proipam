@@ -6,6 +6,8 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/luanmateuz/proipam/pkg/errors"
 )
 
 func TestNewSubnet_Success(t *testing.T) {
@@ -754,4 +756,78 @@ func TestSubnet_EdgeCases(t *testing.T) {
 		require.NoError(t, err)
 		require.Empty(t, subnet.Description)
 	})
+}
+
+func TestSubnet_ValidateNoOverlap(t *testing.T) {
+	// The block already holds 10.0.1.0/24.
+	existing := []*Subnet{
+		{ID: 7, NetworkID: 1, Name: "Existing", Network: "10.0.1.0", CIDR: 24},
+	}
+
+	testCases := []struct {
+		name      string
+		network   string
+		cidr      int
+		overlaps  bool
+		reasoning string
+	}{
+		{"identical range", "10.0.1.0", 24, true, "same block twice"},
+		{"contained in the existing one", "10.0.1.128", 25, true, "a /25 inside the /24"},
+		{"contains the existing one", "10.0.0.0", 23, true, "a /23 swallowing the /24"},
+		{"same address, longer prefix", "10.0.1.0", 25, true, "shares the lower half"},
+		{"adjacent below", "10.0.0.0", 24, false, "ends right before it starts"},
+		{"adjacent above", "10.0.2.0", 24, false, "starts right after it ends"},
+		{"far away", "10.0.9.0", 24, false, "no shared address"},
+		{"single address inside", "10.0.1.50", 32, true, "one address of the /24"},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			subnet := &Subnet{NetworkID: 1, Name: "New", Network: tc.network, CIDR: tc.cidr}
+
+			err := subnet.ValidateNoOverlap(existing)
+
+			if !tc.overlaps {
+				require.NoError(t, err, tc.reasoning)
+				return
+			}
+
+			require.Error(t, err, tc.reasoning)
+
+			coreRuleErr := &errors.CoreRuleError{}
+			require.ErrorAs(t, err, &coreRuleErr)
+			require.Equal(t, "subnet_overlap", coreRuleErr.Rule)
+			require.Contains(t, err.Error(), "10.0.1.0/24", "the message must name the existing subnet")
+		})
+	}
+}
+
+func TestSubnet_ValidateNoOverlap_EmptyAndNil(t *testing.T) {
+	subnet := &Subnet{NetworkID: 1, Name: "Only", Network: "10.0.1.0", CIDR: 24}
+
+	require.NoError(t, subnet.ValidateNoOverlap(nil))
+	require.NoError(t, subnet.ValidateNoOverlap([]*Subnet{}))
+	require.NoError(t, subnet.ValidateNoOverlap([]*Subnet{nil}))
+}
+
+func TestSubnet_ValidateNoOverlap_SkipsItself(t *testing.T) {
+	subnet := &Subnet{ID: 5, NetworkID: 1, Name: "Self", Network: "10.0.1.0", CIDR: 24}
+
+	// A persisted subnet always overlaps itself, which must not be reported.
+	require.NoError(t, subnet.ValidateNoOverlap([]*Subnet{subnet}))
+}
+
+func TestSubnet_ValidateNoOverlap_FindsOverlapBeyondTheFirstEntry(t *testing.T) {
+	existing := []*Subnet{
+		{ID: 1, NetworkID: 1, Name: "A", Network: "10.0.1.0", CIDR: 24},
+		{ID: 2, NetworkID: 1, Name: "B", Network: "10.0.2.0", CIDR: 24},
+		{ID: 3, NetworkID: 1, Name: "C", Network: "10.0.3.0", CIDR: 24},
+	}
+
+	subnet := &Subnet{NetworkID: 1, Name: "New", Network: "10.0.3.64", CIDR: 26}
+
+	err := subnet.ValidateNoOverlap(existing)
+
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "10.0.3.0/24")
 }

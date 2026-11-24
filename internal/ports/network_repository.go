@@ -19,6 +19,11 @@ type NetworkRepository interface {
 	// Returns empty slice if no network blocks exists
 	FindAll(ctx context.Context, limit, offset int) ([]*entity.Network, int64, error)
 
+	// FindByOrganizationID retrieves every network block of an organization
+	// Used to enforce core rule: blocks of the same organization must not overlap
+	// Returns an empty slice if the organization has no network blocks
+	FindByOrganizationID(ctx context.Context, organizationID int) ([]*entity.Network, error)
+
 	// Update updates an existing block in the repository
 	// Returns NotFoundError if block doesn't exist
 	Update(ctx context.Context, network *entity.Network) error

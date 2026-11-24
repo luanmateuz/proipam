@@ -6,6 +6,8 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/luanmateuz/proipam/pkg/errors"
 )
 
 func TestNewNetwork_Success(t *testing.T) {
@@ -382,4 +384,59 @@ func TestNewNetwork_CompleteValidation(t *testing.T) {
 
 	err = network.Validate()
 	require.NoError(t, err)
+}
+
+func TestNetwork_ValidateNoOverlap(t *testing.T) {
+	// The organization already holds 10.0.0.0/8.
+	existing := []*Network{
+		{ID: 3, OrganizationID: 1, Network: "10.0.0.0", CIDR: 8},
+	}
+
+	testCases := []struct {
+		name     string
+		network  string
+		cidr     int
+		overlaps bool
+	}{
+		{"identical range", "10.0.0.0", 8, true},
+		{"contained in the existing one", "10.1.0.0", 16, true},
+		{"last address of the existing one", "10.255.255.255", 32, true},
+		{"adjacent below", "9.0.0.0", 8, false},
+		{"adjacent above", "11.0.0.0", 8, false},
+		{"different private range", "192.168.0.0", 16, false},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			network := &Network{OrganizationID: 1, Network: tc.network, CIDR: tc.cidr}
+
+			err := network.ValidateNoOverlap(existing)
+
+			if !tc.overlaps {
+				require.NoError(t, err)
+				return
+			}
+
+			require.Error(t, err)
+
+			coreRuleErr := &errors.CoreRuleError{}
+			require.ErrorAs(t, err, &coreRuleErr)
+			require.Equal(t, "network_overlap", coreRuleErr.Rule)
+			require.Contains(t, err.Error(), "10.0.0.0/8", "the message must name the existing block")
+		})
+	}
+}
+
+func TestNetwork_ValidateNoOverlap_EmptyAndNil(t *testing.T) {
+	network := &Network{OrganizationID: 1, Network: "10.0.0.0", CIDR: 8}
+
+	require.NoError(t, network.ValidateNoOverlap(nil))
+	require.NoError(t, network.ValidateNoOverlap([]*Network{}))
+	require.NoError(t, network.ValidateNoOverlap([]*Network{nil}))
+}
+
+func TestNetwork_ValidateNoOverlap_SkipsItself(t *testing.T) {
+	network := &Network{ID: 4, OrganizationID: 1, Network: "10.0.0.0", CIDR: 8}
+
+	require.NoError(t, network.ValidateNoOverlap([]*Network{network}))
 }

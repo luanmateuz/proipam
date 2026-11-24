@@ -444,6 +444,74 @@ func (_c *NetworkRepositoryMock_FindByID_Call) RunAndReturn(run func(ctx context
 	return _c
 }
 
+// FindByOrganizationID provides a mock function for the type NetworkRepositoryMock
+func (_mock *NetworkRepositoryMock) FindByOrganizationID(ctx context.Context, organizationID int) ([]*entity.Network, error) {
+	ret := _mock.Called(ctx, organizationID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for FindByOrganizationID")
+	}
+
+	var r0 []*entity.Network
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int) ([]*entity.Network, error)); ok {
+		return returnFunc(ctx, organizationID)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int) []*entity.Network); ok {
+		r0 = returnFunc(ctx, organizationID)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]*entity.Network)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, int) error); ok {
+		r1 = returnFunc(ctx, organizationID)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// NetworkRepositoryMock_FindByOrganizationID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindByOrganizationID'
+type NetworkRepositoryMock_FindByOrganizationID_Call struct {
+	*mock.Call
+}
+
+// FindByOrganizationID is a helper method to define mock.On call
+//   - ctx context.Context
+//   - organizationID int
+func (_e *NetworkRepositoryMock_Expecter) FindByOrganizationID(ctx any, organizationID any) *NetworkRepositoryMock_FindByOrganizationID_Call {
+	return &NetworkRepositoryMock_FindByOrganizationID_Call{Call: _e.mock.On("FindByOrganizationID", ctx, organizationID)}
+}
+
+func (_c *NetworkRepositoryMock_FindByOrganizationID_Call) Run(run func(ctx context.Context, organizationID int)) *NetworkRepositoryMock_FindByOrganizationID_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 int
+		if args[1] != nil {
+			arg1 = args[1].(int)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *NetworkRepositoryMock_FindByOrganizationID_Call) Return(networks []*entity.Network, err error) *NetworkRepositoryMock_FindByOrganizationID_Call {
+	_c.Call.Return(networks, err)
+	return _c
+}
+
+func (_c *NetworkRepositoryMock_FindByOrganizationID_Call) RunAndReturn(run func(ctx context.Context, organizationID int) ([]*entity.Network, error)) *NetworkRepositoryMock_FindByOrganizationID_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // Update provides a mock function for the type NetworkRepositoryMock
 func (_mock *NetworkRepositoryMock) Update(ctx context.Context, network *entity.Network) error {
 	ret := _mock.Called(ctx, network)

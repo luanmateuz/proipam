@@ -81,6 +81,28 @@ func (n *Network) Validate() error {
 	return nil
 }
 
+func (n *Network) ValidateNoOverlap(others []*Network) error {
+	for _, other := range others {
+		if other == nil {
+			continue
+		}
+
+		if other.ID != 0 && other.ID == n.ID {
+			continue
+		}
+
+		overlaps, err := iputil.RangesOverlap(n.Network, n.CIDR, other.Network, other.CIDR)
+		if err != nil {
+			return errors.NewValidationError("network", err.Error())
+		}
+
+		if overlaps {
+			return errors.NewCoreRuleError("network_overlap", "network block "+n.GetCIDRNotation()+" overlaps the existing block"+other.GetCIDRNotation())
+		}
+	}
+	return nil
+}
+
 func emptyTag(tags []string) []string {
 	var tagsFilter []string
 	for _, t := range tags {

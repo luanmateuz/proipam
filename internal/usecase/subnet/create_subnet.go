@@ -63,6 +63,15 @@ func (uc *CreateSubnetUseCase) Execute(ctx context.Context, input CreateSubnetIn
 		return nil, errors.NewConflictError("subnet", "a subnet with this network and cidr already exists for this network block")
 	}
 
+	siblings, err := uc.subnetRepository.FindByNetworkBlockID(ctx, input.NetworkID)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := subnet.ValidateNoOverlap(siblings); err != nil {
+		return nil, err
+	}
+
 	if err := uc.subnetRepository.Create(ctx, subnet); err != nil {
 		return nil, err
 	}

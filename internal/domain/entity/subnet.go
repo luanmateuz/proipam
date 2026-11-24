@@ -112,6 +112,29 @@ func (s *Subnet) ValidateWithinNetworkBlock(networkBlock *Network) error {
 	return nil
 }
 
+func (s *Subnet) ValidateNoOverlap(others []*Subnet) error {
+	for _, other := range others {
+		if other == nil {
+			continue
+		}
+
+		if other.ID != 0 && other.ID == s.ID {
+			continue
+		}
+
+		overlaps, err := iputil.RangesOverlap(s.Network, s.CIDR, other.Network, other.CIDR)
+		if err != nil {
+			return errors.NewValidationError("network", err.Error())
+		}
+
+		if overlaps {
+			return errors.NewCoreRuleError("subnet_overlap", "subnet "+s.GetCIDRNotation()+" overlaps the existing subnet "+other.GetCIDRNotation())
+		}
+	}
+
+	return nil
+}
+
 // GetCIDRNotation returns the subnet in CIDR notation (e.g., '10.0.0.0/8').
 func (s *Subnet) GetCIDRNotation() string {
 	return iputil.FormatCIDR(s.Network, s.CIDR)

@@ -75,6 +75,27 @@ func (r *networkRepository) FindAll(ctx context.Context, limit, offset int) ([]*
 	return networks, total, nil
 }
 
+func (r *networkRepository) FindByOrganizationID(ctx context.Context, organizationID int) ([]*entity.Network, error) {
+	var gormModels []model.Network
+
+	err := r.db.WithContext(ctx).Where("organization_id = ?", organizationID).Find(&gormModels).Error
+	if err != nil {
+		return nil, domainErrors.NewInternalError("failed to find network blocks by organization", err)
+	}
+
+	networks := make([]*entity.Network, 0, len(gormModels))
+	for _, gormModel := range gormModels {
+		network, err := networkModelToDomain(&gormModel)
+		if err != nil {
+			return nil, err
+		}
+
+		networks = append(networks, network)
+	}
+
+	return networks, nil
+}
+
 func (r *networkRepository) Update(ctx context.Context, network *entity.Network) error {
 	gormModel := domainToNetworkModel(network)
 
