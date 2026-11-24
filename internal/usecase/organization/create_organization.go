@@ -30,7 +30,7 @@ func NewCreateOrganizationUseCase(orgRepository ports.OrganizationRepository) *C
 }
 
 func (uc *CreateOrganizationUseCase) Execute(ctx context.Context, input CreateOrganizationInput) (*CreateOrganizationOutput, error) {
-	exists, err := uc.orgRepository.ExistsByCode(ctx, input.Code, 0)
+	exists, err := uc.orgRepository.ExistsByCode(ctx, entity.NormalizeOrganizationCode(input.Code), 0)
 	if err != nil {
 		return nil, err
 	}

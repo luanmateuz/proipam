@@ -25,6 +25,14 @@ func (r *networkRepository) Create(ctx context.Context, network *entity.Network)
 	gormModel := domainToNetworkModel(network)
 
 	if err := r.db.WithContext(ctx).Create(gormModel).Error; err != nil {
+		if errors.Is(err, gorm.ErrDuplicatedKey) {
+			return domainErrors.NewConflictError("network", "a network block with this network and ciddr already exists for this organization")
+		}
+
+		if errors.Is(err, gorm.ErrForeignKeyViolated) {
+			return domainErrors.NewNotFoundError(network.OrganizationID, "organization")
+		}
+
 		return domainErrors.NewInternalError("failed to create a network block", err)
 	}
 
