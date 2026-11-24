@@ -121,7 +121,7 @@ func TestCreateOrganizationUseCase_CodeNormalization(t *testing.T) {
 		Contact:     "test@organization.com",
 	}
 
-	mockOrgRepo.EXPECT().ExistsByCode(ctx, "test-org", 0).Return(false, nil).Once()
+	mockOrgRepo.EXPECT().ExistsByCode(ctx, "TEST-ORG", 0).Return(false, nil).Once()
 
 	mockOrgRepo.EXPECT().Create(ctx, mock.MatchedBy(func(organization *entity.Organization) bool {
 		return organization.Code == "TEST-ORG"
@@ -189,4 +189,34 @@ func TestCreateOrganizationUseCase_CreateError(t *testing.T) {
 	require.Equal(t, dbError, err)
 
 	mockOrgRepo.AssertExpectations(t)
+}
+
+func TestCreateOrganizationUseCase_DuplicateCodeInAnotherCase(t *testing.T) {
+	testCases := []string{"test-org", "Test-Org", "  TEST-org  "}
+	for _, tc := range testCases {
+		t.Run(tc, func(t *testing.T) {
+			mockOrgRepo := mocks.NewOrganizationRepositoryMock(t)
+			ctx := context.Background()
+
+			mockOrgRepo.EXPECT().ExistsByCode(ctx, "TEST-ORG", 0).Return(true, nil).Once()
+
+			useCase := NewCreateOrganizationUseCase(mockOrgRepo)
+
+			output, err := useCase.Execute(ctx, CreateOrganizationInput{
+				Name:        "Test",
+				Code:        tc,
+				Description: "Description",
+				Contact:     "contact@test.org",
+			})
+
+			require.Error(t, err)
+			require.Nil(t, output)
+
+			conflictErr := &ipamerrors.ConflictError{}
+			require.ErrorAs(t, err, &conflictErr)
+			require.Equal(t, "organization", conflictErr.Resource)
+
+			mockOrgRepo.AssertExpectations(t)
+		})
+	}
 }

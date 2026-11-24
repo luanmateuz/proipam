@@ -10,6 +10,10 @@ import (
 
 var orgCodePattern = regexp.MustCompile(`^[A-Z0-9][A-Z0-9-]{1,18}[A-Z0-9]$`)
 
+func NormalizeOrganizationCode(code string) string {
+	return strings.ToUpper(strings.TrimSpace(code))
+}
+
 // Organization represents a top-level organizational unit that owns IP's network block.
 type Organization struct {
 	ID          int
@@ -26,7 +30,7 @@ type Organization struct {
 func NewOrganization(name, code, description, contact string) (*Organization, error) {
 	org := &Organization{
 		Name:        strings.TrimSpace(name),
-		Code:        strings.ToUpper(strings.TrimSpace(code)),
+		Code:        NormalizeOrganizationCode(code),
 		Description: strings.TrimSpace(description),
 		Contact:     strings.TrimSpace(contact),
 		Active:      true,
@@ -44,7 +48,7 @@ func NewOrganization(name, code, description, contact string) (*Organization, er
 // Update updates the organization.
 func (o *Organization) Update(name, code, description, contact string) error {
 	o.Name = strings.TrimSpace(name)
-	o.Code = strings.ToUpper(strings.TrimSpace(code))
+	o.Code = NormalizeOrganizationCode(code)
 	o.Description = strings.TrimSpace(description)
 	o.Contact = strings.TrimSpace(contact)
 	o.UpdatedAt = time.Now()

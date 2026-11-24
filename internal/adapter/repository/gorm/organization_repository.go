@@ -24,6 +24,10 @@ func (r *organizationRepository) Create(ctx context.Context, org *entity.Organiz
 	gormModel := domainToOrganizationModel(org)
 
 	if err := r.db.WithContext(ctx).Create(gormModel).Error; err != nil {
+		if errors.Is(err, gorm.ErrDuplicatedKey) {
+			return domainErrors.NewConflictError("organization", "organization with this code already exists")
+		}
+
 		return domainErrors.NewInternalError("failed to create organization", err)
 	}
 
@@ -105,6 +109,10 @@ func (r *organizationRepository) Update(ctx context.Context, org *entity.Organiz
 	result := r.db.WithContext(ctx).Model(&model.Organization{}).Where("id = ?", org.ID).Updates(updates)
 
 	if result.Error != nil {
+		if errors.Is(result.Error, gorm.ErrDuplicatedKey) {
+			return domainErrors.NewConflictError("organization", "organization with this code already exists")
+		}
+
 		return domainErrors.NewInternalError("failed to update organization", result.Error)
 	}
 
@@ -145,7 +153,7 @@ func (r *organizationRepository) ExistsByCode(ctx context.Context, code string, 
 
 	query := r.db.WithContext(ctx).Model(&model.Organization{}).Where("code = ?", code)
 	if excludeID > 0 {
-		query = query.Where("id = ?", excludeID)
+		query = query.Where("id <> ?", excludeID)
 	}
 
 	err := query.Count(&exists).Error

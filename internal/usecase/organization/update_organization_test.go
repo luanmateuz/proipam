@@ -37,7 +37,7 @@ func TestUpdateOrganizationUseCase_Success(t *testing.T) {
 	}
 
 	mockOrgRepo.EXPECT().FindByID(ctx, 1).Return(existingOrganization, nil).Once()
-	// mockOrgRepo.EXPECT().ExistsByCode(ctx, "TEST-ORG", 0).Return(true, nil).Once()
+	mockOrgRepo.EXPECT().ExistsByCode(ctx, "TEST-ORG", 1).Return(false, nil).Once()
 
 	mockOrgRepo.EXPECT().
 		Update(ctx, mock.MatchedBy(func(org *entity.Organization) bool {
@@ -81,6 +81,7 @@ func TestUpdateOrganizationUseCase_Error(t *testing.T) {
 	}
 
 	mockOrgRepo.EXPECT().FindByID(ctx, 1).Return(existingOrganization, nil).Once()
+	mockOrgRepo.EXPECT().ExistsByCode(ctx, "TEST-ORG", 1).Return(false, nil).Once()
 
 	mockOrgRepo.EXPECT().Update(ctx, mock.Anything).Return(dbError).Once()
 
@@ -149,7 +150,7 @@ func TestUpdateOrganizationUseCase_UpdateCode(t *testing.T) {
 	}
 
 	mockOrgRepo.EXPECT().FindByID(ctx, 1).Return(existingOrganization, nil).Once()
-	mockOrgRepo.EXPECT().ExistsByCode(ctx, "TEST-UP", 0).Return(false, nil).Once()
+	mockOrgRepo.EXPECT().ExistsByCode(ctx, "TEST-UP", 1).Return(false, nil).Once()
 
 	mockOrgRepo.EXPECT().
 		Update(ctx, mock.MatchedBy(func(org *entity.Organization) bool {
@@ -192,7 +193,7 @@ func TestUpdateOrganizationUseCase_DuplicateCode(t *testing.T) {
 	}
 
 	mockOrgRepo.EXPECT().FindByID(ctx, 1).Return(existingOrganization1, nil).Once()
-	mockOrgRepo.EXPECT().ExistsByCode(ctx, "TEST-ORGB", 0).Return(true, nil).Once()
+	mockOrgRepo.EXPECT().ExistsByCode(ctx, "TEST-ORGB", 1).Return(true, nil).Once()
 
 	useCase := NewUpdateOrganizationUseCase(mockOrgRepo)
 
@@ -232,7 +233,7 @@ func TestUpdateOrganizationUseCase_UpdateCodeExistsError(t *testing.T) {
 	}
 
 	mockOrgRepo.EXPECT().FindByID(ctx, 1).Return(existingOrganization1, nil).Once()
-	mockOrgRepo.EXPECT().ExistsByCode(ctx, "TEST-ORGB", 0).Return(true, dbError).Once()
+	mockOrgRepo.EXPECT().ExistsByCode(ctx, "TEST-ORGB", 1).Return(true, dbError).Once()
 
 	useCase := NewUpdateOrganizationUseCase(mockOrgRepo)
 
@@ -243,6 +244,41 @@ func TestUpdateOrganizationUseCase_UpdateCodeExistsError(t *testing.T) {
 	require.Equal(t, err, dbError)
 
 	require.ErrorAs(t, err, &dbError)
+
+	mockOrgRepo.AssertExpectations(t)
+}
+
+func TestUpdateOrganizationUseCase_DuplicateCodeInAnotherCase(t *testing.T) {
+	mockOrgRepo := mocks.NewOrganizationRepositoryMock(t)
+	ctx := context.Background()
+
+	existing := &entity.Organization{
+		ID:        1,
+		Name:      "Test",
+		Code:      "TEST",
+		Active:    true,
+		CreatedAt: time.Now(),
+		UpdatedAt: time.Now(),
+	}
+
+	mockOrgRepo.EXPECT().FindByID(ctx, 1).Return(existing, nil).Once()
+	mockOrgRepo.EXPECT().ExistsByCode(ctx, "TEST-ORG", 1).Return(true, nil).Once()
+
+	useCase := NewUpdateOrganizationUseCase(mockOrgRepo)
+
+	output, err := useCase.Execute(ctx, UpdateOrganizationInput{
+		ID:          1,
+		Name:        "Test",
+		Code:        "test-org",
+		Description: "Description test",
+		Contact:     "contact@test.org",
+	})
+
+	require.Error(t, err)
+	require.Nil(t, output)
+
+	conflictErr := &ipamerrors.ConflictError{}
+	require.ErrorAs(t, err, &conflictErr)
 
 	mockOrgRepo.AssertExpectations(t)
 }
