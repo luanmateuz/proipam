@@ -64,14 +64,17 @@ func (uc *StartSubnetDiscoveryUseCase) Execute(ctx context.Context, input StartS
 		return nil, err
 	}
 
-	addresses, err := uc.discoverableAddresses(subnet)
-	if err != nil {
-		return nil, err
+	discoverable := subnet.GetUsableIPs()
+
+	if discoverable == 0 {
+		return nil, errors.NewCoreRuleError("nothing_to_discovery", "subnet has no usable address to descover")
 	}
 
-	if len(addresses) == 0 {
-		return nil, errors.NewCoreRuleError("nothing_to_discovery", "subnet has no usable address to descovery")
+	if discoverable > uc.options.MaxAddresses {
+		return nil, errors.NewCoreRuleError("subnet_too_large", "subnet has more addresses than discovery.max_addresses allows")
 	}
+
+	addresses := uc.discoverableAddresses(subnet)
 
 	scan, accepted := uc.registry.Begin(subnet.ID, len(addresses))
 	if !accepted {
@@ -86,12 +89,8 @@ func (uc *StartSubnetDiscoveryUseCase) Execute(ctx context.Context, input StartS
 	}, nil
 }
 
-func (uc *StartSubnetDiscoveryUseCase) discoverableAddresses(subnet *entity.Subnet) ([]string, error) {
+func (uc *StartSubnetDiscoveryUseCase) discoverableAddresses(subnet *entity.Subnet) []string {
 	total := subnet.GetTotalIPs()
-
-	if total-2 > uc.options.MaxAddresses {
-		return nil, errors.NewCoreRuleError("subnet_too_long", "subnet has more addresses than discovery.max_addresses allows")
-	}
 
 	enumerated := uc.calculator.EnumerateSubnetIPAddresses(subnet, 0, total)
 	addresses := make([]string, 0, len(enumerated))
@@ -100,7 +99,7 @@ func (uc *StartSubnetDiscoveryUseCase) discoverableAddresses(subnet *entity.Subn
 		addresses = append(addresses, address.IPAddress)
 	}
 
-	return addresses, nil
+	return addresses
 }
 
 func (uc *StartSubnetDiscoveryUseCase) sweep(ctx context.Context, subnetID int, addresses []string) {

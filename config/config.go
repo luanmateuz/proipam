@@ -47,6 +47,7 @@ const (
 	defaultDiscoveryBatchSize    = 256
 	defaultDiscoveryMaxAddresses = 1024
 	maxDiscoveryBatchSize        = 65535
+	maxDiscoveryAddresses        = 65535
 	minDiscoveryTimeout          = 10 * time.Millisecond
 )
 
@@ -126,11 +127,11 @@ func (c *Config) validate() error {
 	}
 
 	if c.Discovery.BatchSize < 1 || c.Discovery.BatchSize > maxDiscoveryBatchSize {
-		return fmt.Errorf("discovery.batch_size is %d, must be between 1 and %d", c.Discovery.BatchSize, defaultDiscoveryBatchSize)
+		return fmt.Errorf("discovery.batch_size is %d, must be between 1 and %d", c.Discovery.BatchSize, maxDiscoveryBatchSize)
 	}
 
-	if c.Discovery.MaxAddresses < 1 {
-		return fmt.Errorf("discovery.max_addresses is %d, must be at least 1", c.Discovery.MaxAddresses)
+	if c.Discovery.MaxAddresses < 1 || c.Discovery.MaxAddresses > maxDiscoveryAddresses {
+		return fmt.Errorf("discovery.max_addresses is %d, must be at least 1 and %d", c.Discovery.MaxAddresses, maxDiscoveryAddresses)
 	}
 
 	return nil
