@@ -34,7 +34,9 @@ func (uc *UpdateSubnetUseCase) Execute(ctx context.Context, input UpdateSubnetIn
 		return nil, err
 	}
 
-	subnet.Update(input.Name, input.Description, input.VlanID)
+	if err := subnet.Update(input.Name, input.Description, input.VlanID); err != nil {
+		return nil, err
+	}
 
 	if err := uc.subnetRepo.Update(ctx, subnet); err != nil {
 		return nil, err

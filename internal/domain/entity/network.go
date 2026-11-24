@@ -37,10 +37,12 @@ func NewNetwork(organizationID int, networkBlock string, cidr int, description s
 	return network, nil
 }
 
-func (n *Network) Update(description string, tags []string) {
+func (n *Network) Update(description string, tags []string) error {
 	n.Description = strings.TrimSpace(description)
 	n.Tags = emptyTag(tags)
 	n.UpdatedAt = time.Now()
+
+	return n.Validate()
 }
 
 func (n *Network) Validate() error {
@@ -60,6 +62,20 @@ func (n *Network) Validate() error {
 	networkAddress := iputil.GetNetworkAddress(n.Network, n.CIDR)
 	if n.Network != networkAddress {
 		return errors.NewValidationError("network", "network address does not match CIDR boundary, should be "+networkAddress)
+	}
+
+	if len(n.Description) > 256 {
+		return errors.NewValidationError("description", "network description must not exceed 256 characters")
+	}
+
+	if len(n.Tags) > 10 {
+		return errors.NewValidationError("tags", "network must not have more than 10 tags")
+	}
+
+	for _, tag := range n.Tags {
+		if len(tag) > 32 {
+			return errors.NewValidationError("tags", "network tag must not exceed 32 characters")
+		}
 	}
 
 	return nil

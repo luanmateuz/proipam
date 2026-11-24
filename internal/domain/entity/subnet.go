@@ -41,11 +41,13 @@ func NewSubnet(networkID int, name, network string, cidr int, vlanID *int, descr
 	return subnet, nil
 }
 
-func (s *Subnet) Update(name, description string, vlanID *int) {
+func (s *Subnet) Update(name, description string, vlanID *int) error {
 	s.Name = strings.TrimSpace(name)
 	s.Description = strings.TrimSpace(description)
 	s.VlanID = vlanID
 	s.UpdatedAt = time.Now()
+
+	return s.Validate()
 }
 
 func (s *Subnet) Validate() error {

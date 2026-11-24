@@ -34,7 +34,9 @@ func (uc *UpdateNetworkUseCase) Execute(ctx context.Context, input UpdateNetwork
 	}
 
 	// Update values
-	network.Update(input.Description, input.Tags)
+	if err := network.Update(input.Description, input.Tags); err != nil {
+		return nil, err
+	}
 
 	if err := uc.networkRepository.Update(ctx, network); err != nil {
 		return nil, err

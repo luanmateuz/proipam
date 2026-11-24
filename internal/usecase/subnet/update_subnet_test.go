@@ -2,6 +2,7 @@ package subnet
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 
@@ -351,4 +352,70 @@ func TestUpdateSubnetUseCase_TrimWhitespace(t *testing.T) {
 	require.Equal(t, "Trimmed Description", output.Subnet.Description)
 
 	mockSubnetRepo.AssertExpectations(t)
+}
+
+func TestUpdateSubnetUseCase_InvalidInputIsNotPersisted(t *testing.T) {
+	vlanTooHigh := 4095
+
+	testCases := []struct {
+		name        string
+		input       UpdateSubnetInput
+		expectedErr string
+	}{
+		{
+			name:        "Empty name",
+			input:       UpdateSubnetInput{ID: 1, Name: "", Description: "Test"},
+			expectedErr: "name is required",
+		},
+		{
+			name:        "Name too long",
+			input:       UpdateSubnetInput{ID: 1, Name: strings.Repeat("n", 65), Description: "Test"},
+			expectedErr: "must not exceed 64 characters",
+		},
+		{
+			name:        "Description too long",
+			input:       UpdateSubnetInput{ID: 1, Name: "Valid Name", Description: strings.Repeat("d", 257)},
+			expectedErr: "description must not exceed 256 characters",
+		},
+		{
+			name:        "Vlan out of range",
+			input:       UpdateSubnetInput{ID: 1, Name: "Valid Name", Description: "Test", VlanID: &vlanTooHigh},
+			expectedErr: "vlanid must be between 1 and 4094",
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
+			ctx := context.Background()
+
+			vlan100 := 100
+			existingSubnet := &entity.Subnet{
+				ID:          1,
+				NetworkID:   1,
+				Name:        "Old Name",
+				Network:     "10.0.1.0",
+				CIDR:        24,
+				VlanID:      &vlan100,
+				Description: "Old description",
+				CreatedAt:   time.Now(),
+				UpdatedAt:   time.Now(),
+			}
+
+			mockSubnetRepo.EXPECT().FindByID(ctx, 1).Return(existingSubnet, nil).Once()
+
+			useCase := NewUpdateSubnetUseCase(mockSubnetRepo)
+
+			output, err := useCase.Execute(ctx, tc.input)
+
+			require.Error(t, err)
+			require.Nil(t, output)
+			require.Contains(t, err.Error(), tc.expectedErr)
+
+			validationErr := &errors.ValidationError{}
+			require.ErrorAs(t, err, &validationErr)
+
+			mockSubnetRepo.AssertExpectations(t)
+		})
+	}
 }

@@ -3,6 +3,7 @@ package network
 import (
 	"context"
 	stderr "errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -191,4 +192,61 @@ func TestUpdateNetworkUseCase_EmptyStringInTags(t *testing.T) {
 	require.Contains(t, output.Network.Tags, "tag3")
 
 	mockNetworkRepo.AssertExpectations(t)
+}
+
+func TestUpdateNetworkUseCase_InvalidInputIsNotPersisted(t *testing.T) {
+	testCases := []struct {
+		name        string
+		input       UpdateNetworkInput
+		expectedErr string
+	}{
+		{
+			name:        "Description too long",
+			input:       UpdateNetworkInput{ID: 1, Description: strings.Repeat("d", 257), Tags: []string{"tag"}},
+			expectedErr: "description must not exceed 256 characters",
+		},
+		{
+			name:        "Too many tags",
+			input:       UpdateNetworkInput{ID: 1, Tags: []string{"1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11"}},
+			expectedErr: "must not have more than 10 tags",
+		},
+		{
+			name:        "Tag too long",
+			input:       UpdateNetworkInput{ID: 1, Tags: []string{strings.Repeat("t", 33)}},
+			expectedErr: "tag must not exceed 32 characters",
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			mockNetworkRepo := mocks.NewNetworkRepositoryMock(t)
+			ctx := context.Background()
+
+			existingNetwork := &entity.Network{
+				ID:             1,
+				OrganizationID: 1,
+				Network:        "172.10.0.0",
+				CIDR:           16,
+				Description:    "Old description",
+				Tags:           []string{"old-tag"},
+				CreatedAt:      time.Now(),
+				UpdatedAt:      time.Now(),
+			}
+
+			mockNetworkRepo.EXPECT().FindByID(ctx, 1).Return(existingNetwork, nil).Once()
+
+			useCase := NewUpdateNetworkUseCase(mockNetworkRepo)
+
+			output, err := useCase.Execute(ctx, tc.input)
+
+			require.Error(t, err)
+			require.Nil(t, output)
+			require.Contains(t, err.Error(), tc.expectedErr)
+
+			validationErr := &errors.ValidationError{}
+			require.ErrorAs(t, err, &validationErr)
+
+			mockNetworkRepo.AssertExpectations(t)
+		})
+	}
 }
