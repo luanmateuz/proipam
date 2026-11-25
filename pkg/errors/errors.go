@@ -40,6 +40,11 @@ func (e *InternalError) Code() string {
 	return "INTERNAL_ERROR"
 }
 
+// Unwrap exposes the cause to errors.Is and errors.As.
+func (e *InternalError) Unwrap() error {
+	return e.Cause
+}
+
 // NewInternalError creates a new internal error.
 func NewInternalError(message string, cause error) *InternalError {
 	return &InternalError{
