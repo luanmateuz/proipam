@@ -38,7 +38,7 @@ func main() {
 		log.Fatalf("failed to load config: %v", err)
 	}
 
-	db, err := database.Initialize(config.Database)
+	db, err := database.Initialize(config.Database, nil)
 	if err != nil {
 		log.Fatalf("failed to initialize database: %v", err)
 	}

@@ -3,17 +3,26 @@ package config
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
 	"github.com/spf13/viper"
 )
 
-type LogLevel string
+var (
+	validLogLevels  = []string{"debug", "info", "warn", "error"}
+	validLogFormats = []string{"json", "text"}
+)
 
 type Database struct {
-	Path string   `mapstructure:"path"`
-	Log  LogLevel `mapstructure:"log"`
+	Path string `mapstructure:"path"`
+}
+
+type Log struct {
+	Level  string `mapstructure:"level"`
+	Format string `mapstructure:"format"`
+	Output string `mapstructure:"output"`
 }
 
 type Server struct {
@@ -30,6 +39,7 @@ type Discovery struct {
 
 type Config struct {
 	Database  Database  `mapstructure:"database"`
+	Log       Log       `mapstructure:"log"`
 	Server    Server    `mapstructure:"server"`
 	Discovery Discovery `mapstructure:"discovery"`
 }
@@ -39,8 +49,11 @@ const (
 	envPrefix  = "PROIPAM"
 
 	defaultDatabasePath = "./ipam.db"
-	defaultDatabaseLog  = "development"
 	defaultServerPort   = 8080
+
+	defaultLogLevel  = "info"
+	defaultLogFormat = "text"
+	defaultLogOutput = "stdout"
 
 	defaultDiscoveryEnabled      = false
 	defaultDiscoveryTimeout      = 2 * time.Second
@@ -55,7 +68,9 @@ func LoadConfig(path string) (*Config, error) {
 	v := viper.New()
 
 	v.SetDefault("database.path", defaultDatabasePath)
-	v.SetDefault("database.log", defaultDatabaseLog)
+	v.SetDefault("log.level", defaultLogLevel)
+	v.SetDefault("log.format", defaultLogFormat)
+	v.SetDefault("log.output", defaultLogOutput)
 	v.SetDefault("server.port", defaultServerPort)
 	v.SetDefault("discovery.enabled", defaultDiscoveryEnabled)
 	v.SetDefault("discovery.timeout", defaultDiscoveryTimeout)
@@ -68,7 +83,9 @@ func LoadConfig(path string) (*Config, error) {
 
 	for _, key := range []string{
 		"database.path",
-		"database.log",
+		"log.level",
+		"log.format",
+		"log.output",
 		"server.port",
 		"discovery.enabled",
 		"discovery.timeout",
@@ -116,6 +133,18 @@ func LoadConfig(path string) (*Config, error) {
 func (c *Config) validate() error {
 	if strings.TrimSpace(c.Database.Path) == "" {
 		return errors.New("database.path must not be empty")
+	}
+
+	if !slices.Contains(validLogLevels, c.Log.Level) {
+		return fmt.Errorf("log.level is %s, must be one of %s", c.Log.Level, strings.Join(validLogLevels, ", "))
+	}
+
+	if !slices.Contains(validLogFormats, c.Log.Format) {
+		return fmt.Errorf("log.format is %s, must be one of %s", c.Log.Format, strings.Join(validLogFormats, ", "))
+	}
+
+	if strings.TrimSpace(c.Log.Output) == "" {
+		return errors.New("log.output must be stdout, stderr or the path of log file")
 	}
 
 	if c.Server.Port < 1 || c.Server.Port > 65535 {

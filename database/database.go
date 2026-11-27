@@ -1,8 +1,10 @@
 package database
 
 import (
+	"context"
 	"fmt"
-	"log"
+	"log/slog"
+	"time"
 
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
@@ -12,18 +14,16 @@ import (
 	"github.com/luanmateuz/proipam/internal/adapter/repository/gorm/model"
 )
 
-// Initialize creates and configures the database schema.
-func Initialize(config config.Database) (*gorm.DB, error) {
-	var gormLogger logger.Interface
+const slowQueryThreshold = 200 * time.Millisecond
 
-	if config.Log == "development" {
-		gormLogger = logger.Default.LogMode(logger.Info)
-	} else {
-		gormLogger = logger.Default.LogMode(logger.Silent)
+// Initialize creates and configures the database schema.
+func Initialize(config config.Database, log *slog.Logger) (*gorm.DB, error) {
+	if log == nil {
+		log = slog.Default()
 	}
 
 	db, err := gorm.Open(sqlite.Open(config.Path), &gorm.Config{
-		Logger:         gormLogger,
+		Logger:         gormLogger(log),
 		TranslateError: true,
 	})
 	if err != nil {
@@ -33,9 +33,27 @@ func Initialize(config config.Database) (*gorm.DB, error) {
 	if err := runMigrations(db); err != nil {
 		return nil, fmt.Errorf("failed to run migrations: %w", err)
 	}
-	log.Println("database migrations completed")
+
+	log.Info(
+		"database migrations completed",
+		slog.String("path", config.Path),
+	)
 
 	return db, nil
+}
+
+func gormLogger(log *slog.Logger) logger.Interface {
+	level := logger.Warn
+	if log.Enabled(context.Background(), slog.LevelDebug) {
+		level = logger.Info
+	}
+
+	return logger.NewSlogLogger(log, logger.Config{
+		LogLevel:                  level,
+		SlowThreshold:             slowQueryThreshold,
+		ParameterizedQueries:      true,
+		IgnoreRecordNotFoundError: true,
+	})
 }
 
 // runMigrations automatically migrates the database schema.
