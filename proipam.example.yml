@@ -3,8 +3,17 @@
 database:
   # Env: PROIPAM_DATABASE_PATH
   path: ./ipam.db
-  # Env: PROIPAM_DATABASE_LOG
-  log: development
+
+log:
+  # Env: PROIPAM_LOG_LEVEL
+  # info, debug, warn or error
+  level: info
+  # Env: PROIPAM_LOG_FORMAT
+  # text or json
+  format: text
+  # Env: PROIPAM_LOG_OUTPUT
+  # stdout, stderr or path to file
+  output: stdout
 
 server:
   # Env: PROIPAM_SERVER_PORT
