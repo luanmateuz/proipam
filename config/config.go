@@ -110,8 +110,7 @@ func LoadConfig(path string) (*Config, error) {
 		v.AddConfigPath(".")
 
 		if err := v.ReadInConfig(); err != nil {
-			var configFileNotFoundError viper.ConfigFileNotFoundError
-			if !errors.As(err, &configFileNotFoundError) {
+			if _, ok := errors.AsType[viper.ConfigFileNotFoundError](err); !ok {
 				return nil, fmt.Errorf("reading config file: %w", err)
 			}
 		}

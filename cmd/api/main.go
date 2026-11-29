@@ -138,7 +138,7 @@ func run(configPath string) error {
 		BatchSize:        cfg.Discovery.BatchSize,
 		MaxAddresses:     cfg.Discovery.MaxAddresses,
 		DiscoveryTimeout: cfg.Discovery.Timeout,
-	})
+	}, logger)
 	getDiscoveryUC := discovery.NewGetSubnetDiscoveryUseCase(subnetRepo, discoveryRepo, discoveryRegistry, discoveryEnabled)
 
 	// Init Handlers

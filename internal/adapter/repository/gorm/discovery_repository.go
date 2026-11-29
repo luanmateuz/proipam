@@ -2,7 +2,6 @@ package gorm
 
 import (
 	"context"
-	"log"
 	"time"
 
 	"gorm.io/gorm"
@@ -42,7 +41,6 @@ func (r *discoveryRepository) InsertDiscovery(ctx context.Context, ips []*entity
 			RTTNanos:     ip.RTT.Nanoseconds(),
 			DiscoveredAt: ip.DiscoveredAt,
 		}
-		log.Printf("discovered IP: subnetID: %d, IP Addr: %s, Responded: %t", ipDiscovered.SubnetID, ipDiscovered.IPAddress, ipDiscovered.Responded)
 
 		rows = append(rows, ipDiscovered)
 	}
