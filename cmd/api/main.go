@@ -5,12 +5,14 @@ import (
 	"errors"
 	"flag"
 	"fmt"
-	"log"
+	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
 	"time"
+
+	"github.com/gin-gonic/gin"
 
 	"github.com/luanmateuz/proipam/config"
 	"github.com/luanmateuz/proipam/database"
@@ -20,6 +22,7 @@ import (
 	repo "github.com/luanmateuz/proipam/internal/adapter/repository/gorm"
 	"github.com/luanmateuz/proipam/internal/adapter/ui"
 	"github.com/luanmateuz/proipam/internal/domain/service"
+	"github.com/luanmateuz/proipam/internal/logging"
 	"github.com/luanmateuz/proipam/internal/usecase/discovery"
 	"github.com/luanmateuz/proipam/internal/usecase/ip"
 	"github.com/luanmateuz/proipam/internal/usecase/network"
@@ -33,36 +36,63 @@ func main() {
 	configPath := flag.String("config", "", "path to the config file")
 	flag.Parse()
 
-	config, err := config.LoadConfig(*configPath)
+	if err := run(*configPath); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}
+
+func run(configPath string) error {
+	cfg, err := config.LoadConfig(configPath)
 	if err != nil {
-		log.Fatalf("failed to load config: %v", err)
+		return fmt.Errorf("failed to load config: %w", err)
 	}
 
-	db, err := database.Initialize(config.Database)
+	logger, closer, err := logging.New(cfg.Log)
 	if err != nil {
-		log.Fatalf("failed to initialize database: %v", err)
+		return fmt.Errorf("failed to create logger: %w", err)
 	}
-	log.Println("database initialized")
+	defer func() {
+		_ = closer.Close()
+	}()
+
+	slog.SetDefault(logger)
+
+	// Init Database
+	db, err := database.Initialize(cfg.Database, logger)
+	if err != nil {
+		return fmt.Errorf("failed to initialize database: %w", err)
+	}
+
+	sqlDB, err := db.DB()
+	if err != nil {
+		return fmt.Errorf("failed to get database connection: %w", err)
+	}
+	defer func() {
+		_ = sqlDB.Close()
+	}()
+	logger.Info("database initialized")
 
 	// Init Repositories
-	organiztionRepo := repo.NewOrganizationRepository(db)
+	organizationRepo := repo.NewOrganizationRepository(db)
 	networkRepo := repo.NewNetworkRepository(db)
 	subnetRepo := repo.NewSubnetRepository(db)
 	ipRepo := repo.NewIPRepository(db)
 	discoveryRepo := repo.NewDiscoveryRepository(db)
-	log.Println("repositories initialized")
+
+	logger.Info("repositories initialized")
 
 	// Init Services
 	ipCalculator := service.NewIPCalculator()
 
 	// Init UseCases
-	createOrganizationUC := organization.NewCreateOrganizationUseCase(organiztionRepo)
-	getOrganizationUC := organization.NewGetOrganizationUseCase(organiztionRepo)
-	listOrganizationUC := organization.NewListOrganizationUseCase(organiztionRepo)
-	updateOrganizationUC := organization.NewUpdateOrganizationUseCase(organiztionRepo)
-	deleteOrganizationUC := organization.NewDeleteOrganizationUseCase(organiztionRepo)
+	createOrganizationUC := organization.NewCreateOrganizationUseCase(organizationRepo)
+	getOrganizationUC := organization.NewGetOrganizationUseCase(organizationRepo)
+	listOrganizationUC := organization.NewListOrganizationUseCase(organizationRepo)
+	updateOrganizationUC := organization.NewUpdateOrganizationUseCase(organizationRepo)
+	deleteOrganizationUC := organization.NewDeleteOrganizationUseCase(organizationRepo)
 
-	createNetworkUC := network.NewCreateNetworkUseCase(networkRepo, organiztionRepo)
+	createNetworkUC := network.NewCreateNetworkUseCase(networkRepo, organizationRepo)
 	getNetworkUC := network.NewGetNetworkUseCase(networkRepo, ipRepo, ipCalculator)
 	listNetworkUC := network.NewListNetworkUseCase(networkRepo, subnetRepo, ipRepo, ipCalculator)
 	deleteNetworkUC := network.NewDeleteNetworkUseCase(networkRepo)
@@ -81,30 +111,35 @@ func main() {
 	updateIPUC := ip.NewUpdateIPUseCase(ipRepo, subnetRepo, ipCalculator)
 	listSubnetIPsUC := ip.NewListSubnetIPsUseCase(ipRepo, subnetRepo, discoveryRepo, ipCalculator)
 
-	log.Println("usecases initialized")
+	logger.Info("use cases initialized")
 
+	// Init Discovery
 	discoverer := discoveryICMP.New(discoveryICMP.Options{
-		Timeout:   config.Discovery.Timeout,
-		BatchSize: config.Discovery.BatchSize,
-		PreferRaw: config.Discovery.Privileged,
+		Timeout:   cfg.Discovery.Timeout,
+		BatchSize: cfg.Discovery.BatchSize,
+		PreferRaw: cfg.Discovery.Privileged,
 	})
 
-	if config.Discovery.Enabled {
-		if mode, err := discoverer.Check(); err != nil {
-			log.Printf("discovery is enabled but no socket is available: %v", err)
+	discoveryEnabled := cfg.Discovery.Enabled
+
+	if discoveryEnabled {
+		mode, err := discoverer.Check()
+		if err != nil {
+			logger.Warn("discovery unavailable, disabling feature", slog.String("error", err.Error()))
+			discoveryEnabled = false
 		} else {
-			log.Printf("discovery enabled, discovering in %s mode", mode)
+			logger.Info("discovery enabled", slog.String("mode", string(mode)))
 		}
 	}
 
 	discoveryRegistry := discovery.NewRegistry()
 	startDiscoveryUC := discovery.NewStartSubnetDiscoveryUseCase(subnetRepo, discoveryRepo, discoverer, ipCalculator, discoveryRegistry, discovery.Options{
-		Enabled:          config.Discovery.Enabled,
-		BatchSize:        config.Discovery.BatchSize,
-		MaxAddresses:     config.Discovery.MaxAddresses,
-		DiscoveryTimeout: config.Discovery.Timeout,
-	})
-	getDiscoveryUC := discovery.NewGetSubnetDiscoveryUseCase(subnetRepo, discoveryRepo, discoveryRegistry, config.Discovery.Enabled)
+		Enabled:          discoveryEnabled,
+		BatchSize:        cfg.Discovery.BatchSize,
+		MaxAddresses:     cfg.Discovery.MaxAddresses,
+		DiscoveryTimeout: cfg.Discovery.Timeout,
+	}, logger)
+	getDiscoveryUC := discovery.NewGetSubnetDiscoveryUseCase(subnetRepo, discoveryRepo, discoveryRegistry, discoveryEnabled)
 
 	// Init Handlers
 	organizationHandler := handler.NewOrganizationHandler(createOrganizationUC, getOrganizationUC, listOrganizationUC, updateOrganizationUC, deleteOrganizationUC)
@@ -113,48 +148,89 @@ func main() {
 	ipHandler := handler.NewIPHandler(allocateIPUC, releaseIPUC, listIPUC, getIPUC, updateIPUC, listSubnetIPsUC)
 	discoveryHandler := handler.NewDiscoveryHandler(startDiscoveryUC, getDiscoveryUC)
 
-	log.Println("handlers initialized")
+	logger.Info("handlers initialized")
 
-	// web ui
+	// Init Web UI
 	uiHandler, err := ui.Handler()
 	if err != nil {
-		log.Printf("web interface not embedded, running API-only: %v", err)
+		logger.Info("web interface not embedded, running API-only", slog.String("error", err.Error()))
 		uiHandler = nil
 	}
 
-	router := httpAdapter.NewRouter(organizationHandler, networkHandler, subnetHandler, ipHandler, discoveryHandler, uiHandler)
+	gin.SetMode(gin.ReleaseMode)
+
+	// Init Router
+	router := httpAdapter.NewRouter(logger, organizationHandler, networkHandler, subnetHandler, ipHandler, discoveryHandler, uiHandler)
+
 	ginEngine := router.Setup()
 
+	// Init HTTP Server
 	srv := &http.Server{
-		Addr:    fmt.Sprintf(":%d", config.Server.Port),
+		Addr:    fmt.Sprintf(":%d", cfg.Server.Port),
 		Handler: ginEngine,
 	}
 
-	go func() {
-		log.Printf("server running on :%d", config.Server.Port)
-		log.Printf("api available on http://localhost:%d/api/v1", config.Server.Port)
+	logger.Info("application initialized")
 
-		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			log.Fatalf("failed to start server: %v", err)
+	return runServer(srv, logger, cfg.Server.Port, uiHandler != nil)
+}
+
+func runServer(srv *http.Server, logger *slog.Logger, port int, uiEnabled bool) error {
+	srvErr := make(chan error, 1)
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	go func() {
+		logger.Info("starting HTTP server", slog.Int("port", port))
+
+		if err := srv.ListenAndServe(); err != nil &&
+			!errors.Is(err, http.ErrServerClosed) {
+			srvErr <- err
 		}
 	}()
 
-	quit := make(chan os.Signal, 1)
-	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
-	<-quit
+	logger.Info("API available", slog.String("url", fmt.Sprintf("http://localhost:%d/api/v1", port)))
 
-	log.Println("shutting down server...")
-
-	if err := shutdown(srv); err != nil {
-		log.Fatalf("server forced to shutdown: %v", err)
+	if uiEnabled {
+		logger.Info("web interface available", slog.String("url", fmt.Sprintf("http://localhost:%d/", port)))
 	}
 
-	log.Println("server exited")
+	select {
+	case err := <-srvErr:
+		if shutdownErr := shutdown(srv); shutdownErr != nil {
+			return errors.Join(
+				fmt.Errorf("HTTP server failed: %w", err),
+				fmt.Errorf("failed to shutdown HTTP server: %w", shutdownErr),
+			)
+		}
+
+		return fmt.Errorf("HTTP server failed: %w", err)
+
+	case <-ctx.Done():
+		logger.Info("shutting down HTTP server")
+	}
+
+	if err := shutdown(srv); err != nil {
+		return fmt.Errorf("failed to shutdown HTTP server: %w", err)
+	}
+
+	logger.Info("HTTP server stopped")
+
+	return nil
 }
 
 func shutdown(srv *http.Server) error {
 	ctx, cancel := context.WithTimeout(context.Background(), shutdownGracePeriod)
 	defer cancel()
 
-	return srv.Shutdown(ctx)
+	if err := srv.Shutdown(ctx); err != nil {
+		if closeErr := srv.Close(); closeErr != nil {
+			return errors.Join(err, closeErr)
+		}
+
+		return err
+	}
+
+	return nil
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net"
 	"time"
 
@@ -32,19 +33,27 @@ type Options struct {
 	Timeout   time.Duration
 	BatchSize int
 	PreferRaw bool
+	Logger    *slog.Logger
 }
 
 type Discoverer struct {
 	timeout   time.Duration
 	batchSize int
 	preferRaw bool
+	logger    *slog.Logger
 }
 
 func New(options Options) *Discoverer {
+	logger := options.Logger
+	if logger == nil {
+		logger = slog.New(slog.DiscardHandler)
+	}
+
 	discoverer := &Discoverer{
 		timeout:   options.Timeout,
 		batchSize: options.BatchSize,
 		preferRaw: options.PreferRaw,
+		logger:    logger.With(slog.String("component", "icmp")),
 	}
 
 	if discoverer.timeout <= 0 {
@@ -147,6 +156,9 @@ func (d *Discoverer) discoveryBatch(ctx context.Context, addresses []string) ([]
 	sentAt := make(map[int]time.Time, len(addresses))
 	rtt := make(map[string]time.Duration, len(addresses))
 
+	sendFailures := 0
+	var lastSendErr error
+
 	for index, address := range addresses {
 		parsed := net.ParseIP(address)
 		if parsed == nil || parsed.To4() == nil {
@@ -171,8 +183,15 @@ func (d *Discoverer) discoveryBatch(ctx context.Context, addresses []string) ([]
 		sentAt[sequence] = time.Now()
 
 		if _, err := conn.WriteTo(request, destination(mode, parsed)); err != nil {
+			sendFailures++
+			lastSendErr = err
+
 			continue
 		}
+	}
+
+	if sendFailures > 0 {
+		d.logger.LogAttrs(ctx, slog.LevelWarn, "icmp echo requests could not be sent", slog.String("mode", string(mode)), slog.Int("failed", sendFailures), slog.Int("addresses", len(addresses)), slog.String("error", lastSendErr.Error()))
 	}
 
 	if err := conn.SetReadDeadline(time.Now().Add(d.timeout)); err != nil {

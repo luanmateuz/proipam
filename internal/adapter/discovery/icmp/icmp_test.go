@@ -1,7 +1,10 @@
 package icmp
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
+	"log/slog"
 	"testing"
 	"time"
 
@@ -85,6 +88,40 @@ func TestDiscoveryICMP_IPAddresses(t *testing.T) {
 	}
 
 	require.Less(t, elapsed, 2*time.Second, "batch must be bounded by a single timeout")
+}
+
+func TestDiscoveryICMP_LogsSendFailures(t *testing.T) {
+	buffer := &bytes.Buffer{}
+	logger := slog.New(slog.NewJSONHandler(buffer, nil))
+
+	discoverer := newTestDiscoverer(t, Options{Timeout: 200 * time.Millisecond, Logger: logger})
+
+	results, err := discoverer.Discovery(context.Background(), []string{"255.255.255.255", "127.0.0.1"})
+
+	require.NoError(t, err, "a send failure is logged, the sweep goes on")
+	require.Len(t, results, 2)
+	require.False(t, results[0].Responded)
+
+	record := map[string]any{}
+	require.NoError(t, json.Unmarshal(buffer.Bytes(), &record), "one WARN record is expected: %s", buffer.String())
+	require.Equal(t, "WARN", record["level"])
+	require.Equal(t, "icmp echo requests could not be sent", record["msg"])
+	require.Equal(t, "icmp", record["component"])
+	require.InDelta(t, 1, record["failed"], 0)
+	require.InDelta(t, 2, record["addresses"], 0)
+	require.NotEmpty(t, record["error"])
+}
+
+func TestDiscoveryICMP_DoesNotLogWhenEverythingIsSent(t *testing.T) {
+	buffer := &bytes.Buffer{}
+	logger := slog.New(slog.NewJSONHandler(buffer, nil))
+
+	discoverer := newTestDiscoverer(t, Options{Timeout: 200 * time.Millisecond, Logger: logger})
+
+	_, err := discoverer.Discovery(context.Background(), []string{"127.0.0.1"})
+
+	require.NoError(t, err)
+	require.Empty(t, buffer.String())
 }
 
 func TestDiscoveryICMP_EmptyInput(t *testing.T) {
