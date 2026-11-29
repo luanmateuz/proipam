@@ -1,9 +1,15 @@
 package http
 
 import (
+	"fmt"
+	"io"
+	"log/slog"
 	"net/http"
+	"runtime/debug"
 	"strings"
 
+	"github.com/gin-contrib/requestid"
+	ginslog "github.com/gin-contrib/slog"
 	"github.com/gin-gonic/gin"
 
 	"github.com/luanmateuz/proipam/internal/adapter/http/dto"
@@ -11,6 +17,8 @@ import (
 )
 
 type Router struct {
+	logger *slog.Logger
+
 	organizationHandler *handler.OrganizationHandler
 	networkHandler      *handler.NetworkHandler
 	subnetHandler       *handler.SubnetHandler
@@ -23,8 +31,9 @@ type Router struct {
 
 const apiPrefix = "/api/"
 
-func NewRouter(organizationHandler *handler.OrganizationHandler, networkHandler *handler.NetworkHandler, subnetHandler *handler.SubnetHandler, ipHandler *handler.IPHandler, discoveryHandler *handler.DiscoveryHandler, uiHandler http.Handler) *Router {
+func NewRouter(logger *slog.Logger, organizationHandler *handler.OrganizationHandler, networkHandler *handler.NetworkHandler, subnetHandler *handler.SubnetHandler, ipHandler *handler.IPHandler, discoveryHandler *handler.DiscoveryHandler, uiHandler http.Handler) *Router {
 	return &Router{
+		logger:              logger.With(slog.String("component", "http")),
 		organizationHandler: organizationHandler,
 		networkHandler:      networkHandler,
 		subnetHandler:       subnetHandler,
@@ -34,11 +43,20 @@ func NewRouter(organizationHandler *handler.OrganizationHandler, networkHandler 
 	}
 }
 
+const requestMessage = "http request"
+
 func (r *Router) Setup() *gin.Engine {
 	// Global router
 	router := gin.New()
 
-	router.Use(gin.Recovery())
+	router.Use(requestid.New())
+	router.Use(ginslog.SetLogger(
+		ginslog.WithLogger(func(ctx *gin.Context, l *slog.Logger) *slog.Logger { return r.logger }),
+		ginslog.WithMessage(requestMessage),
+		ginslog.WithContext(addRequestAttrs),
+		ginslog.WithSkipper(r.skipRequestLog),
+	))
+	router.Use(gin.CustomRecoveryWithWriter(io.Discard, r.recoverPanic))
 
 	v1 := router.Group("/api/v1")
 	{
@@ -91,6 +109,53 @@ func (r *Router) Setup() *gin.Engine {
 	router.NoRoute(r.handleNoRoute)
 
 	return router
+}
+
+// addRequestAttrs adds the request id to the request log record and, when the handler attached an error, uses it as the message.
+func addRequestAttrs(ctx *gin.Context, record *slog.Record) *slog.Record {
+	record.AddAttrs(slog.String("request_id", requestid.Get(ctx)))
+
+	if err := ctx.Errors.Last(); err != nil {
+		record.Message = err.Error()
+	}
+
+	return record
+}
+
+func (r *Router) skipRequestLog(ctx *gin.Context) bool {
+	if !strings.HasPrefix(ctx.Request.URL.Path, apiPrefix) {
+		return true
+	}
+
+	return !r.logger.Enabled(ctx.Request.Context(), statusLevel(ctx.Writer.Status()))
+}
+
+func statusLevel(status int) slog.Level {
+	switch {
+	case status >= http.StatusInternalServerError:
+		return slog.LevelError
+	case status >= http.StatusBadRequest:
+		return slog.LevelWarn
+	default:
+		return slog.LevelInfo
+	}
+}
+
+// recoverPanic logs a panic.
+func (r *Router) recoverPanic(ctx *gin.Context, recovered any) {
+	r.logger.LogAttrs(ctx.Request.Context(), slog.LevelError, "panic recovered",
+		slog.String("panic", fmt.Sprint(recovered)),
+		slog.String("stack", string(debug.Stack())),
+	)
+
+	_ = ctx.Error(fmt.Errorf("panic: %v", recovered))
+
+	ctx.AbortWithStatusJSON(http.StatusInternalServerError, dto.ErrorResponse{
+		Error: dto.ErrorDetail{
+			Code:    "INTERNAL_ERROR",
+			Message: "An unexpected error occurred",
+		},
+	})
 }
 
 func (r *Router) handleNoRoute(ctx *gin.Context) {

@@ -160,7 +160,7 @@ func run(configPath string) error {
 	gin.SetMode(gin.ReleaseMode)
 
 	// Init Router
-	router := httpAdapter.NewRouter(organizationHandler, networkHandler, subnetHandler, ipHandler, discoveryHandler, uiHandler)
+	router := httpAdapter.NewRouter(logger, organizationHandler, networkHandler, subnetHandler, ipHandler, discoveryHandler, uiHandler)
 
 	ginEngine := router.Setup()
 

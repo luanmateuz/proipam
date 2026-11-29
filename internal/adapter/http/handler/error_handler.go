@@ -11,6 +11,8 @@ import (
 )
 
 func handleError(ctx *gin.Context, err error) {
+	_ = ctx.Error(err)
+
 	var statusCode int
 	var code string
 	var message string
