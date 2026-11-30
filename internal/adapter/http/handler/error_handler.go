@@ -24,6 +24,8 @@ func handleError(ctx *gin.Context, err error) {
 		var e2 *ipamErrors.ConflictError
 		var e3 *ipamErrors.ValidationError
 		var e4 *ipamErrors.CoreRuleError
+		var e5 *ipamErrors.UnauthorizedError
+		var e6 *ipamErrors.ForbiddenError
 		switch {
 		case errors.As(err, &e):
 			statusCode = http.StatusNotFound
@@ -53,6 +55,14 @@ func handleError(ctx *gin.Context, err error) {
 			if e4.Rule != "" {
 				details = map[string]any{"rule": e4.Rule}
 			}
+		case errors.As(err, &e5):
+			statusCode = http.StatusUnauthorized
+			code = e5.Code()
+			message = e5.Error()
+		case errors.As(err, &e6):
+			statusCode = http.StatusForbidden
+			code = e6.Code()
+			message = e6.Error()
 		default:
 			statusCode = http.StatusInternalServerError
 			code = "INTERNAL SERVER ERROR"
