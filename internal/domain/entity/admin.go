@@ -6,6 +6,8 @@ import (
 	"github.com/luanmateuz/proipam/pkg/errors"
 )
 
+const DefaultPassword = "proipam"
+
 const (
 	minPasswordBytes = 8
 	maxPasswordBytes = 72

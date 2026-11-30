@@ -23,6 +23,7 @@ import (
 	"github.com/luanmateuz/proipam/internal/adapter/ui"
 	"github.com/luanmateuz/proipam/internal/domain/service"
 	"github.com/luanmateuz/proipam/internal/logging"
+	"github.com/luanmateuz/proipam/internal/usecase/auth"
 	"github.com/luanmateuz/proipam/internal/usecase/discovery"
 	"github.com/luanmateuz/proipam/internal/usecase/ip"
 	"github.com/luanmateuz/proipam/internal/usecase/network"
@@ -34,15 +35,16 @@ const shutdownGracePeriod = 5 * time.Second
 
 func main() {
 	configPath := flag.String("config", "", "path to the config file")
+	resetPassword := flag.Bool("reset-password", false, "restore the administrator password to auth.password")
 	flag.Parse()
 
-	if err := run(*configPath); err != nil {
+	if err := run(*configPath, *resetPassword); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
 }
 
-func run(configPath string) error {
+func run(configPath string, resetPassword bool) error {
 	cfg, err := config.LoadConfig(configPath)
 	if err != nil {
 		return fmt.Errorf("failed to load config: %w", err)
@@ -72,6 +74,24 @@ func run(configPath string) error {
 		_ = sqlDB.Close()
 	}()
 	logger.Info("database initialized")
+
+	adminRepo := repo.NewAdminRepository(db)
+	if resetPassword {
+		if err := auth.NewResetPasswordUseCase(adminRepo, logger).Execute(context.Background(), cfg.Auth.Password); err != nil {
+			return fmt.Errorf("failed to reset the administrator password: %w", err)
+		}
+
+		return nil
+	}
+
+	if !cfg.Auth.Enabled {
+		logger.Warn("authentication is disabled")
+	}
+
+	_, err = auth.NewBoostrapUseCase(adminRepo, logger).Execute(context.Background(), cfg.Auth.Password)
+	if err != nil {
+		return err
+	}
 
 	// Init Repositories
 	organizationRepo := repo.NewOrganizationRepository(db)
