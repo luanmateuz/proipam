@@ -41,7 +41,7 @@ type Auth struct {
 	Enabled    bool          `mapstructure:"enabled"`
 	Username   string        `mapstructure:"username"`
 	Password   string        `mapstructure:"password"`
-	SessionTTL time.Duration `mapstructure:"session_ttl:"`
+	SessionTTL time.Duration `mapstructure:"session_ttl"`
 }
 
 type Config struct {
