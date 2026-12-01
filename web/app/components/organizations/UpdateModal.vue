@@ -2,6 +2,8 @@
 import * as z from 'zod'
 import type { FormError, FormSubmitEvent } from '@nuxt/ui'
 
+const api = useApi()
+
 const props = defineProps<{
   organization: {
     id: number
@@ -64,7 +66,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
   formErrors.value = []
 
   try {
-    await $fetch(`/api/v1/organizations/${props.organization.id}`, {
+    await api(`/api/v1/organizations/${props.organization.id}`, {
       method: 'PUT',
       body: event.data
     })

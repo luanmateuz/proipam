@@ -3,6 +3,8 @@ import * as z from 'zod'
 import type { FormError, FormSubmitEvent } from '@nuxt/ui'
 import type { AllocationStatus, IPAllocation } from '~/types'
 
+const api = useApi()
+
 const props = defineProps<{
   allocation: IPAllocation
   subnetLabel?: string
@@ -81,7 +83,7 @@ async function updateAllocation(event: FormSubmitEvent<Schema>) {
   loading.value = true
 
   try {
-    await $fetch(`/api/v1/ips/${props.allocation.id}`, {
+    await api(`/api/v1/ips/${props.allocation.id}`, {
       method: 'PUT',
       body: event.data
     })

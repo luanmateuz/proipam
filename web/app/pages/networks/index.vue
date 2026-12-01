@@ -6,6 +6,8 @@ import type {
   Organization
 } from '~/types'
 
+const api = useApi()
+
 type NetworkSummaryWithOrg = NetworkSummaryResponse & {
   organization?: Organization
 }
@@ -112,10 +114,10 @@ async function loadData() {
     const { page, limit } = pagination.value
 
     const [networksResponse, organizationsResponse] = await Promise.all([
-      $fetch<NetworksListResponse>(
+      api<NetworksListResponse>(
         `/api/v1/networks?page=${page}&limit=${limit}`
       ),
-      $fetch<{ organizations: Organization[] }>(
+      api<{ organizations: Organization[] }>(
         '/api/v1/organizations?page=1&limit=100'
       )
     ])

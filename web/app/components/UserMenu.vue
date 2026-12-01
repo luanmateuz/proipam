@@ -1,9 +1,29 @@
 <script setup lang="ts">
 import type { DropdownMenuItem } from '@nuxt/ui'
+import type { AdminResponse } from '~/types';
 
 defineProps<{
   collapsed?: boolean
 }>()
+
+const api = useApi()
+const { enabled, admin, loggedIn, logout } = useAuth()
+
+onMounted(() => {
+  loadAdmin()
+})
+
+async function loadAdmin() {
+  if (!enabled.value || !loggedIn.value || admin.value) {
+    return
+  }
+
+  try {
+    admin.value = await api<AdminResponse>('/api/v1/auth/admin')
+  } catch {
+    // A 401 already sent the administrator to the login, the name falls back to Admin.
+  }
+}
 
 const colorMode = useColorMode()
 const appConfig = useAppConfig()
@@ -11,11 +31,14 @@ const appConfig = useAppConfig()
 const colors = ['gray', 'red', 'orange', 'amber', 'yellow', 'lime', 'green', 'emerald', 'teal', 'cyan', 'sky', 'blue', 'indigo', 'violet', 'purple', 'fuchsia', 'pink', 'rose']
 const neutrals = ['slate', 'gray', 'zinc', 'neutral', 'stone', 'taupe', 'mauve', 'mist', 'olive']
 
-const user = ref({
-  name: 'Admin',
-  avatar: {
-    // src: '',
-    alt: 'A'
+const user = computed(() => {
+  const name = admin.value?.username ?? 'Admin'
+
+  return {
+    name,
+    avatar: {
+      alt: name.charAt(0).toUpperCase()
+    }
   }
 })
 
@@ -94,10 +117,15 @@ const items = computed<DropdownMenuItem[][]>(() => ([[{
       e.preventDefault()
     }
   }]
-}], [{
-  label: 'Log out',
-  icon: 'i-lucide-log-out'
-}]]))
+}],
+...(enabled.value
+  ? [[{
+    label: 'Log out',
+    icon: 'i-lucide-log-out',
+    onSelect: () => logout(),
+  }]]
+  : []),
+]))
 </script>
 
 <template>

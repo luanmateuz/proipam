@@ -2,6 +2,8 @@
 import * as z from 'zod'
 import type { FormError, FormSubmitEvent } from '@nuxt/ui'
 
+const api = useApi()
+
 const schema = z.object({
   name: z
     .string()
@@ -61,7 +63,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
   formErrors.value = []
 
   try {
-    await $fetch('/api/v1/organizations', {
+    await api('/api/v1/organizations', {
       method: 'POST',
       body: event.data
     })

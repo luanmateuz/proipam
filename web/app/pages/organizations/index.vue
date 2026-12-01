@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { Organization, OrganizationsResponse } from '~/types'
 
+const api = useApi()
+
 const { getApiError } = useApiError()
 
 const organizations = ref<Organization[]>([])
@@ -65,7 +67,7 @@ async function loadOrganizations() {
       query.set('active', 'true')
     }
 
-    const response = await $fetch<OrganizationsResponse>(
+    const response = await api<OrganizationsResponse>(
       `/api/v1/organizations?${query.toString()}`
     )
 

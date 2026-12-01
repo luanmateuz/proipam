@@ -7,6 +7,8 @@ import type {
   SubnetsResponse
 } from '~/types'
 
+const api = useApi()
+
 const route = useRoute()
 const { getApiError } = useApiError()
 
@@ -116,7 +118,7 @@ onMounted(() => {
 
 async function loadSubnets() {
   try {
-    const response = await $fetch<SubnetsResponse>(
+    const response = await api<SubnetsResponse>(
       '/api/v1/subnets?page=1&limit=100'
     )
 
@@ -145,7 +147,7 @@ async function loadAllocations() {
       query.set('subnetId', String(subnetFilter.value))
     }
 
-    const response = await $fetch<IPAllocationsResponse>(
+    const response = await api<IPAllocationsResponse>(
       `/api/v1/ips?${query.toString()}`
     )
 

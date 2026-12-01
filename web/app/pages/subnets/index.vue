@@ -2,6 +2,8 @@
 import type { TableColumn } from '@nuxt/ui'
 import type { SubnetSummaryResponse, SubnetsResponse } from '~/types'
 
+const api = useApi()
+
 const { getApiError } = useApiError()
 const { formatUtilization, utilizationColor } = useUtilization()
 
@@ -78,7 +80,7 @@ async function loadData() {
   try {
     const { page, limit } = pagination.value
 
-    const response = await $fetch<SubnetsResponse>(
+    const response = await api<SubnetsResponse>(
       `/api/v1/subnets?page=${page}&limit=${limit}`
     )
 
