@@ -25,6 +25,7 @@ import (
 	"github.com/luanmateuz/proipam/internal/domain/service"
 	"github.com/luanmateuz/proipam/internal/logging"
 	"github.com/luanmateuz/proipam/internal/ports"
+	"github.com/luanmateuz/proipam/internal/usecase/audit"
 	"github.com/luanmateuz/proipam/internal/usecase/auth"
 	"github.com/luanmateuz/proipam/internal/usecase/discovery"
 	"github.com/luanmateuz/proipam/internal/usecase/ip"
@@ -97,31 +98,32 @@ func run(configPath string, resetPassword bool) error {
 
 	// Init Services
 	ipCalculator := service.NewIPCalculator()
+	auditRecorder := audit.NewRecorder(repo.NewTransactor(db), repo.NewAuditRepository(db), logger)
 
 	// Init UseCases
-	createOrganizationUC := organization.NewCreateOrganizationUseCase(organizationRepo)
+	createOrganizationUC := organization.NewCreateOrganizationUseCase(organizationRepo, auditRecorder)
 	getOrganizationUC := organization.NewGetOrganizationUseCase(organizationRepo)
 	listOrganizationUC := organization.NewListOrganizationUseCase(organizationRepo)
-	updateOrganizationUC := organization.NewUpdateOrganizationUseCase(organizationRepo)
-	deleteOrganizationUC := organization.NewDeleteOrganizationUseCase(organizationRepo)
+	updateOrganizationUC := organization.NewUpdateOrganizationUseCase(organizationRepo, auditRecorder)
+	deleteOrganizationUC := organization.NewDeleteOrganizationUseCase(organizationRepo, auditRecorder)
 
-	createNetworkUC := network.NewCreateNetworkUseCase(networkRepo, organizationRepo)
+	createNetworkUC := network.NewCreateNetworkUseCase(networkRepo, organizationRepo, auditRecorder)
 	getNetworkUC := network.NewGetNetworkUseCase(networkRepo, ipRepo, ipCalculator)
 	listNetworkUC := network.NewListNetworkUseCase(networkRepo, subnetRepo, ipRepo, ipCalculator)
-	deleteNetworkUC := network.NewDeleteNetworkUseCase(networkRepo)
-	updateNetworkUC := network.NewUpdateNetworkUseCase(networkRepo)
+	deleteNetworkUC := network.NewDeleteNetworkUseCase(networkRepo, auditRecorder)
+	updateNetworkUC := network.NewUpdateNetworkUseCase(networkRepo, auditRecorder)
 
-	createSubnetUC := subnet.NewCreateSubnetUseCase(networkRepo, subnetRepo)
+	createSubnetUC := subnet.NewCreateSubnetUseCase(networkRepo, subnetRepo, auditRecorder)
 	getSubnetUC := subnet.NewGetSubnetUseCase(subnetRepo, networkRepo, ipRepo, ipCalculator)
 	listSubnetUC := subnet.NewListSubnetUseCase(subnetRepo, ipRepo, ipCalculator)
-	deleteSubnetUC := subnet.NewDeleteSubnetUseCase(subnetRepo)
-	updateSubnetUC := subnet.NewUpdateSubnetUseCase(subnetRepo)
+	deleteSubnetUC := subnet.NewDeleteSubnetUseCase(subnetRepo, auditRecorder)
+	updateSubnetUC := subnet.NewUpdateSubnetUseCase(subnetRepo, auditRecorder)
 
-	allocateIPUC := ip.NewAllocateIPUseCase(ipRepo, subnetRepo, ipCalculator)
-	releaseIPUC := ip.NewReleaseIPUseCase(ipRepo)
+	allocateIPUC := ip.NewAllocateIPUseCase(ipRepo, subnetRepo, ipCalculator, auditRecorder)
+	releaseIPUC := ip.NewReleaseIPUseCase(ipRepo, auditRecorder)
 	listIPUC := ip.NewListIPUseCase(ipRepo, subnetRepo)
 	getIPUC := ip.NewGetIPUseCase(ipRepo, subnetRepo, networkRepo)
-	updateIPUC := ip.NewUpdateIPUseCase(ipRepo, subnetRepo, ipCalculator)
+	updateIPUC := ip.NewUpdateIPUseCase(ipRepo, subnetRepo, ipCalculator, auditRecorder)
 	listSubnetIPsUC := ip.NewListSubnetIPsUseCase(ipRepo, subnetRepo, discoveryRepo, ipCalculator)
 
 	logger.Info("use cases initialized")
