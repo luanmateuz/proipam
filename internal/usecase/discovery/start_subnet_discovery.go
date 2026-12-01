@@ -8,6 +8,7 @@ import (
 	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/domain/service"
 	"github.com/luanmateuz/proipam/internal/ports"
+	"github.com/luanmateuz/proipam/internal/usecase/audit"
 	"github.com/luanmateuz/proipam/pkg/errors"
 )
 
@@ -35,6 +36,7 @@ type StartSubnetDiscoveryUseCase struct {
 	registry      *Registry
 	options       Options
 	logger        *slog.Logger
+	audit         *audit.Recorder
 }
 
 func NewStartSubnetDiscoveryUseCase(
@@ -45,6 +47,7 @@ func NewStartSubnetDiscoveryUseCase(
 	registry *Registry,
 	options Options,
 	logger *slog.Logger,
+	recorder *audit.Recorder,
 ) *StartSubnetDiscoveryUseCase {
 	return &StartSubnetDiscoveryUseCase{
 		subnetRepo:    subnetRepo,
@@ -54,6 +57,7 @@ func NewStartSubnetDiscoveryUseCase(
 		registry:      registry,
 		options:       options,
 		logger:        logger.With(slog.String("component", "discovery")),
+		audit:         recorder,
 	}
 }
 
@@ -84,7 +88,15 @@ func (uc *StartSubnetDiscoveryUseCase) Execute(ctx context.Context, input StartS
 		return nil, errors.NewConflictError("discovery", "a discovery sweep is already running for this subnet")
 	}
 
-	go uc.sweep(context.WithoutCancel(ctx), subnet.ID, addresses)
+	// Recorded after Begin, so a refused sweep records nothing. No sweep runs without
+	// its start event.
+	if err := uc.recordStart(ctx, subnet, len(addresses)); err != nil {
+		uc.registry.Fail(subnet.ID, "failed to record the audit event")
+		return nil, err
+	}
+
+	// WithoutCancel keeps the values of the request, such as the author of the events.
+	go uc.sweep(context.WithoutCancel(ctx), subnet, addresses)
 
 	return &StartSubnetDiscoveryOutput{
 		Subnet: subnet,
@@ -105,16 +117,40 @@ func (uc *StartSubnetDiscoveryUseCase) discoverableAddresses(subnet *entity.Subn
 	return addresses
 }
 
-func (uc *StartSubnetDiscoveryUseCase) sweep(ctx context.Context, subnetID int, addresses []string) {
-	ctx, cancel := context.WithTimeout(ctx, uc.sweepDeadline(len(addresses)))
+func (uc *StartSubnetDiscoveryUseCase) sweep(ctx context.Context, subnet *entity.Subnet, addresses []string) {
+	sweepCtx, cancel := context.WithTimeout(ctx, uc.sweepDeadline(len(addresses)))
 	defer cancel()
 
-	logger := uc.logger.With(slog.Int("subnet_id", subnetID))
+	logger := uc.logger.With(slog.Int("subnet_id", subnet.ID))
 
 	startedAt := time.Now()
-	totalResponded := 0
 
-	logger.LogAttrs(ctx, slog.LevelInfo, "discovery sweep started", slog.Int("addresses", len(addresses)))
+	logger.LogAttrs(sweepCtx, slog.LevelInfo, "discovery sweep started",
+		slog.Int("addresses", len(addresses)),
+	)
+
+	respondedIPs, err := uc.discoverAll(sweepCtx, logger, subnet.ID, addresses)
+	duration := time.Since(startedAt)
+
+	if err != nil {
+		uc.registry.Fail(subnet.ID, err.Error())
+	} else {
+		uc.registry.Complete(subnet.ID)
+		logger.LogAttrs(sweepCtx, slog.LevelInfo, "discovery sweep finished",
+			slog.Int("addresses", len(addresses)),
+			slog.Int("responded", len(respondedIPs)),
+			slog.Duration("duration", duration.Round(time.Millisecond)),
+		)
+	}
+
+	// ctx and not sweepCtx: the event is recorded even when the sweep ran out of time.
+	uc.recordFinish(ctx, logger, subnet, len(addresses), respondedIPs, duration, err)
+}
+
+// discoverAll pings the addresses in batches and saves each batch. It returns the
+// addresses that responded, including those of the batches saved before an error.
+func (uc *StartSubnetDiscoveryUseCase) discoverAll(ctx context.Context, logger *slog.Logger, subnetID int, addresses []string) ([]string, error) {
+	respondedIPs := make([]string, 0)
 
 	batchSize := uc.options.BatchSize
 	if batchSize < 1 {
@@ -126,19 +162,20 @@ func (uc *StartSubnetDiscoveryUseCase) sweep(ctx context.Context, subnetID int, 
 
 		results, err := uc.discoverer.Discovery(ctx, addresses[start:end])
 		if err != nil {
-			uc.registry.Fail(subnetID, err.Error())
-			logger.LogAttrs(ctx, slog.LevelError, "discovery sweep failed while discovering", slog.String("error", err.Error()))
-			return
+			logger.LogAttrs(ctx, slog.LevelError, "discovery sweep failed while discovering",
+				slog.String("error", err.Error()),
+			)
+			return respondedIPs, err
 		}
 
 		discoveredAt := time.Now()
-		responded := 0
+		var batchResponded []string
 
 		ips := make([]*entity.IPDiscovery, 0, len(results))
 
 		for _, result := range results {
 			if result.Responded {
-				responded++
+				batchResponded = append(batchResponded, result.IPAddress)
 			}
 
 			ips = append(ips, &entity.IPDiscovery{
@@ -151,18 +188,21 @@ func (uc *StartSubnetDiscoveryUseCase) sweep(ctx context.Context, subnetID int, 
 		}
 
 		if err := uc.discoveryRepo.InsertDiscovery(ctx, ips); err != nil {
-			uc.registry.Fail(subnetID, err.Error())
-			logger.LogAttrs(ctx, slog.LevelError, "discovery sweep failed while saving", slog.String("error", err.Error()))
-			return
+			logger.LogAttrs(ctx, slog.LevelError, "discovery sweep failed while saving",
+				slog.String("error", err.Error()),
+			)
+			return respondedIPs, err
 		}
 
-		totalResponded += responded
-		uc.registry.Progress(subnetID, len(results), responded)
-		logger.LogAttrs(ctx, slog.LevelDebug, "discovery batch finished", slog.Int("discovered", len(results)), slog.Int("responded", responded))
+		respondedIPs = append(respondedIPs, batchResponded...)
+		uc.registry.Progress(subnetID, len(results), len(batchResponded))
+		logger.LogAttrs(ctx, slog.LevelDebug, "discovery batch finished",
+			slog.Int("discovered", len(results)),
+			slog.Int("responded", len(batchResponded)),
+		)
 	}
 
-	uc.registry.Complete(subnetID)
-	logger.LogAttrs(ctx, slog.LevelInfo, "discovery sweep finished", slog.Int("addresses", len(addresses)), slog.Int("responded", totalResponded), slog.Duration("duration", time.Since(startedAt).Round(time.Millisecond)))
+	return respondedIPs, nil
 }
 
 func (uc *StartSubnetDiscoveryUseCase) sweepDeadline(addressCount int) time.Duration {
