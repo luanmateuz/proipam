@@ -16,6 +16,7 @@ import (
 
 	"github.com/luanmateuz/proipam/config"
 	"github.com/luanmateuz/proipam/database"
+	jwt "github.com/luanmateuz/proipam/internal/adapter/auth/jwt"
 	discoveryICMP "github.com/luanmateuz/proipam/internal/adapter/discovery/icmp"
 	httpAdapter "github.com/luanmateuz/proipam/internal/adapter/http"
 	"github.com/luanmateuz/proipam/internal/adapter/http/handler"
@@ -23,6 +24,7 @@ import (
 	"github.com/luanmateuz/proipam/internal/adapter/ui"
 	"github.com/luanmateuz/proipam/internal/domain/service"
 	"github.com/luanmateuz/proipam/internal/logging"
+	"github.com/luanmateuz/proipam/internal/ports"
 	"github.com/luanmateuz/proipam/internal/usecase/auth"
 	"github.com/luanmateuz/proipam/internal/usecase/discovery"
 	"github.com/luanmateuz/proipam/internal/usecase/ip"
@@ -82,15 +84,6 @@ func run(configPath string, resetPassword bool) error {
 		}
 
 		return nil
-	}
-
-	if !cfg.Auth.Enabled {
-		logger.Warn("authentication is disabled")
-	}
-
-	_, err = auth.NewBoostrapUseCase(adminRepo, logger).Execute(context.Background(), cfg.Auth.Password)
-	if err != nil {
-		return err
 	}
 
 	// Init Repositories
@@ -162,6 +155,11 @@ func run(configPath string, resetPassword bool) error {
 	getDiscoveryUC := discovery.NewGetSubnetDiscoveryUseCase(subnetRepo, discoveryRepo, discoveryRegistry, discoveryEnabled)
 
 	// Init Handlers
+	authHandler, err := newAuthHandler(context.Background(), cfg.Auth, adminRepo, logger)
+	if err != nil {
+		return err
+	}
+
 	organizationHandler := handler.NewOrganizationHandler(createOrganizationUC, getOrganizationUC, listOrganizationUC, updateOrganizationUC, deleteOrganizationUC)
 	networkHandler := handler.NewNetworkHandler(createNetworkUC, getNetworkUC, listNetworkUC, deleteNetworkUC, updateNetworkUC)
 	subnetHandler := handler.NewSubnetHandler(createSubnetUC, getSubnetUC, listSubnetUC, deleteSubnetUC, updateSubnetUC)
@@ -180,7 +178,7 @@ func run(configPath string, resetPassword bool) error {
 	gin.SetMode(gin.ReleaseMode)
 
 	// Init Router
-	router := httpAdapter.NewRouter(logger, organizationHandler, networkHandler, subnetHandler, ipHandler, discoveryHandler, uiHandler)
+	router := httpAdapter.NewRouter(logger, authHandler, organizationHandler, networkHandler, subnetHandler, ipHandler, discoveryHandler, uiHandler)
 
 	ginEngine := router.Setup()
 
@@ -193,6 +191,31 @@ func run(configPath string, resetPassword bool) error {
 	logger.Info("application initialized")
 
 	return runServer(srv, logger, cfg.Server.Port, uiHandler != nil)
+}
+
+func newAuthHandler(ctx context.Context, cfg config.Auth, adminRepo ports.AdminRepository, logger *slog.Logger) (*handler.AuthHandler, error) {
+	if !cfg.Enabled {
+		logger.Warn("authentication is disabled")
+		return handler.NewAdminHandler(false, nil, nil, nil, nil), nil
+	}
+
+	admin, err := auth.NewBoostrapUseCase(adminRepo, logger).Execute(ctx, cfg.Password)
+	if err != nil {
+		return nil, err
+	}
+
+	tokens, err := jwt.New(admin.SigningKey)
+	if err != nil {
+		return nil, err
+	}
+
+	logger.Warn("authentication is enabled")
+	return handler.NewAdminHandler(true,
+		auth.NewAuthenticateUseCase(adminRepo, tokens, cfg.Username),
+		auth.NewLoginUseCase(adminRepo, tokens, cfg.Username, cfg.SessionTTL),
+		auth.NewGetAdminUseCase(adminRepo, cfg.Username),
+		auth.NewChangePasswordUseCase(adminRepo, tokens, cfg.Username, cfg.SessionTTL, logger),
+	), nil
 }
 
 func runServer(srv *http.Server, logger *slog.Logger, port int, uiEnabled bool) error {

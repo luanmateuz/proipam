@@ -1,8 +1,11 @@
 package dto
 
 import (
+	"time"
+
 	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/domain/service"
+	authUC "github.com/luanmateuz/proipam/internal/usecase/auth"
 	discoveryUC "github.com/luanmateuz/proipam/internal/usecase/discovery"
 	ipUC "github.com/luanmateuz/proipam/internal/usecase/ip"
 	networkUC "github.com/luanmateuz/proipam/internal/usecase/network"
@@ -348,5 +351,34 @@ func MapStartDiscoveryToResponse(output *discoveryUC.StartSubnetDiscoveryOutput)
 		Subnet:  MapSubnetToResponse(output.Subnet),
 		Enabled: true,
 		Scan:    MapDiscoveryScanToResponse(output.Scan),
+	}
+}
+
+type AuthStatusResponse struct {
+	Enabled bool `json:"enabled"`
+}
+
+type SessionResponse struct {
+	Token     string `json:"token"`
+	ExpiresAt string `json:"expiresAt"`
+}
+
+type AdminResponse struct {
+	Username        string `json:"username"`
+	DefaultPassword bool   `json:"defaultPassword"`
+	// TODO: API Token
+}
+
+func MapSessionToResponse(output *authUC.SessionOutput) SessionResponse {
+	return SessionResponse{
+		Token:     output.Token,
+		ExpiresAt: output.ExpiresAt.Format(time.RFC3339),
+	}
+}
+
+func MapAdminToResponse(output *authUC.GetAdminOutput) AdminResponse {
+	return AdminResponse{
+		Username:        output.Username,
+		DefaultPassword: output.DefaultPassword,
 	}
 }

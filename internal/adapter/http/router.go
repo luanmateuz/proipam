@@ -19,6 +19,7 @@ import (
 type Router struct {
 	logger *slog.Logger
 
+	authHandler         *handler.AuthHandler
 	organizationHandler *handler.OrganizationHandler
 	networkHandler      *handler.NetworkHandler
 	subnetHandler       *handler.SubnetHandler
@@ -31,9 +32,10 @@ type Router struct {
 
 const apiPrefix = "/api/"
 
-func NewRouter(logger *slog.Logger, organizationHandler *handler.OrganizationHandler, networkHandler *handler.NetworkHandler, subnetHandler *handler.SubnetHandler, ipHandler *handler.IPHandler, discoveryHandler *handler.DiscoveryHandler, uiHandler http.Handler) *Router {
+func NewRouter(logger *slog.Logger, authHandler *handler.AuthHandler, organizationHandler *handler.OrganizationHandler, networkHandler *handler.NetworkHandler, subnetHandler *handler.SubnetHandler, ipHandler *handler.IPHandler, discoveryHandler *handler.DiscoveryHandler, uiHandler http.Handler) *Router {
 	return &Router{
 		logger:              logger.With(slog.String("component", "http")),
+		authHandler:         authHandler,
 		organizationHandler: organizationHandler,
 		networkHandler:      networkHandler,
 		subnetHandler:       subnetHandler,
@@ -58,8 +60,22 @@ func (r *Router) Setup() *gin.Engine {
 	))
 	router.Use(gin.CustomRecoveryWithWriter(io.Discard, r.recoverPanic))
 
-	v1 := router.Group("/api/v1")
+	public := router.Group("/api/v1")
 	{
+		public.GET("/auth/status", r.authHandler.Status)
+		public.POST("/auth/login", r.authHandler.Login)
+	}
+
+	v1 := router.Group("/api/v1", r.authHandler.RequireAuth)
+	{
+		// Authentication routes
+		auth := v1.Group("auth")
+		{
+			auth.GET("/admin", r.authHandler.GetAdmin)
+			auth.PUT("/password", r.authHandler.ChangePassword)
+			// TODO: API Token
+		}
+
 		// Organizations routes
 		organizations := v1.Group("organizations")
 		{
