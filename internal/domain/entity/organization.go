@@ -16,14 +16,14 @@ func NormalizeOrganizationCode(code string) string {
 
 // Organization represents a top-level organizational unit that owns IP's network block.
 type Organization struct {
-	ID          int
-	Name        string
-	Code        string
-	Description string
-	Contact     string // Responsible
-	Active      bool
-	CreatedAt   time.Time
-	UpdatedAt   time.Time
+	ID          int       `json:"id"`
+	Name        string    `json:"name"`
+	Code        string    `json:"code"`
+	Description string    `json:"description"`
+	Contact     string    `json:"contact"` // Responsible
+	Active      bool      `json:"active"`
+	CreatedAt   time.Time `json:"createdAt"`
+	UpdatedAt   time.Time `json:"updatedAt"`
 }
 
 // NewOrganization creates a new organization.

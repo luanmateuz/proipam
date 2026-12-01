@@ -9,14 +9,14 @@ import (
 )
 
 type Network struct {
-	ID             int
-	OrganizationID int
-	Network        string // Network Block
-	CIDR           int
-	Description    string
-	Tags           []string
-	CreatedAt      time.Time
-	UpdatedAt      time.Time
+	ID             int       `json:"id"`
+	OrganizationID int       `json:"organizationId"`
+	Network        string    `json:"network"` // Network Block
+	CIDR           int       `json:"cidr"`
+	Description    string    `json:"description"`
+	Tags           []string  `json:"tags"`
+	CreatedAt      time.Time `json:"createdAt"`
+	UpdatedAt      time.Time `json:"updatedAt"`
 }
 
 func NewNetwork(organizationID int, networkBlock string, cidr int, description string, tags []string) (*Network, error) {
