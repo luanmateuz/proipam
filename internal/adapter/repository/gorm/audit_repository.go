@@ -1,0 +1,133 @@
+package gorm
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+
+	"github.com/luanmateuz/proipam/internal/adapter/repository/gorm/model"
+	"github.com/luanmateuz/proipam/internal/domain/entity"
+	"github.com/luanmateuz/proipam/internal/ports"
+	domainErrors "github.com/luanmateuz/proipam/pkg/errors"
+	"gorm.io/gorm"
+)
+
+type auditRepository struct {
+	db *gorm.DB
+}
+
+func NewAuditRepository(db *gorm.DB) ports.AuditRepository {
+	return &auditRepository{db: db}
+}
+
+func (r *auditRepository) Insert(ctx context.Context, event *entity.AuditEvent) error {
+	gormModel := domainToAuditModel(event)
+
+	if err := conn(ctx, r.db).Create(gormModel).Error; err != nil {
+		return domainErrors.NewInternalError("failed to insert audit event", err)
+	}
+
+	event.ID = gormModel.ID
+
+	return nil
+}
+
+func (r *auditRepository) List(ctx context.Context, filter ports.AuditFilter, limit, offset int) ([]*entity.AuditEvent, int64, error) {
+	filtered := func() *gorm.DB {
+		query := conn(ctx, r.db).Model(&model.AuditLog{})
+
+		if filter.ResourceType != "" {
+			query = query.Where("resource_type = ?", string(filter.ResourceType))
+		}
+
+		if filter.ResourceID > 0 {
+			query = query.Where("resource_id = ?", filter.ResourceID)
+		}
+
+		if filter.Action != "" {
+			query = query.Where("action = ?", string(filter.Action))
+		}
+
+		return query
+	}
+
+	var total int64
+	if err := filtered().Count(&total).Error; err != nil {
+		return nil, 0, domainErrors.NewInternalError("failed to count audit events", err)
+	}
+
+	var rows []model.AuditLog
+
+	err := filtered().Omit("before", "after").Order("occurred_at DESC, id DESC").Limit(limit).Offset(offset).Find(&rows).Error
+	if err != nil {
+		return nil, 0, domainErrors.NewInternalError("failed to list audit events", err)
+	}
+
+	events := make([]*entity.AuditEvent, 0, len(rows))
+	for index := range rows {
+		events = append(events, auditModelToDomain(&rows[index]))
+	}
+
+	return events, total, nil
+}
+
+func (r *auditRepository) FindByID(ctx context.Context, id int) (*entity.AuditEvent, error) {
+	var gormModel model.AuditLog
+
+	err := conn(ctx, r.db).Where("id = ?", id).First(&gormModel).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, domainErrors.NewNotFoundError(id, "audit event")
+		}
+
+		return nil, domainErrors.NewInternalError("failed to find audit event", err)
+	}
+
+	return auditModelToDomain(&gormModel), nil
+}
+
+func domainToAuditModel(event *entity.AuditEvent) *model.AuditLog {
+	return &model.AuditLog{
+		ID:           event.ID,
+		OccurredAt:   event.OccurredAt.UTC(),
+		Actor:        event.Actor,
+		Credential:   string(event.Credential),
+		Action:       string(event.Action),
+		ResourceType: string(event.ResourceType),
+		ResourceID:   event.ResourceID,
+		Before:       snapshotToColumn(event.Before),
+		After:        snapshotToColumn(event.After),
+	}
+}
+
+func auditModelToDomain(gormModel *model.AuditLog) *entity.AuditEvent {
+	return &entity.AuditEvent{
+		ID:           gormModel.ID,
+		OccurredAt:   gormModel.OccurredAt.UTC(),
+		Actor:        gormModel.Actor,
+		Credential:   entity.AuditCredential(gormModel.Credential),
+		Action:       entity.AuditAction(gormModel.Action),
+		ResourceType: entity.AuditResourceType(gormModel.ResourceType),
+		ResourceID:   gormModel.ResourceID,
+		Before:       columnToSnapshot(gormModel.Before),
+		After:        columnToSnapshot(gormModel.After),
+	}
+}
+
+func snapshotToColumn(snapshot json.RawMessage) *string {
+	if len(snapshot) == 0 {
+		return nil
+	}
+
+	value := string(snapshot)
+
+	return &value
+}
+
+func columnToSnapshot(column *string) json.RawMessage {
+	if column == nil {
+		return nil
+	}
+
+	return json.RawMessage(*column)
+}

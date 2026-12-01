@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"strings"
 	"time"
 
 	"gorm.io/driver/sqlite"
@@ -22,7 +23,7 @@ func Initialize(config config.Database, log *slog.Logger) (*gorm.DB, error) {
 		log = slog.Default()
 	}
 
-	db, err := gorm.Open(sqlite.Open(config.Path), &gorm.Config{
+	db, err := gorm.Open(sqlite.Open(dsn(config.Path)), &gorm.Config{
 		Logger:         gormLogger(log),
 		TranslateError: true,
 	})
@@ -40,6 +41,15 @@ func Initialize(config config.Database, log *slog.Logger) (*gorm.DB, error) {
 	)
 
 	return db, nil
+}
+
+func dsn(path string) string {
+	separator := "?"
+	if strings.Contains(path, "?") {
+		separator = "&"
+	}
+
+	return path + separator + "_txlock=immediate"
 }
 
 func gormLogger(log *slog.Logger) logger.Interface {
@@ -65,6 +75,7 @@ func runMigrations(db *gorm.DB) error {
 		&model.IP{},
 		&model.IPDiscovery{},
 		&model.Admin{},
+		&model.AuditLog{},
 	); err != nil {
 		return err
 	}

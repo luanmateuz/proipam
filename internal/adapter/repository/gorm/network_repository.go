@@ -24,7 +24,7 @@ func NewNetworkRepository(db *gorm.DB) ports.NetworkRepository {
 func (r *networkRepository) Create(ctx context.Context, network *entity.Network) error {
 	gormModel := domainToNetworkModel(network)
 
-	if err := r.db.WithContext(ctx).Create(gormModel).Error; err != nil {
+	if err := conn(ctx, r.db).Create(gormModel).Error; err != nil {
 		if errors.Is(err, gorm.ErrDuplicatedKey) {
 			return domainErrors.NewConflictError("network", "a network block with this network and ciddr already exists for this organization")
 		}
@@ -44,7 +44,7 @@ func (r *networkRepository) Create(ctx context.Context, network *entity.Network)
 func (r *networkRepository) FindByID(ctx context.Context, id int) (*entity.Network, error) {
 	var gormModel model.Network
 
-	err := r.db.WithContext(ctx).Where("id = ?", id).First(&gormModel).Error
+	err := conn(ctx, r.db).Where("id = ?", id).First(&gormModel).Error
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, domainErrors.NewNotFoundError(id, "network")
@@ -61,12 +61,12 @@ func (r *networkRepository) FindAll(ctx context.Context, limit, offset int) ([]*
 	var total int64
 
 	// Get total count
-	if err := r.db.WithContext(ctx).Model(&model.Network{}).Count(&total).Error; err != nil {
+	if err := conn(ctx, r.db).Model(&model.Network{}).Count(&total).Error; err != nil {
 		return nil, 0, domainErrors.NewInternalError("failed to count networks", err)
 	}
 
 	// Get paginated results
-	err := r.db.WithContext(ctx).Limit(limit).Offset(offset).Find(&gormModels).Error
+	err := conn(ctx, r.db).Limit(limit).Offset(offset).Find(&gormModels).Error
 	if err != nil {
 		return nil, 0, domainErrors.NewInternalError("failed to find networks", err)
 	}
@@ -86,7 +86,7 @@ func (r *networkRepository) FindAll(ctx context.Context, limit, offset int) ([]*
 func (r *networkRepository) FindByOrganizationID(ctx context.Context, organizationID int) ([]*entity.Network, error) {
 	var gormModels []model.Network
 
-	err := r.db.WithContext(ctx).Where("organization_id = ?", organizationID).Find(&gormModels).Error
+	err := conn(ctx, r.db).Where("organization_id = ?", organizationID).Find(&gormModels).Error
 	if err != nil {
 		return nil, domainErrors.NewInternalError("failed to find network blocks by organization", err)
 	}
@@ -107,7 +107,7 @@ func (r *networkRepository) FindByOrganizationID(ctx context.Context, organizati
 func (r *networkRepository) Update(ctx context.Context, network *entity.Network) error {
 	gormModel := domainToNetworkModel(network)
 
-	result := r.db.WithContext(ctx).Model(&model.Network{}).Where("id = ?", network.ID).Updates(map[string]any{
+	result := conn(ctx, r.db).Model(&model.Network{}).Where("id = ?", network.ID).Updates(map[string]any{
 		"description": gormModel.Description,
 		"tags":        gormModel.Tags,
 		"updated_at":  gormModel.UpdatedAt,
@@ -125,7 +125,7 @@ func (r *networkRepository) Update(ctx context.Context, network *entity.Network)
 }
 
 func (r *networkRepository) Delete(ctx context.Context, id int) error {
-	result := r.db.WithContext(ctx).Delete(&model.Network{}, "id = ?", id)
+	result := conn(ctx, r.db).Delete(&model.Network{}, "id = ?", id)
 	if result.Error != nil {
 		return domainErrors.NewInternalError("failed to delete network block", result.Error)
 	}
@@ -140,7 +140,7 @@ func (r *networkRepository) Delete(ctx context.Context, id int) error {
 func (r *networkRepository) CountSubnets(ctx context.Context, blockID int) (int64, error) {
 	var count int64
 
-	err := r.db.WithContext(ctx).Model(&model.Subnet{}).Where("network_id = ?", blockID).Count(&count).Error
+	err := conn(ctx, r.db).Model(&model.Subnet{}).Where("network_id = ?", blockID).Count(&count).Error
 	if err != nil {
 		return 0, domainErrors.NewInternalError("failed to count subnets", err)
 	}
@@ -151,7 +151,7 @@ func (r *networkRepository) CountSubnets(ctx context.Context, blockID int) (int6
 func (r *networkRepository) ExistsByNetworkCIDR(ctx context.Context, organizationID int, network string, cidr int) (bool, error) {
 	var count int64
 
-	err := r.db.WithContext(ctx).Model(&model.Network{}).Where("organization_id = ? AND network = ? AND cidr = ?", organizationID, network, cidr).Count(&count).Error
+	err := conn(ctx, r.db).Model(&model.Network{}).Where("organization_id = ? AND network = ? AND cidr = ?", organizationID, network, cidr).Count(&count).Error
 	if err != nil {
 		return false, domainErrors.NewInternalError("failed to check network block existence by network/cidr", err)
 	}

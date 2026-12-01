@@ -23,7 +23,7 @@ func NewIPRepository(db *gorm.DB) ports.IPRepository {
 func (r *ipRepository) Create(ctx context.Context, ip *entity.IP) error {
 	gormModel := domainToIPModel(ip)
 
-	if err := r.db.WithContext(ctx).Create(gormModel).Error; err != nil {
+	if err := conn(ctx, r.db).Create(gormModel).Error; err != nil {
 		if errors.Is(err, gorm.ErrDuplicatedKey) {
 			return domainErrors.NewConflictError("ip", "ip address is already allocated in this subnet")
 		}
@@ -52,7 +52,7 @@ func (r *ipRepository) Update(ctx context.Context, ip *entity.IP) error {
 		"updated_at":  gormModel.UpdatedAt,
 	}
 
-	result := r.db.WithContext(ctx).Model(&model.IP{}).Where("id = ?", ip.ID).Updates(updates)
+	result := conn(ctx, r.db).Model(&model.IP{}).Where("id = ?", ip.ID).Updates(updates)
 	if result.Error != nil {
 		if errors.Is(result.Error, gorm.ErrDuplicatedKey) {
 			return domainErrors.NewConflictError("ip", "ip address is already allocated in this subnet")
@@ -69,7 +69,7 @@ func (r *ipRepository) Update(ctx context.Context, ip *entity.IP) error {
 }
 
 func (r *ipRepository) Delete(ctx context.Context, id int) error {
-	result := r.db.WithContext(ctx).Delete(&model.IP{}, "id = ?", id)
+	result := conn(ctx, r.db).Delete(&model.IP{}, "id = ?", id)
 	if result.Error != nil {
 		return domainErrors.NewInternalError("failed to delete ip allocation", result.Error)
 	}
@@ -84,7 +84,7 @@ func (r *ipRepository) Delete(ctx context.Context, id int) error {
 func (r *ipRepository) FindByID(ctx context.Context, id int) (*entity.IP, error) {
 	var gormModel model.IP
 
-	err := r.db.WithContext(ctx).Where("id = ?", id).First(&gormModel).Error
+	err := conn(ctx, r.db).Where("id = ?", id).First(&gormModel).Error
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, domainErrors.NewNotFoundError(id, "ip")
@@ -100,12 +100,12 @@ func (r *ipRepository) FindBySubnetID(ctx context.Context, subnetID, limit, offs
 	var gormModels []model.IP
 	var total int64
 
-	err := r.db.WithContext(ctx).Model(&model.IP{}).Where("subnet_id = ?", subnetID).Count(&total).Error
+	err := conn(ctx, r.db).Model(&model.IP{}).Where("subnet_id = ?", subnetID).Count(&total).Error
 	if err != nil {
 		return nil, 0, domainErrors.NewInternalError("failed to count ip allocations for subnet", err)
 	}
 
-	err = r.db.WithContext(ctx).
+	err = conn(ctx, r.db).
 		Where("subnet_id = ?", subnetID).
 		Order("created_at DESC").
 		Limit(limit).
@@ -130,7 +130,7 @@ func (r *ipRepository) FindBySubnetIDAndIPAddresses(ctx context.Context, subnetI
 
 	var gormModels []model.IP
 
-	err := r.db.WithContext(ctx).Where("subnet_id = ? AND ip_address IN ?", subnetID, ipAddresses).Find(&gormModels).Error
+	err := conn(ctx, r.db).Where("subnet_id = ? AND ip_address IN ?", subnetID, ipAddresses).Find(&gormModels).Error
 	if err != nil {
 		return nil, domainErrors.NewInternalError("failed to find ip allocations by address", err)
 	}
@@ -147,12 +147,12 @@ func (r *ipRepository) FindAll(ctx context.Context, limit, offset int) ([]*entit
 	var gormModels []model.IP
 	var total int64
 
-	err := r.db.WithContext(ctx).Model(&model.IP{}).Count(&total).Error
+	err := conn(ctx, r.db).Model(&model.IP{}).Count(&total).Error
 	if err != nil {
 		return nil, 0, domainErrors.NewInternalError("failed to count ip allocations", err)
 	}
 
-	err = r.db.WithContext(ctx).Order("created_at DESC").Limit(limit).Offset(offset).Find(&gormModels).Error
+	err = conn(ctx, r.db).Order("created_at DESC").Limit(limit).Offset(offset).Find(&gormModels).Error
 	if err != nil {
 		return nil, 0, domainErrors.NewInternalError("failed to find ip allocations", err)
 	}
@@ -168,7 +168,7 @@ func (r *ipRepository) FindAll(ctx context.Context, limit, offset int) ([]*entit
 func (r *ipRepository) ExistsInSubnet(ctx context.Context, subnetID int, ipAddress string) (bool, error) {
 	var count int64
 
-	err := r.db.WithContext(ctx).Model(&model.IP{}).Where("subnet_id = ? AND ip_address = ?", subnetID, ipAddress).Count(&count).Error
+	err := conn(ctx, r.db).Model(&model.IP{}).Where("subnet_id = ? AND ip_address = ?", subnetID, ipAddress).Count(&count).Error
 	if err != nil {
 		return false, domainErrors.NewInternalError("failed to check IP existence in subnet", err)
 	}
@@ -179,7 +179,7 @@ func (r *ipRepository) ExistsInSubnet(ctx context.Context, subnetID int, ipAddre
 func (r *ipRepository) CountByNetworkBlockID(ctx context.Context, networkID int) (int64, error) {
 	var count int64
 
-	err := r.db.WithContext(ctx).Model(&entity.IP{}).Joins("JOIN subnets ON subnets.id = ips.subnet_id").Where("subnets.network_id = ?", networkID).Count(&count).Error
+	err := conn(ctx, r.db).Model(&entity.IP{}).Joins("JOIN subnets ON subnets.id = ips.subnet_id").Where("subnets.network_id = ?", networkID).Count(&count).Error
 	if err != nil {
 		return 0, domainErrors.NewInternalError("failed to count ip allocations by network block", err)
 	}
@@ -200,7 +200,7 @@ func (r *ipRepository) CountByStatusForSubnetIDs(ctx context.Context, subnetIDs 
 		Total    int
 	}
 
-	err := r.db.WithContext(ctx).Model(&model.IP{}).Select("subnet_id, status, COUNT(*) AS total").Where("subnet_id IN ?", subnetIDs).Group("subnet_id, status").Scan(&rows).Error
+	err := conn(ctx, r.db).Model(&model.IP{}).Select("subnet_id, status, COUNT(*) AS total").Where("subnet_id IN ?", subnetIDs).Group("subnet_id, status").Scan(&rows).Error
 	if err != nil {
 		return nil, domainErrors.NewInternalError("failed to count ip allocations by status", err)
 	}
