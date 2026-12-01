@@ -73,7 +73,8 @@ func (r *Router) Setup() *gin.Engine {
 		{
 			auth.GET("/admin", r.authHandler.GetAdmin)
 			auth.PUT("/password", r.authHandler.ChangePassword)
-			// TODO: API Token
+			auth.POST("/api-token", r.authHandler.GenerateAPIToken)
+			auth.DELETE("/api-token", r.authHandler.DisableAPIToken)
 		}
 
 		// Organizations routes

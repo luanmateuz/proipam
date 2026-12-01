@@ -196,7 +196,7 @@ func run(configPath string, resetPassword bool) error {
 func newAuthHandler(ctx context.Context, cfg config.Auth, adminRepo ports.AdminRepository, logger *slog.Logger) (*handler.AuthHandler, error) {
 	if !cfg.Enabled {
 		logger.Warn("authentication is disabled")
-		return handler.NewAdminHandler(false, nil, nil, nil, nil), nil
+		return handler.NewAdminHandler(false, nil, nil, nil, nil, nil, nil), nil
 	}
 
 	admin, err := auth.NewBoostrapUseCase(adminRepo, logger).Execute(ctx, cfg.Password)
@@ -215,6 +215,8 @@ func newAuthHandler(ctx context.Context, cfg config.Auth, adminRepo ports.AdminR
 		auth.NewLoginUseCase(adminRepo, tokens, cfg.Username, cfg.SessionTTL),
 		auth.NewGetAdminUseCase(adminRepo, cfg.Username),
 		auth.NewChangePasswordUseCase(adminRepo, tokens, cfg.Username, cfg.SessionTTL, logger),
+		auth.NewGenerateAPITokenUseCase(adminRepo, tokens, cfg.Username, logger),
+		auth.NewDisabledAPITokenUseCase(adminRepo, logger),
 	), nil
 }
 

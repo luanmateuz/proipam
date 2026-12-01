@@ -358,15 +358,27 @@ type AuthStatusResponse struct {
 	Enabled bool `json:"enabled"`
 }
 
+// SessionResponse is a session token, returned by the login and the password change.
 type SessionResponse struct {
 	Token     string `json:"token"`
 	ExpiresAt string `json:"expiresAt"`
 }
 
+// APITokenResponse is returned once, when the API Token is generated.
+type APITokenResponse struct {
+	Token     string `json:"token"`
+	CreatedAt string `json:"createdAt"`
+}
+
+// APITokenInfoResponse describe the active API Token, without the token itself.
+type APITokenInfoResponse struct {
+	CreatedAt string `json:"createdAt"`
+}
+
 type AdminResponse struct {
-	Username        string `json:"username"`
-	DefaultPassword bool   `json:"defaultPassword"`
-	// TODO: API Token
+	Username        string                `json:"username"`
+	DefaultPassword bool                  `json:"defaultPassword"`
+	APIToken        *APITokenInfoResponse `json:"apiToken"`
 }
 
 func MapSessionToResponse(output *authUC.SessionOutput) SessionResponse {
@@ -377,8 +389,14 @@ func MapSessionToResponse(output *authUC.SessionOutput) SessionResponse {
 }
 
 func MapAdminToResponse(output *authUC.GetAdminOutput) AdminResponse {
-	return AdminResponse{
+	response := AdminResponse{
 		Username:        output.Username,
 		DefaultPassword: output.DefaultPassword,
 	}
+
+	if output.APITokenCreatedAt != nil {
+		response.APIToken = &APITokenInfoResponse{CreatedAt: output.APITokenCreatedAt.Format(time.RFC3339)}
+	}
+
+	return response
 }

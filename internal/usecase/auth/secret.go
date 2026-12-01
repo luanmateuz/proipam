@@ -2,6 +2,7 @@ package auth
 
 import (
 	"crypto/rand"
+	"encoding/hex"
 	"fmt"
 
 	"golang.org/x/crypto/bcrypt"
@@ -36,4 +37,13 @@ func randomBytes(size int) ([]byte, error) {
 	}
 
 	return buffer, nil
+}
+
+func randomID(size int) (string, error) {
+	buffer, err := randomBytes(size)
+	if err != nil {
+		return "", err
+	}
+
+	return hex.EncodeToString(buffer), nil
 }

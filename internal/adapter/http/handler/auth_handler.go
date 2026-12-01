@@ -3,6 +3,7 @@ package handler
 import (
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 
@@ -19,16 +20,19 @@ type AuthHandler struct {
 	loginUC          *auth.LoginUseCase
 	getAdminUC       *auth.GetAdminUseCase
 	changePasswordUC *auth.ChangePasswordUseCase
-	// TODO: API Token
+	generateTokenUC  *auth.GenerateAPITokenUseCase
+	disableTokenUC   *auth.DisableAPITokenUseCase
 }
 
-func NewAdminHandler(enabled bool, authenticateUC *auth.AuthenticateUseCase, loginUC *auth.LoginUseCase, getAdminUC *auth.GetAdminUseCase, changePasswordUC *auth.ChangePasswordUseCase) *AuthHandler {
+func NewAdminHandler(enabled bool, authenticateUC *auth.AuthenticateUseCase, loginUC *auth.LoginUseCase, getAdminUC *auth.GetAdminUseCase, changePasswordUC *auth.ChangePasswordUseCase, generateTokenUC *auth.GenerateAPITokenUseCase, disableTokenUC *auth.DisableAPITokenUseCase) *AuthHandler {
 	return &AuthHandler{
 		enabled:          enabled,
 		authenticateUC:   authenticateUC,
 		loginUC:          loginUC,
 		getAdminUC:       getAdminUC,
 		changePasswordUC: changePasswordUC,
+		generateTokenUC:  generateTokenUC,
+		disableTokenUC:   disableTokenUC,
 	}
 }
 
@@ -136,7 +140,37 @@ func (h *AuthHandler) ChangePassword(ctx *gin.Context) {
 	ctx.JSON(http.StatusOK, dto.MapSessionToResponse(output))
 }
 
-// TODO: API Token (POST/DELETE)
+// GenerateAPIToken handles POST /auth/api-token.
+func (h *AuthHandler) GenerateAPIToken(ctx *gin.Context) {
+	if !h.requireEnabled(ctx) {
+		return
+	}
+
+	output, err := h.generateTokenUC.Execute(ctx.Request.Context())
+	if err != nil {
+		handleError(ctx, err)
+		return
+	}
+
+	ctx.JSON(http.StatusCreated, dto.APITokenResponse{
+		Token:     output.Token,
+		CreatedAt: output.CreatedAt.Format(time.RFC3339),
+	})
+}
+
+// DisableAPIToken handles DELETE /auth/api-token.
+func (h *AuthHandler) DisableAPIToken(ctx *gin.Context) {
+	if !h.requireEnabled(ctx) {
+		return
+	}
+
+	if err := h.disableTokenUC.Execute(ctx.Request.Context()); err != nil {
+		handleError(ctx, err)
+		return
+	}
+
+	ctx.Status(http.StatusNoContent)
+}
 
 func (h *AuthHandler) requireEnabled(ctx *gin.Context) bool {
 	if h.enabled {
