@@ -7,6 +7,7 @@ import (
 
 	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/ports"
+	"github.com/luanmateuz/proipam/internal/usecase/audit"
 	"github.com/luanmateuz/proipam/pkg/errors"
 )
 
@@ -41,29 +42,50 @@ func (uc *BootstrapUseCase) Execute(ctx context.Context, configPassword string) 
 type ResetPasswordUseCase struct {
 	adminRepo ports.AdminRepository
 	logger    *slog.Logger
+	audit     *audit.Recorder
 }
 
-func NewResetPasswordUseCase(adminRepo ports.AdminRepository, logger *slog.Logger) *ResetPasswordUseCase {
-	return &ResetPasswordUseCase{adminRepo: adminRepo, logger: logger}
+func NewResetPasswordUseCase(adminRepo ports.AdminRepository, logger *slog.Logger, recorder *audit.Recorder) *ResetPasswordUseCase {
+	return &ResetPasswordUseCase{
+		adminRepo: adminRepo,
+		logger:    logger,
+		audit:     recorder,
+	}
 }
 
 func (uc *ResetPasswordUseCase) Execute(ctx context.Context, configPassword string) error {
-	admin, created, err := ensureAdmin(ctx, uc.adminRepo, configPassword)
-	if err != nil {
-		return err
-	}
+	ctx = audit.CLIContext(ctx)
 
-	if !created {
+	err := uc.audit.Run(ctx, func(ctx context.Context) (*entity.AuditEvent, error) {
+		admin, created, err := ensureAdmin(ctx, uc.adminRepo, configPassword)
+		if err != nil {
+			return nil, err
+		}
+
+		if created {
+			return audit.Created(entity.AuditAdmin, adminResourceID, snapshotAdmin(admin))
+		}
+
+		before, err := audit.Snapshot(snapshotAdmin(admin))
+		if err != nil {
+			return nil, err
+		}
+
 		hash, err := hashPassword(configPassword)
 		if err != nil {
-			return err
+			return nil, err
 		}
 
 		admin.SetPassword(hash, configPassword == "proipam")
 
 		if err := uc.adminRepo.Save(ctx, admin); err != nil {
-			return err
+			return nil, err
 		}
+
+		return audit.Updated(entity.AuditAdmin, adminResourceID, before, snapshotAdmin(admin))
+	})
+	if err != nil {
+		return err
 	}
 
 	uc.logger.LogAttrs(ctx, slog.LevelInfo, "administrator password reset to the password of the config file")

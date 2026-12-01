@@ -78,15 +78,6 @@ func run(configPath string, resetPassword bool) error {
 	}()
 	logger.Info("database initialized")
 
-	adminRepo := repo.NewAdminRepository(db)
-	if resetPassword {
-		if err := auth.NewResetPasswordUseCase(adminRepo, logger).Execute(context.Background(), cfg.Auth.Password); err != nil {
-			return fmt.Errorf("failed to reset the administrator password: %w", err)
-		}
-
-		return nil
-	}
-
 	// Init Repositories
 	organizationRepo := repo.NewOrganizationRepository(db)
 	networkRepo := repo.NewNetworkRepository(db)
@@ -99,6 +90,15 @@ func run(configPath string, resetPassword bool) error {
 	// Init Services
 	ipCalculator := service.NewIPCalculator()
 	auditRecorder := audit.NewRecorder(repo.NewTransactor(db), repo.NewAuditRepository(db), logger)
+
+	adminRepo := repo.NewAdminRepository(db)
+	if resetPassword {
+		if err := auth.NewResetPasswordUseCase(adminRepo, logger, auditRecorder).Execute(context.Background(), cfg.Auth.Password); err != nil {
+			return fmt.Errorf("failed to reset the administrator password: %w", err)
+		}
+
+		return nil
+	}
 
 	// Init UseCases
 	createOrganizationUC := organization.NewCreateOrganizationUseCase(organizationRepo, auditRecorder)
@@ -157,7 +157,7 @@ func run(configPath string, resetPassword bool) error {
 	getDiscoveryUC := discovery.NewGetSubnetDiscoveryUseCase(subnetRepo, discoveryRepo, discoveryRegistry, discoveryEnabled)
 
 	// Init Handlers
-	authHandler, err := newAuthHandler(context.Background(), cfg.Auth, adminRepo, logger)
+	authHandler, err := newAuthHandler(context.Background(), cfg.Auth, adminRepo, auditRecorder, logger)
 	if err != nil {
 		return err
 	}
@@ -195,7 +195,7 @@ func run(configPath string, resetPassword bool) error {
 	return runServer(srv, logger, cfg.Server.Port, uiHandler != nil)
 }
 
-func newAuthHandler(ctx context.Context, cfg config.Auth, adminRepo ports.AdminRepository, logger *slog.Logger) (*handler.AuthHandler, error) {
+func newAuthHandler(ctx context.Context, cfg config.Auth, adminRepo ports.AdminRepository, recorder *audit.Recorder, logger *slog.Logger) (*handler.AuthHandler, error) {
 	if !cfg.Enabled {
 		logger.Warn("authentication is disabled")
 		return handler.NewAdminHandler(false, nil, nil, nil, nil, nil, nil), nil
@@ -216,9 +216,9 @@ func newAuthHandler(ctx context.Context, cfg config.Auth, adminRepo ports.AdminR
 		auth.NewAuthenticateUseCase(adminRepo, tokens, cfg.Username),
 		auth.NewLoginUseCase(adminRepo, tokens, cfg.Username, cfg.SessionTTL),
 		auth.NewGetAdminUseCase(adminRepo, cfg.Username),
-		auth.NewChangePasswordUseCase(adminRepo, tokens, cfg.Username, cfg.SessionTTL, logger),
-		auth.NewGenerateAPITokenUseCase(adminRepo, tokens, cfg.Username, logger),
-		auth.NewDisabledAPITokenUseCase(adminRepo, logger),
+		auth.NewChangePasswordUseCase(adminRepo, tokens, cfg.Username, cfg.SessionTTL, logger, recorder),
+		auth.NewGenerateAPITokenUseCase(adminRepo, tokens, cfg.Username, logger, recorder),
+		auth.NewDisabledAPITokenUseCase(adminRepo, logger, recorder),
 	), nil
 }
 
