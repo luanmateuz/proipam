@@ -3,6 +3,8 @@ import * as z from 'zod'
 import type { FormError, FormSubmitEvent } from '@nuxt/ui'
 import type { Organization, OrganizationsResponse } from '~/types'
 
+const api = useApi()
+
 const schema = z.object({
   organizationId: z.unknown(),
   // .number()
@@ -89,7 +91,7 @@ function resetForm() {
 
 async function loadOrganizations() {
   try {
-    const response = await $fetch<OrganizationsResponse>(
+    const response = await api<OrganizationsResponse>(
       '/api/v1/organizations'
     )
 
@@ -105,7 +107,7 @@ async function createNetworkBlock(
   formErrors.value = []
 
   try {
-    await $fetch('/api/v1/networks', {
+    await api('/api/v1/networks', {
       method: 'POST',
       body: event.data
     })

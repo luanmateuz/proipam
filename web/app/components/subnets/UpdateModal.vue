@@ -2,6 +2,8 @@
 import * as z from 'zod'
 import type { FormError, FormSubmitEvent } from '@nuxt/ui'
 
+const api = useApi()
+
 const props = defineProps<{
   subnet: {
     id: number
@@ -85,7 +87,7 @@ async function updateSubnetSubmit(
   loading.value = true
 
   try {
-    await $fetch(`/api/v1/subnets/${props.subnet.id}`, {
+    await api(`/api/v1/subnets/${props.subnet.id}`, {
       method: 'PUT',
       body: event.data
     })

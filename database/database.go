@@ -64,6 +64,7 @@ func runMigrations(db *gorm.DB) error {
 		&model.Subnet{},
 		&model.IP{},
 		&model.IPDiscovery{},
+		&model.Admin{},
 	); err != nil {
 		return err
 	}

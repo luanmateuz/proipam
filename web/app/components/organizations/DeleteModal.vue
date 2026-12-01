@@ -5,6 +5,8 @@ withDefaults(defineProps<{
   name: 'Undefined'
 })
 
+const api = useApi()
+
 const route = useRoute()
 const toast = useToast()
 
@@ -18,7 +20,7 @@ async function onSubmit() {
   try {
     const id = route.params.id
 
-    await $fetch(`/api/v1/organizations/${id}`, {
+    await api(`/api/v1/organizations/${id}`, {
       method: 'DELETE',
     })
     navigateTo('/organizations')

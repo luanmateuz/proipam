@@ -15,6 +15,16 @@ log:
   # stdout, stderr or path to file
   output: stdout
 
+auth:
+  # Env: PROIPAM_AUTH_ENABLED
+  enabled: true
+  # Env: PROIPAM_AUTH_USERNAME
+  username: admin
+  # Env: PROIPAM_AUTH_PASSWORD
+  password: proipam
+  # Env: PROIPAM_AUTH_SESSION_TTL
+  session_ttl: 12h
+
 server:
   # Env: PROIPAM_SERVER_PORT
   port: 8080

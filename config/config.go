@@ -37,9 +37,17 @@ type Discovery struct {
 	Privileged   bool          `mapstructure:"privileged"`
 }
 
+type Auth struct {
+	Enabled    bool          `mapstructure:"enabled"`
+	Username   string        `mapstructure:"username"`
+	Password   string        `mapstructure:"password"`
+	SessionTTL time.Duration `mapstructure:"session_ttl"`
+}
+
 type Config struct {
 	Database  Database  `mapstructure:"database"`
 	Log       Log       `mapstructure:"log"`
+	Auth      Auth      `mapstructure:"auth"`
 	Server    Server    `mapstructure:"server"`
 	Discovery Discovery `mapstructure:"discovery"`
 }
@@ -49,11 +57,19 @@ const (
 	envPrefix  = "PROIPAM"
 
 	defaultDatabasePath = "./ipam.db"
-	defaultServerPort   = 8080
 
 	defaultLogLevel  = "info"
 	defaultLogFormat = "text"
 	defaultLogOutput = "stdout"
+
+	defaultAuthEnabled    = true
+	defaultAuthUsername   = "admin"
+	defaultAuthPassword   = "proipam"
+	defaultAuthSessionTTL = 12 * time.Hour
+	minAuthSessionTTL     = time.Minute
+	maxAuthPasswordBytes  = 72
+
+	defaultServerPort = 8080
 
 	defaultDiscoveryEnabled      = false
 	defaultDiscoveryTimeout      = 2 * time.Second
@@ -71,6 +87,10 @@ func LoadConfig(path string) (*Config, error) {
 	v.SetDefault("log.level", defaultLogLevel)
 	v.SetDefault("log.format", defaultLogFormat)
 	v.SetDefault("log.output", defaultLogOutput)
+	v.SetDefault("auth.enabled", defaultAuthEnabled)
+	v.SetDefault("auth.username", defaultAuthUsername)
+	v.SetDefault("auth.password", defaultAuthPassword)
+	v.SetDefault("auth.session_ttl", defaultAuthSessionTTL)
 	v.SetDefault("server.port", defaultServerPort)
 	v.SetDefault("discovery.enabled", defaultDiscoveryEnabled)
 	v.SetDefault("discovery.timeout", defaultDiscoveryTimeout)
@@ -86,6 +106,10 @@ func LoadConfig(path string) (*Config, error) {
 		"log.level",
 		"log.format",
 		"log.output",
+		"auth.enabled",
+		"auth.username",
+		"auth.password",
+		"auth.session_ttl",
 		"server.port",
 		"discovery.enabled",
 		"discovery.timeout",
@@ -144,6 +168,22 @@ func (c *Config) validate() error {
 
 	if strings.TrimSpace(c.Log.Output) == "" {
 		return errors.New("log.output must be stdout, stderr or the path of log file")
+	}
+
+	if strings.TrimSpace(c.Auth.Username) == "" {
+		return errors.New("auth.username must not be empty")
+	}
+
+	if c.Auth.Password == "" {
+		return errors.New("auth.password must not be empty")
+	}
+
+	if len(c.Auth.Password) > maxAuthPasswordBytes {
+		return fmt.Errorf("auth.password must not exceed %d bytes", maxAuthPasswordBytes)
+	}
+
+	if c.Auth.SessionTTL < minAuthSessionTTL {
+		return fmt.Errorf("auth.session_ttl is %s, must be at least %s", c.Auth.SessionTTL, minAuthSessionTTL)
 	}
 
 	if c.Server.Port < 1 || c.Server.Port > 65535 {

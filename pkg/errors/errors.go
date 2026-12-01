@@ -124,3 +124,39 @@ func NewCoreRuleError(rule, message string) *CoreRuleError {
 		Message: message,
 	}
 }
+
+// UnauthorizedError represents a missing or invalid credential.
+type UnauthorizedError struct {
+	Message string
+}
+
+func (e *UnauthorizedError) Error() string {
+	return "unauthorized: " + e.Message
+}
+
+func (e *UnauthorizedError) Code() string {
+	return "UNAUTHORIZED"
+}
+
+// NewUnauthorizedError creates a new unauthorized error.
+func NewUnauthorizedError(message string) *UnauthorizedError {
+	return &UnauthorizedError{Message: message}
+}
+
+// ForbiddenError represents a valid credential that is not allowed to do operation.
+type ForbiddenError struct {
+	Message string
+}
+
+func (e *ForbiddenError) Error() string {
+	return "forbidden: " + e.Message
+}
+
+func (e *ForbiddenError) Code() string {
+	return "FORBIDDEN"
+}
+
+// NewForbiddenError creates a new forbidden error.
+func NewForbiddenError(message string) *ForbiddenError {
+	return &ForbiddenError{Message: message}
+}

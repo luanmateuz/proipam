@@ -51,3 +51,13 @@ type UpdateIPRequest struct {
 	Note       string `json:"note"`
 	Status     string `json:"status" binding:"required,oneof=reserved assigned"`
 }
+
+type LoginRequest struct {
+	Username string `json:"username" binding:"required"`
+	Password string `json:"password" binding:"required"`
+}
+
+type ChangePassword struct {
+	CurrentPassword string `json:"currentPassword" binding:"required"`
+	NewPassword     string `json:"newPassword" binding:"required"`
+}

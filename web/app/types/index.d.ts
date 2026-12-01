@@ -204,3 +204,28 @@ export interface SubnetAddressesResponse {
   page: number
   limit: number
 }
+
+/** Response of GET /auth/status, public. */
+export interface AuthStatusResponse {
+  enabled: boolean
+}
+
+/** Session token returned by POST /auth/login and PUT /auth/password. */
+export interface SessionResponse {
+  token: string
+  expiresAt: string
+}
+
+/** Response of GET /auth/admin. The API token itself is never returned here. */
+export interface AdminResponse {
+  username: string
+  defaultPassword: boolean
+  apiToken: { createdAt: string } | null
+}
+
+/** Response of POST /auth/api-token. The token is shown once and never again. */
+export interface APITokenResponse {
+  token: string
+  createdAt: string
+}
+

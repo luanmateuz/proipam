@@ -9,6 +9,8 @@ const props = withDefaults(defineProps<{
   redirectTo: undefined
 })
 
+const api = useApi()
+
 const emit = defineEmits<{
   released: []
 }>()
@@ -23,7 +25,7 @@ async function releaseIP() {
   releasing.value = true
 
   try {
-    await $fetch(`/api/v1/ips/${props.id}`, {
+    await api(`/api/v1/ips/${props.id}`, {
       method: 'DELETE'
     })
 

@@ -13,6 +13,8 @@ import type {
   SubnetStatistics
 } from '~/types'
 
+const api = useApi()
+
 interface IPMapItem {
   address: string
   status: 'available' | 'assigned' | 'reserved' | 'network' | 'broadcast'
@@ -199,7 +201,7 @@ function cancelDiscoveryPoll() {
 
 async function loadDiscovery() {
   try {
-    discovery.value = await $fetch<SubnetDiscoveryResponse>(
+    discovery.value = await api<SubnetDiscoveryResponse>(
       `/api/v1/subnets/${route.params.id}/discovery`
     )
   } catch (error) {
@@ -227,7 +229,7 @@ async function startDiscovery() {
   startingDiscovery.value = true
 
   try {
-    discovery.value = await $fetch<SubnetDiscoveryResponse>(
+    discovery.value = await api<SubnetDiscoveryResponse>(
       `/api/v1/subnets/${route.params.id}/discovery`,
       { method: 'POST' }
     )
@@ -253,7 +255,7 @@ async function loadAddresses() {
   try {
     const { page, limit } = addressPagination.value
 
-    const response = await $fetch<SubnetAddressesResponse>(
+    const response = await api<SubnetAddressesResponse>(
       `/api/v1/subnets/${route.params.id}/ips?page=${page}&limit=${limit}`
     )
 
@@ -275,7 +277,7 @@ async function loadSubnetData() {
 
   try {
     const id = route.params.id
-    const response = await $fetch<SubnetDetailResponse>(`/api/v1/subnets/${id}`)
+    const response = await api<SubnetDetailResponse>(`/api/v1/subnets/${id}`)
 
     if (!response?.subnet) {
       throw new Error('API did not return subnet data')

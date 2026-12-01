@@ -3,6 +3,8 @@ import * as z from 'zod'
 import type { FormError, FormSubmitEvent } from '@nuxt/ui'
 import type { NetworksListResponse } from '~/types'
 
+const api = useApi()
+
 const schema = z.object({
   networkId: z.unknown(),
 
@@ -95,7 +97,7 @@ function resetForm() {
 
 async function loadNetworks() {
   try {
-    const response = await $fetch<NetworksListResponse>(
+    const response = await api<NetworksListResponse>(
       '/api/v1/networks?page=1&limit=100'
     )
 
@@ -114,7 +116,7 @@ async function createSubnet(
   formErrors.value = []
 
   try {
-    await $fetch('/api/v1/subnets', {
+    await api('/api/v1/subnets', {
       method: 'POST',
       body: event.data
     })

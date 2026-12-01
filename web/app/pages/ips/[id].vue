@@ -9,6 +9,8 @@ import type {
   SubnetStatistics
 } from '~/types'
 
+const api = useApi()
+
 const route = useRoute()
 const { getApiError } = useApiError()
 
@@ -43,7 +45,7 @@ async function loadAllocation() {
   notFound.value = false
 
   try {
-    const response = await $fetch<IPAllocationDetailResponse>(
+    const response = await api<IPAllocationDetailResponse>(
       `/api/v1/ips/${route.params.id}`
     )
 
@@ -79,7 +81,7 @@ async function loadAllocation() {
  */
 async function loadSubnetStatistics(subnetId: number) {
   try {
-    const response = await $fetch<SubnetDetailResponse>(
+    const response = await api<SubnetDetailResponse>(
       `/api/v1/subnets/${subnetId}`
     )
 

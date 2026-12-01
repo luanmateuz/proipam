@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { Organization } from '~/types'
 
+const api = useApi()
+
 const route = useRoute()
 const { getApiError } = useApiError()
 
@@ -29,7 +31,7 @@ async function loadOrganizationData() {
   try {
     const id = route.params.id
 
-    const response = await $fetch<Organization>(`/api/v1/organizations/${id}`)
+    const response = await api<Organization>(`/api/v1/organizations/${id}`)
 
     organization.value = response
   } catch (error) {

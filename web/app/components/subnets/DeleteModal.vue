@@ -5,6 +5,8 @@ withDefaults(defineProps<{
   subnetName: 'Undefined'
 })
 
+const api = useApi()
+
 const route = useRoute()
 const toast = useToast()
 
@@ -18,7 +20,7 @@ async function onSubmit() {
   try {
     const id = route.params.id
 
-    await $fetch(`/api/v1/subnets/${id}`, {
+    await api(`/api/v1/subnets/${id}`, {
       method: 'DELETE',
     })
 

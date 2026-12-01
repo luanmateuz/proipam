@@ -3,6 +3,8 @@ import * as z from 'zod'
 import type { FormError, FormSubmitEvent } from '@nuxt/ui'
 import type { AllocationStatus, SubnetsResponse } from '~/types'
 
+const api = useApi()
+
 const props = defineProps<{
   subnetId?: number
   ipAddress?: string
@@ -101,7 +103,7 @@ function resetForm() {
 
 async function loadSubnets() {
   try {
-    const response = await $fetch<SubnetsResponse>(
+    const response = await api<SubnetsResponse>(
       '/api/v1/subnets?page=1&limit=100'
     )
 
@@ -119,7 +121,7 @@ async function allocateIP(event: FormSubmitEvent<Schema>) {
   loading.value = true
 
   try {
-    await $fetch('/api/v1/ips', {
+    await api('/api/v1/ips', {
       method: 'POST',
       body: event.data
     })

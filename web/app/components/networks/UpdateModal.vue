@@ -3,6 +3,8 @@ import * as z from 'zod'
 import type { FormError, FormSubmitEvent } from '@nuxt/ui'
 import type { Organization, OrganizationsResponse } from '~/types'
 
+const api = useApi()
+
 const props = defineProps<{
   network: {
     id: number
@@ -105,7 +107,7 @@ onMounted(() => {
 
 async function loadOrganizations() {
   try {
-    const response = await $fetch<OrganizationsResponse>(
+    const response = await api<OrganizationsResponse>(
       '/api/v1/organizations'
     )
 
@@ -127,7 +129,7 @@ async function updateNetworkBlockSubmit(
   }
 
   try {
-    await $fetch(`/api/v1/networks/${props.network.id}`, {
+    await api(`/api/v1/networks/${props.network.id}`, {
       method: 'PUT',
       body: data
     })
