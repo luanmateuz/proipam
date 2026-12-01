@@ -3,8 +3,9 @@ package gorm
 import (
 	"context"
 
-	"github.com/luanmateuz/proipam/internal/ports"
 	"gorm.io/gorm"
+
+	"github.com/luanmateuz/proipam/internal/ports"
 )
 
 type txKey struct{}

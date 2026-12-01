@@ -5,11 +5,12 @@ import (
 	"encoding/json"
 	"errors"
 
+	"gorm.io/gorm"
+
 	"github.com/luanmateuz/proipam/internal/adapter/repository/gorm/model"
 	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/ports"
 	domainErrors "github.com/luanmateuz/proipam/pkg/errors"
-	"gorm.io/gorm"
 )
 
 type auditRepository struct {
