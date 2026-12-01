@@ -1,11 +1,19 @@
-import type { SessionResponse, AdminResponse, AuthStatusResponse} from '~/types'
+import type { SessionResponse, AdminResponse, AuthStatusResponse } from '~/types'
+import type { Ref } from 'vue'
 
 const TOKEN_KEY = "proipam.token"
 
-export function useAuth() {
-  const token = useLocalStorage<string>(TOKEN_KEY, '')
+let sessionToken: Ref<string> | null = null
 
-  const enabled = useState<boolean|null>('auth.enabled', () => null)
+function useSessionToken(): Ref<string> {
+  sessionToken ??= useLocalStorage<string>(TOKEN_KEY, '', { flush: 'sync' })
+  return sessionToken
+}
+
+export function useAuth() {
+  const token = useSessionToken()
+
+  const enabled = useState<boolean | null>('auth.enabled', () => null)
   const admin = useState<AdminResponse | null>('auth.admin', () => null)
 
   const loggedIn = computed(() => token.value !== '')
@@ -19,10 +27,10 @@ export function useAuth() {
     return enabled.value
   }
 
-  async function login(username:string, password: string) {
+  async function login(username: string, password: string) {
     const session = await $fetch<SessionResponse>('/api/v1/auth/login', {
       method: "POST",
-      body: {username, password}
+      body: { username, password }
     })
 
     token.value = session.token

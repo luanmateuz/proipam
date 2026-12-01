@@ -1,7 +1,8 @@
 <script setup lang="ts">
 const open = ref(false)
+const { enabled } = useAuth()
 
-const links = [{
+const ipamLinks = [{
   label: 'Dashboard',
   icon: 'i-heroicons-chart-bar',
   to: '/',
@@ -37,6 +38,16 @@ const links = [{
     open.value = false
   }
 }]
+
+// Administrator page exists only when authenticated is enabled.
+const links = computed(() => enabled.value ? [...ipamLinks, {
+  label: 'Administrator',
+  icon: 'i-lucide-user-cog',
+  to: '/admin',
+  onSelect: () => {
+    open.value = false
+  }
+}] : ipamLinks)
 </script>
 
 <template>
@@ -54,11 +65,11 @@ class="bg-elevated/25"
 
       <template #default="{ collapsed }">
         <UNavigationMenu
-          :collapsed="collapsed"
-          :items="links"
-          orientation="vertical"
-          tooltip
-          popover />
+:collapsed="collapsed"
+:items="links"
+orientation="vertical"
+tooltip
+popover />
       </template>
 
       <template #footer="{ collapsed }">
