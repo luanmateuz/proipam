@@ -325,7 +325,7 @@ async function loadAllocations(subnetId: number): Promise<IPAllocation[]> {
   let total = 0
 
   do {
-    const response = await $fetch<IPAllocationsResponse>(
+    const response = await api<IPAllocationsResponse>(
       `/api/v1/ips?subnetId=${subnetId}&page=${page}&limit=${pageSize}`
     )
 
