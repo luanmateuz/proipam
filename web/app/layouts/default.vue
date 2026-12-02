@@ -37,6 +37,13 @@ const ipamLinks = [{
   onSelect: () => {
     open.value = false
   }
+}, {
+  label: 'Audit Logs',
+  icon: 'i-lucide-scroll-text',
+  to: '/audit',
+  onSelect: () => {
+    open.value = false
+  }
 }]
 
 // Administrator page exists only when authenticated is enabled.
