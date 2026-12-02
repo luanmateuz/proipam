@@ -89,7 +89,8 @@ func run(configPath string, resetPassword bool) error {
 
 	// Init Services
 	ipCalculator := service.NewIPCalculator()
-	auditRecorder := audit.NewRecorder(repo.NewTransactor(db), repo.NewAuditRepository(db), logger)
+	auditRepo := repo.NewAuditRepository(db)
+	auditRecorder := audit.NewRecorder(repo.NewTransactor(db), auditRepo, logger)
 
 	adminRepo := repo.NewAdminRepository(db)
 	if resetPassword {
@@ -167,6 +168,7 @@ func run(configPath string, resetPassword bool) error {
 	subnetHandler := handler.NewSubnetHandler(createSubnetUC, getSubnetUC, listSubnetUC, deleteSubnetUC, updateSubnetUC)
 	ipHandler := handler.NewIPHandler(allocateIPUC, releaseIPUC, listIPUC, getIPUC, updateIPUC, listSubnetIPsUC)
 	discoveryHandler := handler.NewDiscoveryHandler(startDiscoveryUC, getDiscoveryUC)
+	auditHandler := handler.NewAuditHandler(audit.NewListEventsUseCase(auditRepo), audit.NewGetEventUseCase(auditRepo))
 
 	logger.Info("handlers initialized")
 
@@ -180,7 +182,7 @@ func run(configPath string, resetPassword bool) error {
 	gin.SetMode(gin.ReleaseMode)
 
 	// Init Router
-	router := httpAdapter.NewRouter(logger, authHandler, organizationHandler, networkHandler, subnetHandler, ipHandler, discoveryHandler, uiHandler)
+	router := httpAdapter.NewRouter(logger, authHandler, organizationHandler, networkHandler, subnetHandler, ipHandler, discoveryHandler, auditHandler, uiHandler)
 
 	ginEngine := router.Setup()
 
