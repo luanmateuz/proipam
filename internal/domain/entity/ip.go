@@ -22,15 +22,15 @@ func (s AllocationStatus) IsValid() bool {
 
 // IP represents an allocated IPv4 address.
 type IP struct {
-	ID         int
-	SubnetID   int
-	IPAddress  string
-	MACAddress string
-	Status     AllocationStatus
-	Hostname   string
-	Note       string
-	CreatedAt  time.Time
-	UpdatedAt  time.Time
+	ID         int              `json:"id"`
+	SubnetID   int              `json:"subnetId"`
+	IPAddress  string           `json:"ipAddress"`
+	MACAddress string           `json:"macAddress"`
+	Status     AllocationStatus `json:"status"`
+	Hostname   string           `json:"hostname"`
+	Note       string           `json:"note"`
+	CreatedAt  time.Time        `json:"createdAt"`
+	UpdatedAt  time.Time        `json:"updatedAt"`
 }
 
 // NewIP creates a new IP allocation.

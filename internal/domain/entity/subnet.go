@@ -9,15 +9,15 @@ import (
 )
 
 type Subnet struct {
-	ID          int
-	NetworkID   int // Network Block ID
-	Name        string
-	Network     string
-	CIDR        int
-	VlanID      *int
-	Description string
-	CreatedAt   time.Time
-	UpdatedAt   time.Time
+	ID          int       `json:"id"`
+	NetworkID   int       `json:"networkId"` // Network Block ID
+	Name        string    `json:"name"`
+	Network     string    `json:"network"`
+	CIDR        int       `json:"cidr"`
+	VlanID      *int      `json:"vlanId"`
+	Description string    `json:"description"`
+	CreatedAt   time.Time `json:"createdAt"`
+	UpdatedAt   time.Time `json:"updatedAt"`
 }
 
 func NewSubnet(networkID int, name, network string, cidr int, vlanID *int, description string) (*Subnet, error) {

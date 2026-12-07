@@ -2,33 +2,25 @@ package network
 
 import (
 	"context"
-	stderr "errors"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/mocks"
+	"github.com/luanmateuz/proipam/internal/usecase/audit/audittest"
 	"github.com/luanmateuz/proipam/pkg/errors"
 )
 
 func TestUpdateNetworkUseCase_Success(t *testing.T) {
 	mockNetworkRepo := mocks.NewNetworkRepositoryMock(t)
+	rec := audittest.New()
 	ctx := context.Background()
 
-	existingNetwork := &entity.Network{
-		ID:             1,
-		OrganizationID: 1,
-		Network:        "172.10.0.0",
-		CIDR:           16,
-		Description:    "Old Description",
-		Tags:           []string{"old-tag"},
-		CreatedAt:      time.Now().Add(-48 * time.Hour),
-		UpdatedAt:      time.Now().Add(-24 * time.Hour),
-	}
+	existingNetwork := newExistingNetwork()
+	createdAt := existingNetwork.CreatedAt
 
 	input := UpdateNetworkInput{
 		ID:          1,
@@ -45,7 +37,7 @@ func TestUpdateNetworkUseCase_Success(t *testing.T) {
 			n.Tags[1] == "new-tag-2"
 	})).Return(nil).Once()
 
-	useCase := NewUpdateNetworkUseCase(mockNetworkRepo)
+	useCase := NewUpdateNetworkUseCase(mockNetworkRepo, rec.Recorder)
 
 	output, err := useCase.Execute(ctx, input)
 
@@ -56,15 +48,26 @@ func TestUpdateNetworkUseCase_Success(t *testing.T) {
 	require.Equal(t, 1, output.Network.ID)
 	require.Equal(t, "Updated Description", output.Network.Description)
 	require.Equal(t, []string{"new-tag-1", "new-tag-2"}, output.Network.Tags)
+	require.Equal(t, createdAt, output.Network.CreatedAt)
 
-	require.Equal(t, existingNetwork.CreatedAt, output.Network.CreatedAt)
-	// require.True(t, output.Network.UpdatedAt.After(existingNetwork.UpdatedAt))
+	require.Equal(t, 1, rec.Tx.Calls())
+
+	event := requireSingleAuditEvent(t, rec, entity.AuditUpdate, 1)
+
+	before := decodeNetworkSnapshot(t, event.Before)
+	require.Equal(t, "Old Description", before.Description)
+	require.Equal(t, []string{"old-tag"}, before.Tags)
+
+	after := decodeNetworkSnapshot(t, event.After)
+	require.Equal(t, "Updated Description", after.Description)
+	require.Equal(t, []string{"new-tag-1", "new-tag-2"}, after.Tags)
 
 	mockNetworkRepo.AssertExpectations(t)
 }
 
 func TestUpdateNetworkUseCase_NetworkNotFound(t *testing.T) {
 	mockNetworkRepo := mocks.NewNetworkRepositoryMock(t)
+	rec := audittest.New()
 	ctx := context.Background()
 
 	input := UpdateNetworkInput{
@@ -76,7 +79,7 @@ func TestUpdateNetworkUseCase_NetworkNotFound(t *testing.T) {
 	notFoundErr := errors.NewNotFoundError(999, "network")
 	mockNetworkRepo.EXPECT().FindByID(ctx, 999).Return(nil, notFoundErr).Once()
 
-	useCase := NewUpdateNetworkUseCase(mockNetworkRepo)
+	useCase := NewUpdateNetworkUseCase(mockNetworkRepo, rec.Recorder)
 
 	output, err := useCase.Execute(ctx, input)
 
@@ -84,16 +87,18 @@ func TestUpdateNetworkUseCase_NetworkNotFound(t *testing.T) {
 	require.Nil(t, output)
 
 	notFound := &errors.NotFoundError{}
-	ok := stderr.As(err, &notFound)
-	require.True(t, ok)
-	require.Equal(t, notFound, err)
+	require.ErrorAs(t, err, &notFound)
+	require.Equal(t, notFoundErr, notFound)
 	require.Equal(t, 999, notFound.ID)
+
+	requireNoAuditEvent(t, rec)
 
 	mockNetworkRepo.AssertExpectations(t)
 }
 
 func TestUpdateNetworkUseCase_FindByIDError(t *testing.T) {
 	mockNetworkRepo := mocks.NewNetworkRepositoryMock(t)
+	rec := audittest.New()
 	ctx := context.Background()
 
 	input := UpdateNetworkInput{
@@ -102,35 +107,26 @@ func TestUpdateNetworkUseCase_FindByIDError(t *testing.T) {
 		Tags:        []string{"tag"},
 	}
 
-	dbError := errors.NewInternalError("failed to update network block", nil)
+	dbError := errors.NewInternalError("failed to find network block", nil)
 	mockNetworkRepo.EXPECT().FindByID(ctx, 1).Return(nil, dbError).Once()
 
-	useCase := NewUpdateNetworkUseCase(mockNetworkRepo)
+	useCase := NewUpdateNetworkUseCase(mockNetworkRepo, rec.Recorder)
 
 	output, err := useCase.Execute(ctx, input)
 
 	require.Error(t, err)
 	require.Nil(t, output)
-
 	require.Equal(t, dbError, err)
+
+	requireNoAuditEvent(t, rec)
 
 	mockNetworkRepo.AssertExpectations(t)
 }
 
 func TestUpdateNetworkUseCase_UpdateError(t *testing.T) {
 	mockNetworkRepo := mocks.NewNetworkRepositoryMock(t)
+	rec := audittest.New()
 	ctx := context.Background()
-
-	existingNetwork := &entity.Network{
-		ID:             1,
-		OrganizationID: 1,
-		Network:        "10.0.0.0",
-		CIDR:           8,
-		Description:    "Old Description",
-		Tags:           []string{"old-tag"},
-		CreatedAt:      time.Now(),
-		UpdatedAt:      time.Now(),
-	}
 
 	input := UpdateNetworkInput{
 		ID:          1,
@@ -140,56 +136,52 @@ func TestUpdateNetworkUseCase_UpdateError(t *testing.T) {
 
 	updateErr := errors.NewInternalError("failed to update network block", nil)
 
-	mockNetworkRepo.EXPECT().FindByID(ctx, 1).Return(existingNetwork, nil)
-	mockNetworkRepo.EXPECT().Update(ctx, mock.Anything).Return(updateErr).Once()
+	mockNetworkRepo.EXPECT().FindByID(ctx, 1).Return(newExistingNetwork(), nil).Once()
+	mockNetworkRepo.EXPECT().Update(ctx, mock.MatchedBy(func(n *entity.Network) bool {
+		return n.ID == 1 && n.Description == "New Description"
+	})).Return(updateErr).Once()
 
-	useCase := NewUpdateNetworkUseCase(mockNetworkRepo)
+	useCase := NewUpdateNetworkUseCase(mockNetworkRepo, rec.Recorder)
 
 	output, err := useCase.Execute(ctx, input)
 
 	require.Error(t, err)
 	require.Nil(t, output)
-
 	require.Equal(t, updateErr, err)
+
+	requireNoAuditEvent(t, rec)
 
 	mockNetworkRepo.AssertExpectations(t)
 }
 
 func TestUpdateNetworkUseCase_EmptyStringInTags(t *testing.T) {
 	mockNetworkRepo := mocks.NewNetworkRepositoryMock(t)
+	rec := audittest.New()
 	ctx := context.Background()
-
-	existingNetwork := &entity.Network{
-		ID:             1,
-		OrganizationID: 1,
-		Network:        "172.10.0.0",
-		CIDR:           16,
-		Description:    "Description",
-		Tags:           []string{"old-tag"},
-		CreatedAt:      time.Now().Add(-48 * time.Hour),
-		UpdatedAt:      time.Now().Add(-24 * time.Hour),
-	}
 
 	input := UpdateNetworkInput{
 		ID:          1,
 		Description: "Updated Description",
-		Tags:        []string{"tag1", "", "tag2", "   ", "tag3"},
+		Tags:        []string{"tag1", "", "tag2", "   ", " tag3 "},
 	}
 
-	mockNetworkRepo.EXPECT().FindByID(ctx, 1).Return(existingNetwork, nil).Once()
-	mockNetworkRepo.EXPECT().Update(ctx, mock.AnythingOfType("*entity.Network")).Return(nil).Once()
+	mockNetworkRepo.EXPECT().FindByID(ctx, 1).Return(newExistingNetwork(), nil).Once()
+	mockNetworkRepo.EXPECT().Update(ctx, mock.MatchedBy(func(n *entity.Network) bool {
+		return n.ID == 1 && len(n.Tags) == 3
+	})).Return(nil).Once()
 
-	useCase := NewUpdateNetworkUseCase(mockNetworkRepo)
+	useCase := NewUpdateNetworkUseCase(mockNetworkRepo, rec.Recorder)
 
 	output, err := useCase.Execute(ctx, input)
 
 	require.NoError(t, err)
 	require.NotNil(t, output)
 
-	// Empty strings should be filtered out by domain logic
-	require.Contains(t, output.Network.Tags, "tag1")
-	require.Contains(t, output.Network.Tags, "tag2")
-	require.Contains(t, output.Network.Tags, "tag3")
+	// Empty strings are filtered out and the remaining tags are trimmed by the domain.
+	require.Equal(t, []string{"tag1", "tag2", "tag3"}, output.Network.Tags)
+
+	event := requireSingleAuditEvent(t, rec, entity.AuditUpdate, 1)
+	require.Equal(t, []string{"tag1", "tag2", "tag3"}, decodeNetworkSnapshot(t, event.After).Tags)
 
 	mockNetworkRepo.AssertExpectations(t)
 }
@@ -220,22 +212,12 @@ func TestUpdateNetworkUseCase_InvalidInputIsNotPersisted(t *testing.T) {
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			mockNetworkRepo := mocks.NewNetworkRepositoryMock(t)
+			rec := audittest.New()
 			ctx := context.Background()
 
-			existingNetwork := &entity.Network{
-				ID:             1,
-				OrganizationID: 1,
-				Network:        "172.10.0.0",
-				CIDR:           16,
-				Description:    "Old description",
-				Tags:           []string{"old-tag"},
-				CreatedAt:      time.Now(),
-				UpdatedAt:      time.Now(),
-			}
+			mockNetworkRepo.EXPECT().FindByID(ctx, 1).Return(newExistingNetwork(), nil).Once()
 
-			mockNetworkRepo.EXPECT().FindByID(ctx, 1).Return(existingNetwork, nil).Once()
-
-			useCase := NewUpdateNetworkUseCase(mockNetworkRepo)
+			useCase := NewUpdateNetworkUseCase(mockNetworkRepo, rec.Recorder)
 
 			output, err := useCase.Execute(ctx, tc.input)
 
@@ -246,7 +228,42 @@ func TestUpdateNetworkUseCase_InvalidInputIsNotPersisted(t *testing.T) {
 			validationErr := &errors.ValidationError{}
 			require.ErrorAs(t, err, &validationErr)
 
+			requireNoAuditEvent(t, rec)
+
 			mockNetworkRepo.AssertExpectations(t)
 		})
 	}
+}
+
+func TestUpdateNetworkUseCase_AuditInsertError(t *testing.T) {
+	mockNetworkRepo := mocks.NewNetworkRepositoryMock(t)
+	rec := audittest.New()
+	ctx := context.Background()
+
+	auditErr := errors.NewInternalError("failed to insert audit event", nil)
+	rec.Repo.FailInsert(auditErr)
+
+	input := UpdateNetworkInput{
+		ID:          1,
+		Description: "Updated Description",
+		Tags:        []string{"tag"},
+	}
+
+	mockNetworkRepo.EXPECT().FindByID(ctx, 1).Return(newExistingNetwork(), nil).Once()
+	mockNetworkRepo.EXPECT().Update(ctx, mock.MatchedBy(func(n *entity.Network) bool {
+		return n.ID == 1 && n.Description == "Updated Description"
+	})).Return(nil).Once()
+
+	useCase := NewUpdateNetworkUseCase(mockNetworkRepo, rec.Recorder)
+
+	output, err := useCase.Execute(ctx, input)
+
+	require.Error(t, err)
+	require.Nil(t, output)
+	require.ErrorIs(t, err, auditErr)
+
+	require.Equal(t, 1, rec.Tx.Calls())
+	requireNoAuditEvent(t, rec)
+
+	mockNetworkRepo.AssertExpectations(t)
 }

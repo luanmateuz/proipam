@@ -25,6 +25,7 @@ type Router struct {
 	subnetHandler       *handler.SubnetHandler
 	ipHandler           *handler.IPHandler
 	discoveryHandler    *handler.DiscoveryHandler
+	auditHandler        *handler.AuditHandler
 
 	// uiHandler serves the embedded interface. Nil runs API-only.
 	uiHandler http.Handler
@@ -32,7 +33,7 @@ type Router struct {
 
 const apiPrefix = "/api/"
 
-func NewRouter(logger *slog.Logger, authHandler *handler.AuthHandler, organizationHandler *handler.OrganizationHandler, networkHandler *handler.NetworkHandler, subnetHandler *handler.SubnetHandler, ipHandler *handler.IPHandler, discoveryHandler *handler.DiscoveryHandler, uiHandler http.Handler) *Router {
+func NewRouter(logger *slog.Logger, authHandler *handler.AuthHandler, organizationHandler *handler.OrganizationHandler, networkHandler *handler.NetworkHandler, subnetHandler *handler.SubnetHandler, ipHandler *handler.IPHandler, discoveryHandler *handler.DiscoveryHandler, auditHandler *handler.AuditHandler, uiHandler http.Handler) *Router {
 	return &Router{
 		logger:              logger.With(slog.String("component", "http")),
 		authHandler:         authHandler,
@@ -41,6 +42,7 @@ func NewRouter(logger *slog.Logger, authHandler *handler.AuthHandler, organizati
 		subnetHandler:       subnetHandler,
 		ipHandler:           ipHandler,
 		discoveryHandler:    discoveryHandler,
+		auditHandler:        auditHandler,
 		uiHandler:           uiHandler,
 	}
 }
@@ -120,6 +122,13 @@ func (r *Router) Setup() *gin.Engine {
 			ips.GET("/:id", r.ipHandler.GetIP)
 			ips.PUT("/:id", r.ipHandler.UpdateIP)
 			ips.DELETE("/:id", r.ipHandler.ReleaseIP)
+		}
+
+		// Audit Logs
+		audit := v1.Group("audit")
+		{
+			audit.GET("", r.auditHandler.ListEvents)
+			audit.GET("/:id", r.auditHandler.GetEvent)
 		}
 	}
 

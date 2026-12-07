@@ -1,9 +1,14 @@
 package ip
 
 import (
+	"encoding/json"
+	"testing"
 	"time"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/luanmateuz/proipam/internal/domain/entity"
+	"github.com/luanmateuz/proipam/internal/usecase/audit/audittest"
 )
 
 func newTestNetwork(id int) *entity.Network {
@@ -43,4 +48,42 @@ func newTestIP(id, subnetID int, ipAddress, hostname string) *entity.IP {
 		CreatedAt:  time.Now().Add(-24 * time.Hour),
 		UpdatedAt:  time.Now().Add(-12 * time.Hour),
 	}
+}
+
+// requireSingleAuditEvent asserts that exactly one audit event was recorded and returns it.
+func requireSingleAuditEvent(
+	t *testing.T,
+	rec *audittest.Recorder,
+	action entity.AuditAction,
+	resourceType entity.AuditResourceType,
+	resourceID int,
+) *entity.AuditEvent {
+	t.Helper()
+
+	events := rec.Repo.Events()
+	require.Len(t, events, 1)
+
+	event := events[0]
+	require.Equal(t, action, event.Action)
+	require.Equal(t, resourceType, event.ResourceType)
+	require.Equal(t, resourceID, event.ResourceID)
+
+	return event
+}
+
+func requireNoAuditEvent(t *testing.T, rec *audittest.Recorder) {
+	t.Helper()
+
+	require.Empty(t, rec.Repo.Events())
+}
+
+func decodeIPSnapshot(t *testing.T, raw json.RawMessage) entity.IP {
+	t.Helper()
+
+	require.NotEmpty(t, raw)
+
+	var ip entity.IP
+	require.NoError(t, json.Unmarshal(raw, &ip))
+
+	return ip
 }

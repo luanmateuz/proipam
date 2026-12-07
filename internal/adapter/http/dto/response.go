@@ -1,10 +1,12 @@
 package dto
 
 import (
+	"encoding/json"
 	"time"
 
 	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/domain/service"
+	auditUC "github.com/luanmateuz/proipam/internal/usecase/audit"
 	authUC "github.com/luanmateuz/proipam/internal/usecase/auth"
 	discoveryUC "github.com/luanmateuz/proipam/internal/usecase/discovery"
 	ipUC "github.com/luanmateuz/proipam/internal/usecase/ip"
@@ -399,4 +401,75 @@ func MapAdminToResponse(output *authUC.GetAdminOutput) AdminResponse {
 	}
 
 	return response
+}
+
+// AuditEventResponse is an audit event in the list, without the snapshots.
+type AuditEventResponse struct {
+	ID           int    `json:"id"`
+	OccurredAt   string `json:"occurredAt"`
+	Actor        string `json:"actor"`
+	Credential   string `json:"credential"`
+	Action       string `json:"action"`
+	ResourceType string `json:"resourceType"`
+	ResourceID   int    `json:"resourceId"`
+}
+
+// AuditEventDetailResponse is an audit event with its snapshots. A snapshot that does not
+// apply, such as the "before" of a creation, is null.
+type AuditEventDetailResponse struct {
+	AuditEventResponse
+
+	Before json.RawMessage `json:"before"`
+	After  json.RawMessage `json:"after"`
+}
+
+type AuditEventListResponse struct {
+	Events []AuditEventResponse `json:"events"`
+	Total  int                  `json:"total"`
+	Page   int                  `json:"page"`
+	Limit  int                  `json:"limit"`
+}
+
+func MapAuditEventToResponse(event *entity.AuditEvent) AuditEventResponse {
+	return AuditEventResponse{
+		ID:           event.ID,
+		OccurredAt:   event.OccurredAt.UTC().Format(time.RFC3339Nano),
+		Actor:        event.Actor,
+		Credential:   string(event.Credential),
+		Action:       string(event.Action),
+		ResourceType: string(event.ResourceType),
+		ResourceID:   event.ResourceID,
+	}
+}
+
+func MapAuditEventToDetailResponse(event *entity.AuditEvent) AuditEventDetailResponse {
+	return AuditEventDetailResponse{
+		AuditEventResponse: MapAuditEventToResponse(event),
+		Before:             nullableSnapshot(event.Before),
+		After:              nullableSnapshot(event.After),
+	}
+}
+
+func MapAuditEventsToListResponse(output *auditUC.ListEventsOutput) AuditEventListResponse {
+	events := make([]AuditEventResponse, 0, len(output.Events))
+	for _, event := range output.Events {
+		events = append(events, MapAuditEventToResponse(event))
+	}
+
+	return AuditEventListResponse{
+		Events: events,
+		Total:  output.Total,
+		Page:   output.Page,
+		Limit:  output.Limit,
+	}
+}
+
+// nullableSnapshot turns a missing snapshot into JSON null. An empty RawMessage would
+// make the encoder fail.
+func nullableSnapshot(snapshot json.RawMessage) json.RawMessage {
+	if len(snapshot) == 0 {
+		return json.RawMessage("null")
+	}
+
+	return snapshot
 }

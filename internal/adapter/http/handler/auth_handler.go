@@ -8,6 +8,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/luanmateuz/proipam/internal/adapter/http/dto"
+	actorctx "github.com/luanmateuz/proipam/internal/usecase/actor"
 	"github.com/luanmateuz/proipam/internal/usecase/auth"
 	"github.com/luanmateuz/proipam/pkg/errors"
 )
@@ -58,7 +59,7 @@ func (h *AuthHandler) RequireAuth(ctx *gin.Context) {
 		return
 	}
 
-	ctx.Request = ctx.Request.WithContext(auth.WithActor(ctx.Request.Context(), *actor))
+	ctx.Request = ctx.Request.WithContext(actorctx.With(ctx.Request.Context(), *actor))
 	ctx.Next()
 }
 

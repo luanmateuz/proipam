@@ -32,3 +32,13 @@ packages:
         config: { }
       IPRepository:
         config: { }
+      AuditRepository:
+        config: { }
+      AdminRepository:
+        config: { }
+      TokenService:
+        config: { }
+      DiscoveryRepository:
+        config: { }
+      Discoverer:
+        config: { }

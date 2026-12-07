@@ -25,6 +25,7 @@ import (
 	"github.com/luanmateuz/proipam/internal/domain/service"
 	"github.com/luanmateuz/proipam/internal/logging"
 	"github.com/luanmateuz/proipam/internal/ports"
+	"github.com/luanmateuz/proipam/internal/usecase/audit"
 	"github.com/luanmateuz/proipam/internal/usecase/auth"
 	"github.com/luanmateuz/proipam/internal/usecase/discovery"
 	"github.com/luanmateuz/proipam/internal/usecase/ip"
@@ -77,15 +78,6 @@ func run(configPath string, resetPassword bool) error {
 	}()
 	logger.Info("database initialized")
 
-	adminRepo := repo.NewAdminRepository(db)
-	if resetPassword {
-		if err := auth.NewResetPasswordUseCase(adminRepo, logger).Execute(context.Background(), cfg.Auth.Password); err != nil {
-			return fmt.Errorf("failed to reset the administrator password: %w", err)
-		}
-
-		return nil
-	}
-
 	// Init Repositories
 	organizationRepo := repo.NewOrganizationRepository(db)
 	networkRepo := repo.NewNetworkRepository(db)
@@ -97,31 +89,42 @@ func run(configPath string, resetPassword bool) error {
 
 	// Init Services
 	ipCalculator := service.NewIPCalculator()
+	auditRepo := repo.NewAuditRepository(db)
+	auditRecorder := audit.NewRecorder(repo.NewTransactor(db), auditRepo, logger)
+
+	adminRepo := repo.NewAdminRepository(db)
+	if resetPassword {
+		if err := auth.NewResetPasswordUseCase(adminRepo, logger, auditRecorder).Execute(context.Background(), cfg.Auth.Password); err != nil {
+			return fmt.Errorf("failed to reset the administrator password: %w", err)
+		}
+
+		return nil
+	}
 
 	// Init UseCases
-	createOrganizationUC := organization.NewCreateOrganizationUseCase(organizationRepo)
+	createOrganizationUC := organization.NewCreateOrganizationUseCase(organizationRepo, auditRecorder)
 	getOrganizationUC := organization.NewGetOrganizationUseCase(organizationRepo)
 	listOrganizationUC := organization.NewListOrganizationUseCase(organizationRepo)
-	updateOrganizationUC := organization.NewUpdateOrganizationUseCase(organizationRepo)
-	deleteOrganizationUC := organization.NewDeleteOrganizationUseCase(organizationRepo)
+	updateOrganizationUC := organization.NewUpdateOrganizationUseCase(organizationRepo, auditRecorder)
+	deleteOrganizationUC := organization.NewDeleteOrganizationUseCase(organizationRepo, auditRecorder)
 
-	createNetworkUC := network.NewCreateNetworkUseCase(networkRepo, organizationRepo)
+	createNetworkUC := network.NewCreateNetworkUseCase(networkRepo, organizationRepo, auditRecorder)
 	getNetworkUC := network.NewGetNetworkUseCase(networkRepo, ipRepo, ipCalculator)
 	listNetworkUC := network.NewListNetworkUseCase(networkRepo, subnetRepo, ipRepo, ipCalculator)
-	deleteNetworkUC := network.NewDeleteNetworkUseCase(networkRepo)
-	updateNetworkUC := network.NewUpdateNetworkUseCase(networkRepo)
+	deleteNetworkUC := network.NewDeleteNetworkUseCase(networkRepo, auditRecorder)
+	updateNetworkUC := network.NewUpdateNetworkUseCase(networkRepo, auditRecorder)
 
-	createSubnetUC := subnet.NewCreateSubnetUseCase(networkRepo, subnetRepo)
+	createSubnetUC := subnet.NewCreateSubnetUseCase(networkRepo, subnetRepo, auditRecorder)
 	getSubnetUC := subnet.NewGetSubnetUseCase(subnetRepo, networkRepo, ipRepo, ipCalculator)
 	listSubnetUC := subnet.NewListSubnetUseCase(subnetRepo, ipRepo, ipCalculator)
-	deleteSubnetUC := subnet.NewDeleteSubnetUseCase(subnetRepo)
-	updateSubnetUC := subnet.NewUpdateSubnetUseCase(subnetRepo)
+	deleteSubnetUC := subnet.NewDeleteSubnetUseCase(subnetRepo, auditRecorder)
+	updateSubnetUC := subnet.NewUpdateSubnetUseCase(subnetRepo, auditRecorder)
 
-	allocateIPUC := ip.NewAllocateIPUseCase(ipRepo, subnetRepo, ipCalculator)
-	releaseIPUC := ip.NewReleaseIPUseCase(ipRepo)
+	allocateIPUC := ip.NewAllocateIPUseCase(ipRepo, subnetRepo, ipCalculator, auditRecorder)
+	releaseIPUC := ip.NewReleaseIPUseCase(ipRepo, auditRecorder)
 	listIPUC := ip.NewListIPUseCase(ipRepo, subnetRepo)
 	getIPUC := ip.NewGetIPUseCase(ipRepo, subnetRepo, networkRepo)
-	updateIPUC := ip.NewUpdateIPUseCase(ipRepo, subnetRepo, ipCalculator)
+	updateIPUC := ip.NewUpdateIPUseCase(ipRepo, subnetRepo, ipCalculator, auditRecorder)
 	listSubnetIPsUC := ip.NewListSubnetIPsUseCase(ipRepo, subnetRepo, discoveryRepo, ipCalculator)
 
 	logger.Info("use cases initialized")
@@ -151,11 +154,11 @@ func run(configPath string, resetPassword bool) error {
 		BatchSize:        cfg.Discovery.BatchSize,
 		MaxAddresses:     cfg.Discovery.MaxAddresses,
 		DiscoveryTimeout: cfg.Discovery.Timeout,
-	}, logger)
+	}, logger, auditRecorder)
 	getDiscoveryUC := discovery.NewGetSubnetDiscoveryUseCase(subnetRepo, discoveryRepo, discoveryRegistry, discoveryEnabled)
 
 	// Init Handlers
-	authHandler, err := newAuthHandler(context.Background(), cfg.Auth, adminRepo, logger)
+	authHandler, err := newAuthHandler(context.Background(), cfg.Auth, adminRepo, auditRecorder, logger)
 	if err != nil {
 		return err
 	}
@@ -165,6 +168,7 @@ func run(configPath string, resetPassword bool) error {
 	subnetHandler := handler.NewSubnetHandler(createSubnetUC, getSubnetUC, listSubnetUC, deleteSubnetUC, updateSubnetUC)
 	ipHandler := handler.NewIPHandler(allocateIPUC, releaseIPUC, listIPUC, getIPUC, updateIPUC, listSubnetIPsUC)
 	discoveryHandler := handler.NewDiscoveryHandler(startDiscoveryUC, getDiscoveryUC)
+	auditHandler := handler.NewAuditHandler(audit.NewListEventsUseCase(auditRepo), audit.NewGetEventUseCase(auditRepo))
 
 	logger.Info("handlers initialized")
 
@@ -178,7 +182,7 @@ func run(configPath string, resetPassword bool) error {
 	gin.SetMode(gin.ReleaseMode)
 
 	// Init Router
-	router := httpAdapter.NewRouter(logger, authHandler, organizationHandler, networkHandler, subnetHandler, ipHandler, discoveryHandler, uiHandler)
+	router := httpAdapter.NewRouter(logger, authHandler, organizationHandler, networkHandler, subnetHandler, ipHandler, discoveryHandler, auditHandler, uiHandler)
 
 	ginEngine := router.Setup()
 
@@ -193,7 +197,7 @@ func run(configPath string, resetPassword bool) error {
 	return runServer(srv, logger, cfg.Server.Port, uiHandler != nil)
 }
 
-func newAuthHandler(ctx context.Context, cfg config.Auth, adminRepo ports.AdminRepository, logger *slog.Logger) (*handler.AuthHandler, error) {
+func newAuthHandler(ctx context.Context, cfg config.Auth, adminRepo ports.AdminRepository, recorder *audit.Recorder, logger *slog.Logger) (*handler.AuthHandler, error) {
 	if !cfg.Enabled {
 		logger.Warn("authentication is disabled")
 		return handler.NewAdminHandler(false, nil, nil, nil, nil, nil, nil), nil
@@ -214,9 +218,9 @@ func newAuthHandler(ctx context.Context, cfg config.Auth, adminRepo ports.AdminR
 		auth.NewAuthenticateUseCase(adminRepo, tokens, cfg.Username),
 		auth.NewLoginUseCase(adminRepo, tokens, cfg.Username, cfg.SessionTTL),
 		auth.NewGetAdminUseCase(adminRepo, cfg.Username),
-		auth.NewChangePasswordUseCase(adminRepo, tokens, cfg.Username, cfg.SessionTTL, logger),
-		auth.NewGenerateAPITokenUseCase(adminRepo, tokens, cfg.Username, logger),
-		auth.NewDisabledAPITokenUseCase(adminRepo, logger),
+		auth.NewChangePasswordUseCase(adminRepo, tokens, cfg.Username, cfg.SessionTTL, logger, recorder),
+		auth.NewGenerateAPITokenUseCase(adminRepo, tokens, cfg.Username, logger, recorder),
+		auth.NewDisabledAPITokenUseCase(adminRepo, logger, recorder),
 	), nil
 }
 

@@ -229,3 +229,42 @@ export interface APITokenResponse {
   createdAt: string
 }
 
+/** Mirrors entity.AuditAction. */
+export type AuditAction =
+  | 'create'
+  | 'update'
+  | 'delete'
+  | 'discovery_start'
+  | 'discovery_finish'
+
+/** Mirrors entity.AuditResourceType. */
+export type AuditResourceType = 'organization' | 'network' | 'subnet' | 'ip' | 'admin'
+
+/** How the author authenticated. none: authentication disabled or the command line. */
+export type AuditCredential = 'session' | 'api' | 'none'
+
+/** An event of GET /audit, without the snapshots. */
+export interface AuditEvent {
+  id: number
+  occurredAt: string
+  /** The administrator username, anonymous or cli. */
+  actor: string
+  credential: AuditCredential
+  action: AuditAction
+  resourceType: AuditResourceType
+  resourceId: number
+}
+
+/** Response of GET /audit/:id. A snapshot that does not apply is null. */
+export interface AuditEventDetail extends AuditEvent {
+  before: Record<string, unknown> | null
+  after: Record<string, unknown> | null
+}
+
+/** Response of GET /audit, the most recent event first. */
+export interface AuditEventsResponse {
+  events: AuditEvent[]
+  total: number
+  page: number
+  limit: number
+}

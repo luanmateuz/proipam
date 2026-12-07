@@ -26,7 +26,7 @@ func NewAdminRepository(db *gorm.DB) ports.AdminRepository {
 func (r *adminRepository) Get(ctx context.Context) (*entity.Admin, error) {
 	var gormModel model.Admin
 
-	err := r.db.WithContext(ctx).Where("id = ?", adminID).First(&gormModel).Error
+	err := conn(ctx, r.db).Where("id = ?", adminID).First(&gormModel).Error
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, domainErrors.NewNotFoundError(adminID, "admin")
@@ -41,7 +41,7 @@ func (r *adminRepository) Get(ctx context.Context) (*entity.Admin, error) {
 func (r *adminRepository) Create(ctx context.Context, admin *entity.Admin) error {
 	gormModel := domainToAdminModel(admin)
 
-	if err := r.db.WithContext(ctx).Create(&gormModel).Error; err != nil {
+	if err := conn(ctx, r.db).Create(&gormModel).Error; err != nil {
 		if errors.Is(err, gorm.ErrDuplicatedKey) {
 			return domainErrors.NewConflictError("admin", "the administrator already exists")
 		}
@@ -55,7 +55,7 @@ func (r *adminRepository) Create(ctx context.Context, admin *entity.Admin) error
 func (r *adminRepository) Save(ctx context.Context, admin *entity.Admin) error {
 	gormModel := domainToAdminModel(admin)
 
-	result := r.db.WithContext(ctx).Model(&model.Admin{}).Where("id = ?", adminID).Updates(map[string]any{
+	result := conn(ctx, r.db).Model(&model.Admin{}).Where("id = ?", adminID).Updates(map[string]any{
 		"password_hash":        gormModel.PasswordHash,
 		"default_password":     gormModel.DefaultPassword,
 		"session_version":      gormModel.SessionVersion,
