@@ -65,9 +65,17 @@ v-model:open="open"
 collapsible
 resizable
 class="bg-elevated/25"
-      :ui="{ footer: 'lg:border-t lg:border-default' }">
-      <template #header>
-        <!-- prototypeIPAM -->
+      :ui="{
+        header: 'lg:border-b lg:border-default',
+        footer: 'lg:border-t lg:border-default'
+      }">
+      <template #header="{ collapsed }">
+        <NuxtLink
+          to="/"
+          aria-label="proIPAM"
+          :class="['text-lg font-bold text-highlighted', collapsed ? 'mx-auto' : 'mx-2']">
+          {{ collapsed ? 'p' : 'prototypeIPAM' }}
+        </NuxtLink>
       </template>
 
       <template #default="{ collapsed }">

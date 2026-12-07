@@ -6,6 +6,7 @@ package mocks
 
 import (
 	"context"
+	"time"
 
 	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/ports"
@@ -173,6 +174,80 @@ func (_c *AuditRepositoryMock_Insert_Call) RunAndReturn(run func(ctx context.Con
 	return _c
 }
 
+// LatestOccurredAt provides a mock function for the type AuditRepositoryMock
+func (_mock *AuditRepositoryMock) LatestOccurredAt(ctx context.Context, action entity.AuditAction, resourceType entity.AuditResourceType) (map[int]time.Time, error) {
+	ret := _mock.Called(ctx, action, resourceType)
+
+	if len(ret) == 0 {
+		panic("no return value specified for LatestOccurredAt")
+	}
+
+	var r0 map[int]time.Time
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, entity.AuditAction, entity.AuditResourceType) (map[int]time.Time, error)); ok {
+		return returnFunc(ctx, action, resourceType)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, entity.AuditAction, entity.AuditResourceType) map[int]time.Time); ok {
+		r0 = returnFunc(ctx, action, resourceType)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(map[int]time.Time)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, entity.AuditAction, entity.AuditResourceType) error); ok {
+		r1 = returnFunc(ctx, action, resourceType)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// AuditRepositoryMock_LatestOccurredAt_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'LatestOccurredAt'
+type AuditRepositoryMock_LatestOccurredAt_Call struct {
+	*mock.Call
+}
+
+// LatestOccurredAt is a helper method to define mock.On call
+//   - ctx context.Context
+//   - action entity.AuditAction
+//   - resourceType entity.AuditResourceType
+func (_e *AuditRepositoryMock_Expecter) LatestOccurredAt(ctx any, action any, resourceType any) *AuditRepositoryMock_LatestOccurredAt_Call {
+	return &AuditRepositoryMock_LatestOccurredAt_Call{Call: _e.mock.On("LatestOccurredAt", ctx, action, resourceType)}
+}
+
+func (_c *AuditRepositoryMock_LatestOccurredAt_Call) Run(run func(ctx context.Context, action entity.AuditAction, resourceType entity.AuditResourceType)) *AuditRepositoryMock_LatestOccurredAt_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 entity.AuditAction
+		if args[1] != nil {
+			arg1 = args[1].(entity.AuditAction)
+		}
+		var arg2 entity.AuditResourceType
+		if args[2] != nil {
+			arg2 = args[2].(entity.AuditResourceType)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *AuditRepositoryMock_LatestOccurredAt_Call) Return(intToTime map[int]time.Time, err error) *AuditRepositoryMock_LatestOccurredAt_Call {
+	_c.Call.Return(intToTime, err)
+	return _c
+}
+
+func (_c *AuditRepositoryMock_LatestOccurredAt_Call) RunAndReturn(run func(ctx context.Context, action entity.AuditAction, resourceType entity.AuditResourceType) (map[int]time.Time, error)) *AuditRepositoryMock_LatestOccurredAt_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // List provides a mock function for the type AuditRepositoryMock
 func (_mock *AuditRepositoryMock) List(ctx context.Context, filter ports.AuditFilter, limit int, offset int) ([]*entity.AuditEvent, int64, error) {
 	ret := _mock.Called(ctx, filter, limit, offset)
@@ -255,6 +330,74 @@ func (_c *AuditRepositoryMock_List_Call) Return(auditEvents []*entity.AuditEvent
 }
 
 func (_c *AuditRepositoryMock_List_Call) RunAndReturn(run func(ctx context.Context, filter ports.AuditFilter, limit int, offset int) ([]*entity.AuditEvent, int64, error)) *AuditRepositoryMock_List_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// OccurredSince provides a mock function for the type AuditRepositoryMock
+func (_mock *AuditRepositoryMock) OccurredSince(ctx context.Context, since time.Time) ([]time.Time, error) {
+	ret := _mock.Called(ctx, since)
+
+	if len(ret) == 0 {
+		panic("no return value specified for OccurredSince")
+	}
+
+	var r0 []time.Time
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, time.Time) ([]time.Time, error)); ok {
+		return returnFunc(ctx, since)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, time.Time) []time.Time); ok {
+		r0 = returnFunc(ctx, since)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]time.Time)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, time.Time) error); ok {
+		r1 = returnFunc(ctx, since)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// AuditRepositoryMock_OccurredSince_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'OccurredSince'
+type AuditRepositoryMock_OccurredSince_Call struct {
+	*mock.Call
+}
+
+// OccurredSince is a helper method to define mock.On call
+//   - ctx context.Context
+//   - since time.Time
+func (_e *AuditRepositoryMock_Expecter) OccurredSince(ctx any, since any) *AuditRepositoryMock_OccurredSince_Call {
+	return &AuditRepositoryMock_OccurredSince_Call{Call: _e.mock.On("OccurredSince", ctx, since)}
+}
+
+func (_c *AuditRepositoryMock_OccurredSince_Call) Run(run func(ctx context.Context, since time.Time)) *AuditRepositoryMock_OccurredSince_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 time.Time
+		if args[1] != nil {
+			arg1 = args[1].(time.Time)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *AuditRepositoryMock_OccurredSince_Call) Return(times []time.Time, err error) *AuditRepositoryMock_OccurredSince_Call {
+	_c.Call.Return(times, err)
+	return _c
+}
+
+func (_c *AuditRepositoryMock_OccurredSince_Call) RunAndReturn(run func(ctx context.Context, since time.Time) ([]time.Time, error)) *AuditRepositoryMock_OccurredSince_Call {
 	_c.Call.Return(run)
 	return _c
 }

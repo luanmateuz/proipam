@@ -1,4 +1,23 @@
-type UtilizationColor = 'success' | 'info' | 'warning' | 'error'
+export type UtilizationColor = 'success' | 'info' | 'warning' | 'error'
+
+/**
+ * Utilization thresholds, the highest first. The dashboard lists the subnets from the
+ * warning threshold up as nearly full, the same 75% the API uses.
+ */
+const thresholds: { from: number, color: UtilizationColor }[] = [
+  { from: 90, color: 'error' },
+  { from: 75, color: 'warning' },
+  { from: 50, color: 'info' },
+  { from: 0, color: 'success' }
+]
+
+// Written out in full, so Tailwind finds the class names in the source.
+const textClasses: Record<UtilizationColor, string> = {
+  success: 'text-success',
+  info: 'text-info',
+  warning: 'text-warning',
+  error: 'text-error'
+}
 
 /**
  * Single source of truth for utilization display.
@@ -13,39 +32,13 @@ export function useUtilization() {
   ): UtilizationColor {
     const value = utilization ?? 0
 
-    if (value >= 90) {
-      return 'error'
-    }
-
-    if (value >= 75) {
-      return 'warning'
-    }
-
-    if (value >= 50) {
-      return 'info'
-    }
-
-    return 'success'
+    return thresholds.find(threshold => value >= threshold.from)?.color ?? 'success'
   }
 
   function utilizationTextClass(
     utilization: number | null | undefined
   ): string {
-    const value = utilization ?? 0
-
-    if (value >= 90) {
-      return 'text-error'
-    }
-
-    if (value >= 75) {
-      return 'text-warning'
-    }
-
-    if (value >= 50) {
-      return 'text-info'
-    }
-
-    return 'text-success'
+    return textClasses[utilizationColor(utilization)]
   }
 
   return {

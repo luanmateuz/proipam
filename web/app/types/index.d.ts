@@ -268,3 +268,79 @@ export interface AuditEventsResponse {
   page: number
   limit: number
 }
+
+/** Totals of GET /dashboard, added up over every subnet. utilization is in percent. */
+export interface DashboardTotals {
+  organizations: number
+  networks: number
+  subnets: number
+  allocations: number
+  usableIPs: number
+  assignedIPs: number
+  reservedIPs: number
+  availableIPs: number
+  utilization: number
+}
+
+/** The occupation of a subnet, computed like GET /subnets/:id. */
+export interface DashboardSubnetUsage {
+  id: number
+  networkId: number
+  name: string
+  cidrNotation: string
+  usableIPs: number
+  allocatedIPs: number
+  availableIPs: number
+  utilization: number
+}
+
+export interface DashboardCapacity {
+  /** The 10 most used subnets, the most used first. */
+  topSubnets: DashboardSubnetUsage[]
+  /** Every subnet at or above 75%, the most used first. */
+  nearFull: DashboardSubnetUsage[]
+}
+
+export interface DashboardUnmanagedSubnet {
+  id: number
+  name: string
+  cidrNotation: string
+  unmanaged: number
+}
+
+export interface DashboardStaleSubnet {
+  id: number
+  name: string
+  cidrNotation: string
+  /** null when the subnet was never swept. */
+  lastSweepAt: string | null
+}
+
+export interface DashboardDiscovery {
+  enabled: boolean
+  unmanaged: number
+  unmanagedSubnets: DashboardUnmanagedSubnet[]
+  /** Empty when discovery is disabled. */
+  staleSubnets: DashboardStaleSubnet[]
+}
+
+export interface DashboardDayCount {
+  /** YYYY-MM-DD in the time zone of the server. */
+  date: string
+  count: number
+}
+
+export interface DashboardActivity {
+  /** The 10 most recent audit events. */
+  recent: AuditEvent[]
+  /** The last 30 days, the oldest first, with zero on days without events. */
+  perDay: DashboardDayCount[]
+}
+
+/** Response of GET /dashboard. */
+export interface DashboardResponse {
+  totals: DashboardTotals
+  capacity: DashboardCapacity
+  discovery: DashboardDiscovery
+  activity: DashboardActivity
+}

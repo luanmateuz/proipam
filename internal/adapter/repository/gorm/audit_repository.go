@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"time"
 
 	"gorm.io/gorm"
 
@@ -85,6 +86,50 @@ func (r *auditRepository) FindByID(ctx context.Context, id int) (*entity.AuditEv
 	}
 
 	return auditModelToDomain(&gormModel), nil
+}
+
+// LatestOccurredAt picks the event with the largest id of each resource. Events are only
+// inserted, so it is the most recent one, and occurred_at is read as a datetime column
+// instead of the text a MAX(occurred_at) would return.
+func (r *auditRepository) LatestOccurredAt(ctx context.Context, action entity.AuditAction, resourceType entity.AuditResourceType) (map[int]time.Time, error) {
+	latestIDs := conn(ctx, r.db).Model(&model.AuditLog{}).
+		Select("MAX(id)").
+		Where("action = ? AND resource_type = ?", string(action), string(resourceType)).
+		Group("resource_id")
+
+	var rows []model.AuditLog
+
+	err := conn(ctx, r.db).Select("resource_id", "occurred_at").Where("id IN (?)", latestIDs).Find(&rows).Error
+	if err != nil {
+		return nil, domainErrors.NewInternalError("failed to find the latest audit events", err)
+	}
+
+	latest := make(map[int]time.Time, len(rows))
+	for _, row := range rows {
+		latest[row.ResourceID] = row.OccurredAt.UTC()
+	}
+
+	return latest, nil
+}
+
+// OccurredSince compares occurred_at as text, which is correct because every event is
+// stored in UTC (domainToAuditModel) and since is passed in UTC too.
+func (r *auditRepository) OccurredSince(ctx context.Context, since time.Time) ([]time.Time, error) {
+	var occurredAt []time.Time
+
+	err := conn(ctx, r.db).Model(&model.AuditLog{}).
+		Where("occurred_at >= ?", since.UTC()).
+		Order("occurred_at, id").
+		Pluck("occurred_at", &occurredAt).Error
+	if err != nil {
+		return nil, domainErrors.NewInternalError("failed to list the audit event dates", err)
+	}
+
+	for index := range occurredAt {
+		occurredAt[index] = occurredAt[index].UTC()
+	}
+
+	return occurredAt, nil
 }
 
 func domainToAuditModel(event *entity.AuditEvent) *model.AuditLog {

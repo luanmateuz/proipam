@@ -27,6 +27,7 @@ import (
 	"github.com/luanmateuz/proipam/internal/ports"
 	"github.com/luanmateuz/proipam/internal/usecase/audit"
 	"github.com/luanmateuz/proipam/internal/usecase/auth"
+	"github.com/luanmateuz/proipam/internal/usecase/dashboard"
 	"github.com/luanmateuz/proipam/internal/usecase/discovery"
 	"github.com/luanmateuz/proipam/internal/usecase/ip"
 	"github.com/luanmateuz/proipam/internal/usecase/network"
@@ -169,6 +170,7 @@ func run(configPath string, resetPassword bool) error {
 	ipHandler := handler.NewIPHandler(allocateIPUC, releaseIPUC, listIPUC, getIPUC, updateIPUC, listSubnetIPsUC)
 	discoveryHandler := handler.NewDiscoveryHandler(startDiscoveryUC, getDiscoveryUC)
 	auditHandler := handler.NewAuditHandler(audit.NewListEventsUseCase(auditRepo), audit.NewGetEventUseCase(auditRepo))
+	dashboardHandler := handler.NewDashboardHandler(dashboard.NewGetDashboardUseCase(organizationRepo, networkRepo, subnetRepo, ipRepo, discoveryRepo, auditRepo, ipCalculator, cfg.Discovery.Enabled))
 
 	logger.Info("handlers initialized")
 
@@ -182,7 +184,7 @@ func run(configPath string, resetPassword bool) error {
 	gin.SetMode(gin.ReleaseMode)
 
 	// Init Router
-	router := httpAdapter.NewRouter(logger, authHandler, organizationHandler, networkHandler, subnetHandler, ipHandler, discoveryHandler, auditHandler, uiHandler)
+	router := httpAdapter.NewRouter(logger, authHandler, organizationHandler, networkHandler, subnetHandler, ipHandler, discoveryHandler, auditHandler, dashboardHandler, uiHandler)
 
 	ginEngine := router.Setup()
 

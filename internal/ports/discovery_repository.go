@@ -15,6 +15,10 @@ type DiscoveryRepository interface {
 	SubnetSummary(ctx context.Context, subnetID int) (DiscoverySummary, error)
 
 	DeleteBySubnetID(ctx context.Context, subnetID int) error
+
+	// CountUnmanagedBySubnet counts, for each subnet, the addresses that responded and have
+	// no allocation. Subnets without unmanaged addresses are absent from the map.
+	CountUnmanagedBySubnet(ctx context.Context) (map[int]int, error)
 }
 
 type DiscoverySummary struct {

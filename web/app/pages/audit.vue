@@ -27,26 +27,17 @@ const resourceIdFilter = ref('')
 // Pagination
 const pagination = ref({
   page: 1,
-  // limit: 20
-  limit: 10
+  limit: 20
 })
 
 const resourceTypeItems = [
   { value: 'all', label: 'All resources' },
-  { value: 'organization', label: 'Organization' },
-  { value: 'network', label: 'Network' },
-  { value: 'subnet', label: 'Subnet' },
-  { value: 'ip', label: 'IP' },
-  { value: 'admin', label: 'Administrator' }
+  ...Object.entries(auditResourceLabels).map(([value, label]) => ({ value, label }))
 ]
 
 const actionItems = [
   { value: 'all', label: 'All actions' },
-  { value: 'create', label: 'Create' },
-  { value: 'update', label: 'Update' },
-  { value: 'delete', label: 'Delete' },
-  { value: 'discovery_start', label: 'Discovery start' },
-  { value: 'discovery_finish', label: 'Discovery finish' }
+  ...Object.entries(auditActionLabels).map(([value, label]) => ({ value, label }))
 ]
 
 const hasActiveFilters = computed(() =>
@@ -72,26 +63,9 @@ function formatDate(dateString: string) {
   return new Date(dateString).toLocaleString()
 }
 
-function actionLabel(action: AuditAction) {
-  return actionItems.find(item => item.value === action)?.label ?? action
-}
-
-function actionColor(action: AuditAction) {
-  switch (action) {
-    case 'create':
-      return 'success'
-    case 'update':
-      return 'info'
-    case 'delete':
-      return 'error'
-    default:
-      return 'neutral'
-  }
-}
-
-function resourceLabel(resourceType: AuditResourceType) {
-  return resourceTypeItems.find(item => item.value === resourceType)?.label ?? resourceType
-}
+const actionLabel = auditActionLabel
+const actionColor = auditActionColor
+const resourceLabel = auditResourceLabel
 
 function credentialLabel(event: AuditEvent) {
   switch (event.credential) {
@@ -123,8 +97,16 @@ watch([resourceTypeFilter, actionFilter, resourceId], () => {
   }
 })
 
+const route = useRoute()
+
 onMounted(() => {
   loadEvents()
+
+  // /audit?event=ID, the link of the dashboard, opens the event.
+  const eventId = Number(route.query.event)
+  if (Number.isInteger(eventId) && eventId > 0) {
+    openEvent(eventId)
+  }
 })
 
 async function loadEvents() {
@@ -187,13 +169,17 @@ function formatSnapshot(snapshot: Record<string, unknown> | null) {
   return JSON.stringify(snapshot, null, 2)
 }
 
-async function openDetail(_event: Event, row: { original: AuditEvent }) {
+function openDetail(_event: Event, row: { original: AuditEvent }) {
+  openEvent(row.original.id)
+}
+
+async function openEvent(id: number) {
   detail.value = null
   detailOpen.value = true
   detailLoading.value = true
 
   try {
-    detail.value = await api<AuditEventDetail>(`/api/v1/audit/${row.original.id}`)
+    detail.value = await api<AuditEventDetail>(`/api/v1/audit/${id}`)
   } catch (error) {
     detailOpen.value = false
     handleApiError(error)

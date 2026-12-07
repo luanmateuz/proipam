@@ -127,6 +127,32 @@ func (r *discoveryRepository) DeleteBySubnetID(ctx context.Context, subnetID int
 	return nil
 }
 
+// CountUnmanagedBySubnet follows the rule of SubnetIPAddress.Unmanaged: the address
+// responded and is not allocated.
+func (r *discoveryRepository) CountUnmanagedBySubnet(ctx context.Context) (map[int]int, error) {
+	var rows []struct {
+		SubnetID int
+		Total    int
+	}
+
+	err := r.db.WithContext(ctx).Table("discovery_ips AS d").
+		Select("d.subnet_id AS subnet_id, COUNT(*) AS total").
+		Joins("LEFT JOIN ips AS i ON i.subnet_id = d.subnet_id AND i.ip_address = d.ip_address").
+		Where("d.responded = ? AND i.id IS NULL", true).
+		Group("d.subnet_id").
+		Scan(&rows).Error
+	if err != nil {
+		return nil, domainErrors.NewInternalError("failed to count unmanaged addresses", err)
+	}
+
+	counts := make(map[int]int, len(rows))
+	for _, row := range rows {
+		counts[row.SubnetID] = row.Total
+	}
+
+	return counts, nil
+}
+
 func ipDiscoveryModelToDomain(row *model.IPDiscovery) *entity.IPDiscovery {
 	return &entity.IPDiscovery{
 		ID:           row.ID,
