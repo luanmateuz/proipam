@@ -48,6 +48,68 @@ func (_m *DiscoveryRepositoryMock) EXPECT() *DiscoveryRepositoryMock_Expecter {
 	return &DiscoveryRepositoryMock_Expecter{mock: &_m.Mock}
 }
 
+// CountUnmanagedBySubnet provides a mock function for the type DiscoveryRepositoryMock
+func (_mock *DiscoveryRepositoryMock) CountUnmanagedBySubnet(ctx context.Context) (map[int]int, error) {
+	ret := _mock.Called(ctx)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CountUnmanagedBySubnet")
+	}
+
+	var r0 map[int]int
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context) (map[int]int, error)); ok {
+		return returnFunc(ctx)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context) map[int]int); ok {
+		r0 = returnFunc(ctx)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(map[int]int)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
+		r1 = returnFunc(ctx)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// DiscoveryRepositoryMock_CountUnmanagedBySubnet_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CountUnmanagedBySubnet'
+type DiscoveryRepositoryMock_CountUnmanagedBySubnet_Call struct {
+	*mock.Call
+}
+
+// CountUnmanagedBySubnet is a helper method to define mock.On call
+//   - ctx context.Context
+func (_e *DiscoveryRepositoryMock_Expecter) CountUnmanagedBySubnet(ctx any) *DiscoveryRepositoryMock_CountUnmanagedBySubnet_Call {
+	return &DiscoveryRepositoryMock_CountUnmanagedBySubnet_Call{Call: _e.mock.On("CountUnmanagedBySubnet", ctx)}
+}
+
+func (_c *DiscoveryRepositoryMock_CountUnmanagedBySubnet_Call) Run(run func(ctx context.Context)) *DiscoveryRepositoryMock_CountUnmanagedBySubnet_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *DiscoveryRepositoryMock_CountUnmanagedBySubnet_Call) Return(intToInt map[int]int, err error) *DiscoveryRepositoryMock_CountUnmanagedBySubnet_Call {
+	_c.Call.Return(intToInt, err)
+	return _c
+}
+
+func (_c *DiscoveryRepositoryMock_CountUnmanagedBySubnet_Call) RunAndReturn(run func(ctx context.Context) (map[int]int, error)) *DiscoveryRepositoryMock_CountUnmanagedBySubnet_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // DeleteBySubnetID provides a mock function for the type DiscoveryRepositoryMock
 func (_mock *DiscoveryRepositoryMock) DeleteBySubnetID(ctx context.Context, subnetID int) error {
 	ret := _mock.Called(ctx, subnetID)

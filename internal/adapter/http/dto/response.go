@@ -8,6 +8,7 @@ import (
 	"github.com/luanmateuz/proipam/internal/domain/service"
 	auditUC "github.com/luanmateuz/proipam/internal/usecase/audit"
 	authUC "github.com/luanmateuz/proipam/internal/usecase/auth"
+	dashboardUC "github.com/luanmateuz/proipam/internal/usecase/dashboard"
 	discoveryUC "github.com/luanmateuz/proipam/internal/usecase/discovery"
 	ipUC "github.com/luanmateuz/proipam/internal/usecase/ip"
 	networkUC "github.com/luanmateuz/proipam/internal/usecase/network"
@@ -472,4 +473,168 @@ func nullableSnapshot(snapshot json.RawMessage) json.RawMessage {
 	}
 
 	return snapshot
+}
+
+// DashboardResponse is the summary of the first screen of the interface.
+type DashboardResponse struct {
+	Totals    DashboardTotalsResponse    `json:"totals"`
+	Capacity  DashboardCapacityResponse  `json:"capacity"`
+	Discovery DashboardDiscoveryResponse `json:"discovery"`
+	Activity  DashboardActivityResponse  `json:"activity"`
+}
+
+// DashboardTotalsResponse adds up every subnet. utilization is allocatedIPs over
+// usableIPs, in percent.
+type DashboardTotalsResponse struct {
+	Organizations int     `json:"organizations"`
+	Networks      int     `json:"networks"`
+	Subnets       int     `json:"subnets"`
+	Allocations   int     `json:"allocations"`
+	UsableIPs     int     `json:"usableIPs"`
+	AssignedIPs   int     `json:"assignedIPs"`
+	ReservedIPs   int     `json:"reservedIPs"`
+	AvailableIPs  int     `json:"availableIPs"`
+	Utilization   float64 `json:"utilization"`
+}
+
+type DashboardSubnetUsageResponse struct {
+	ID           int     `json:"id"`
+	NetworkID    int     `json:"networkId"`
+	Name         string  `json:"name"`
+	CIDRNotation string  `json:"cidrNotation"`
+	UsableIPs    int     `json:"usableIPs"`
+	AllocatedIPs int     `json:"allocatedIPs"`
+	AvailableIPs int     `json:"availableIPs"`
+	Utilization  float64 `json:"utilization"`
+}
+
+// DashboardCapacityResponse lists the 10 most used subnets and every subnet at or above
+// 75% of utilization, the most used first.
+type DashboardCapacityResponse struct {
+	TopSubnets []DashboardSubnetUsageResponse `json:"topSubnets"`
+	NearFull   []DashboardSubnetUsageResponse `json:"nearFull"`
+}
+
+type DashboardUnmanagedSubnetResponse struct {
+	ID           int    `json:"id"`
+	Name         string `json:"name"`
+	CIDRNotation string `json:"cidrNotation"`
+	Unmanaged    int    `json:"unmanaged"`
+}
+
+// DashboardStaleSubnetResponse is a subnet never swept, with lastSweepAt null, or swept
+// more than 7 days ago.
+type DashboardStaleSubnetResponse struct {
+	ID           int     `json:"id"`
+	Name         string  `json:"name"`
+	CIDRNotation string  `json:"cidrNotation"`
+	LastSweepAt  *string `json:"lastSweepAt" extensions:"x-nullable"`
+}
+
+// DashboardDiscoveryResponse has an empty staleSubnets when discovery is disabled.
+type DashboardDiscoveryResponse struct {
+	Enabled          bool                               `json:"enabled"`
+	Unmanaged        int                                `json:"unmanaged"`
+	UnmanagedSubnets []DashboardUnmanagedSubnetResponse `json:"unmanagedSubnets"`
+	StaleSubnets     []DashboardStaleSubnetResponse     `json:"staleSubnets"`
+}
+
+// DashboardDayCountResponse is the number of audit events of a day, YYYY-MM-DD in the
+// time zone of the server.
+type DashboardDayCountResponse struct {
+	Date  string `json:"date"`
+	Count int    `json:"count"`
+}
+
+// DashboardActivityResponse has the 10 most recent audit events and the events per day
+// of the last 30 days, the oldest day first.
+type DashboardActivityResponse struct {
+	Recent []AuditEventResponse        `json:"recent"`
+	PerDay []DashboardDayCountResponse `json:"perDay"`
+}
+
+func MapDashboardToResponse(output *dashboardUC.Output) DashboardResponse {
+	totals := output.Totals
+
+	unmanaged := make([]DashboardUnmanagedSubnetResponse, 0, len(output.Discovery.UnmanagedSubnets))
+	for _, entry := range output.Discovery.UnmanagedSubnets {
+		unmanaged = append(unmanaged, DashboardUnmanagedSubnetResponse{
+			ID:           entry.Subnet.ID,
+			Name:         entry.Subnet.Name,
+			CIDRNotation: entry.Subnet.GetCIDRNotation(),
+			Unmanaged:    entry.Unmanaged,
+		})
+	}
+
+	stale := make([]DashboardStaleSubnetResponse, 0, len(output.Discovery.StaleSubnets))
+	for _, entry := range output.Discovery.StaleSubnets {
+		var lastSweepAt *string
+		if entry.LastSweepAt != nil {
+			formatted := entry.LastSweepAt.UTC().Format(time.RFC3339Nano)
+			lastSweepAt = &formatted
+		}
+
+		stale = append(stale, DashboardStaleSubnetResponse{
+			ID:           entry.Subnet.ID,
+			Name:         entry.Subnet.Name,
+			CIDRNotation: entry.Subnet.GetCIDRNotation(),
+			LastSweepAt:  lastSweepAt,
+		})
+	}
+
+	recent := make([]AuditEventResponse, 0, len(output.Activity.Recent))
+	for _, event := range output.Activity.Recent {
+		recent = append(recent, MapAuditEventToResponse(event))
+	}
+
+	perDay := make([]DashboardDayCountResponse, 0, len(output.Activity.PerDay))
+	for _, day := range output.Activity.PerDay {
+		perDay = append(perDay, DashboardDayCountResponse{Date: day.Day.Format(time.DateOnly), Count: day.Count})
+	}
+
+	return DashboardResponse{
+		Totals: DashboardTotalsResponse{
+			Organizations: totals.Organizations,
+			Networks:      totals.Networks,
+			Subnets:       totals.Subnets,
+			Allocations:   totals.Allocations,
+			UsableIPs:     totals.UsableIPs,
+			AssignedIPs:   totals.AssignedIPs,
+			ReservedIPs:   totals.ReservedIPs,
+			AvailableIPs:  totals.AvailableIPs,
+			Utilization:   totals.Utilization,
+		},
+		Capacity: DashboardCapacityResponse{
+			TopSubnets: mapSubnetUsages(output.Capacity.TopSubnets),
+			NearFull:   mapSubnetUsages(output.Capacity.NearFull),
+		},
+		Discovery: DashboardDiscoveryResponse{
+			Enabled:          output.Discovery.Enabled,
+			Unmanaged:        output.Discovery.Unmanaged,
+			UnmanagedSubnets: unmanaged,
+			StaleSubnets:     stale,
+		},
+		Activity: DashboardActivityResponse{
+			Recent: recent,
+			PerDay: perDay,
+		},
+	}
+}
+
+func mapSubnetUsages(usages []dashboardUC.SubnetUsage) []DashboardSubnetUsageResponse {
+	responses := make([]DashboardSubnetUsageResponse, 0, len(usages))
+	for _, usage := range usages {
+		responses = append(responses, DashboardSubnetUsageResponse{
+			ID:           usage.Subnet.ID,
+			NetworkID:    usage.Subnet.NetworkID,
+			Name:         usage.Subnet.Name,
+			CIDRNotation: usage.Subnet.GetCIDRNotation(),
+			UsableIPs:    usage.UsableIPs,
+			AllocatedIPs: usage.AllocatedIPs,
+			AvailableIPs: usage.AvailableIPs,
+			Utilization:  usage.Utilization,
+		})
+	}
+
+	return responses
 }

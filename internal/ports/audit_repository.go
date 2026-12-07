@@ -2,6 +2,7 @@ package ports
 
 import (
 	"context"
+	"time"
 
 	"github.com/luanmateuz/proipam/internal/domain/entity"
 )
@@ -24,4 +25,11 @@ type AuditRepository interface {
 	// FindByID retrieves an audit event with its Before and After snapshots
 	// Returns NotFoundError if the event does not exists
 	FindByID(ctx context.Context, id int) (*entity.AuditEvent, error)
+
+	// LatestOccurredAt returns, for each resource id, when its most recent event with the
+	// given action and resource type happened. Resources without such event are absent
+	LatestOccurredAt(ctx context.Context, action entity.AuditAction, resourceType entity.AuditResourceType) (map[int]time.Time, error)
+
+	// OccurredSince returns when each event at or after since happened, the oldest first
+	OccurredSince(ctx context.Context, since time.Time) ([]time.Time, error)
 }

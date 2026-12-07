@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"sync"
+	"time"
 
 	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/ports"
@@ -79,6 +80,30 @@ func (r *Repository) FindByID(_ context.Context, id int) (*entity.AuditEvent, er
 	}
 
 	return nil, errors.NewNotFoundError(id, "audit_event")
+}
+
+func (r *Repository) LatestOccurredAt(_ context.Context, action entity.AuditAction, resourceType entity.AuditResourceType) (map[int]time.Time, error) {
+	latest := map[int]time.Time{}
+
+	for _, event := range r.Events() {
+		if event.Action == action && event.ResourceType == resourceType {
+			latest[event.ResourceID] = event.OccurredAt
+		}
+	}
+
+	return latest, nil
+}
+
+func (r *Repository) OccurredSince(_ context.Context, since time.Time) ([]time.Time, error) {
+	var occurredAt []time.Time
+
+	for _, event := range r.Events() {
+		if !event.OccurredAt.Before(since) {
+			occurredAt = append(occurredAt, event.OccurredAt)
+		}
+	}
+
+	return occurredAt, nil
 }
 
 // FailInsert makes every following Insert return err.
