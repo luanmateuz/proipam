@@ -671,9 +671,10 @@ size="md"
                   </div>
 
                   <UPagination
-                    v-model="subnetsPagination.page"
+                    :page="subnetsPagination.page"
                     :items-per-page="subnetsPagination.limit"
                     :total="subnetsTotal" />
+                    @update:page="(newPage: number) => (subnetsPagination.page == newPage)" />
                 </div>
               </div>
 
