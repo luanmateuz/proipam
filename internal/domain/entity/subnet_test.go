@@ -533,6 +533,8 @@ func TestSubnet_IsReserved(t *testing.T) {
 		{"First usable IP not reserved", "192.168.1.1", false},
 		{"Last usable IP not reserved", "192.168.1.254", false},
 		{"Middle IP not reserved", "192.168.1.100", false},
+		{"Invalid address is not reported as reserved", "not-an-ip", false},
+		{"Mapped form of the network address is not a valid IPv4", "::ffff:192.168.1.0", false},
 	}
 
 	for _, tc := range testCases {

@@ -2,17 +2,23 @@ package iputil
 
 import (
 	"fmt"
-	"net"
+	"net/netip"
 )
+
+// ParseIPv4 parses an IPv4 address in dotted decimal notation.
+func ParseIPv4(ip string) (netip.Addr, error) {
+	addr, err := netip.ParseAddr(ip)
+	if err != nil || !addr.Is4() {
+		return netip.Addr{}, fmt.Errorf("invalid ipv4 address: %q", ip)
+	}
+
+	return addr, nil
+}
 
 // ValidateIPv4 check if a string is a valid IPv4 address.
 func ValidateIPv4(ip string) error {
-	parsedIP := net.ParseIP(ip)
-	if parsedIP == nil || parsedIP.To4() == nil {
-		return fmt.Errorf("invalid ipv4 address: %s", ip)
-	}
-
-	return nil
+	_, err := ParseIPv4(ip)
+	return err
 }
 
 // ValidateCIRD check if a CIDR prefix is valid for IPv4.

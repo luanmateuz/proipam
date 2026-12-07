@@ -169,10 +169,13 @@ func (s *Subnet) ContainsIP(ip string) (bool, error) {
 }
 
 func (s *Subnet) IsReserved(ip string) bool {
-	networkAddr := s.GetNetworkAddress()
-	broadcastAddr := s.GetBroadcastAddress()
+	if iputil.ValidateIPv4(ip) != nil {
+		return false
+	}
 
-	return ip == networkAddr || ip == broadcastAddr
+	value := iputil.IPToUint32(ip)
+
+	return value == iputil.IPToUint32(s.GetNetworkAddress()) || value == iputil.IPToUint32(s.GetBroadcastAddress())
 }
 
 func (s *Subnet) CalculateUtilization(allocatedIPs int) float64 {
