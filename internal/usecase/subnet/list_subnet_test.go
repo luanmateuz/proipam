@@ -513,3 +513,51 @@ func TestListSubnetUseCase_ValidLimit50(t *testing.T) {
 
 	mockSubnetRepo.AssertExpectations(t)
 }
+
+func TestListSubnetUseCase_FindByNetworkIDError(t *testing.T) {
+	mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
+	mockIPRepo := mocks.NewIPRepositoryMock(t)
+	calculator := service.NewIPCalculator()
+	ctx := context.Background()
+
+	dbError := errors.NewInternalError("failed to list subnets by network", nil)
+	mockSubnetRepo.EXPECT().FindByNetworkIDWithPagination(ctx, 1, 10, 0).Return(nil, int64(0), dbError).Once()
+
+	useCase := NewListSubnetUseCase(mockSubnetRepo, mockIPRepo, calculator)
+
+	output, err := useCase.Execute(ctx, ListSubnetInput{NetworkID: 1, Page: 1, Limit: 10})
+
+	require.Error(t, err)
+	require.Nil(t, output)
+	require.Equal(t, dbError, err)
+
+	mockSubnetRepo.AssertExpectations(t)
+	mockIPRepo.AssertExpectations(t)
+}
+
+func TestListSubnetUseCase_CountAllocationsError(t *testing.T) {
+	mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
+	mockIPRepo := mocks.NewIPRepositoryMock(t)
+	calculator := service.NewIPCalculator()
+	ctx := context.Background()
+
+	subnets := []*entity.Subnet{
+		newTestSubnet(1, "192.168.1.0", 24),
+		newTestSubnet(2, "192.168.2.0", 24),
+	}
+
+	dbError := errors.NewInternalError("failed to count ip allocations", nil)
+	mockSubnetRepo.EXPECT().FindAllWithPagination(ctx, 10, 0).Return(subnets, int64(2), nil).Once()
+	mockIPRepo.EXPECT().CountByStatusForSubnetIDs(ctx, []int{1, 2}).Return(nil, dbError).Once()
+
+	useCase := NewListSubnetUseCase(mockSubnetRepo, mockIPRepo, calculator)
+
+	output, err := useCase.Execute(ctx, ListSubnetInput{Page: 1, Limit: 10})
+
+	require.Error(t, err)
+	require.Nil(t, output)
+	require.Equal(t, dbError, err)
+
+	mockSubnetRepo.AssertExpectations(t)
+	mockIPRepo.AssertExpectations(t)
+}

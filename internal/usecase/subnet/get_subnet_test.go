@@ -351,3 +351,39 @@ func TestGetSubnetUseCase_DifferentCIDRSizes(t *testing.T) {
 		})
 	}
 }
+
+func TestGetSubnetUseCase_CountAllocationsError(t *testing.T) {
+	mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
+	mockNetworkRepo := mocks.NewNetworkRepositoryMock(t)
+	mockIPRepo := mocks.NewIPRepositoryMock(t)
+	calculator := service.NewIPCalculator()
+	ctx := context.Background()
+
+	subnet := newTestSubnet(1, "192.168.1.0", 24)
+	networkBlock := &entity.Network{
+		ID:             1,
+		OrganizationID: 1,
+		Network:        "192.168.0.0",
+		CIDR:           16,
+		Description:    "Main network",
+		CreatedAt:      time.Now(),
+		UpdatedAt:      time.Now(),
+	}
+
+	dbError := errors.NewInternalError("failed to count ip allocations", nil)
+	mockSubnetRepo.EXPECT().FindByID(ctx, 1).Return(subnet, nil).Once()
+	mockNetworkRepo.EXPECT().FindByID(ctx, 1).Return(networkBlock, nil).Once()
+	mockIPRepo.EXPECT().CountByStatusForSubnetIDs(ctx, []int{1}).Return(nil, dbError).Once()
+
+	useCase := NewGetSubnetUseCase(mockSubnetRepo, mockNetworkRepo, mockIPRepo, calculator)
+
+	output, err := useCase.Execute(ctx, GetSubnetInput{ID: 1})
+
+	require.Error(t, err)
+	require.Nil(t, output)
+	require.Equal(t, dbError, err)
+
+	mockSubnetRepo.AssertExpectations(t)
+	mockNetworkRepo.AssertExpectations(t)
+	mockIPRepo.AssertExpectations(t)
+}

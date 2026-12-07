@@ -11,6 +11,7 @@ import (
 	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/domain/service"
 	"github.com/luanmateuz/proipam/internal/mocks"
+	"github.com/luanmateuz/proipam/internal/usecase/audit/audittest"
 	"github.com/luanmateuz/proipam/pkg/errors"
 )
 
@@ -18,9 +19,11 @@ func TestUpdateIPUseCase_HostnameOnly(t *testing.T) {
 	mockIPRepo := mocks.NewIPRepositoryMock(t)
 	mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
 	calculator := service.NewIPCalculator()
+	rec := audittest.New()
 	ctx := context.Background()
 
 	existing := newTestIP(10, 1, "192.168.1.50", "old-host")
+	createdAt := existing.CreatedAt
 
 	input := UpdateIPInput{
 		ID:         10,
@@ -40,7 +43,7 @@ func TestUpdateIPUseCase_HostnameOnly(t *testing.T) {
 			ip.Note == "Updated note"
 	})).Return(nil).Once()
 
-	useCase := NewUpdateIPUseCase(mockIPRepo, mockSubnetRepo, calculator)
+	useCase := NewUpdateIPUseCase(mockIPRepo, mockSubnetRepo, calculator, rec.Recorder)
 
 	output, err := useCase.Execute(ctx, input)
 
@@ -50,7 +53,20 @@ func TestUpdateIPUseCase_HostnameOnly(t *testing.T) {
 
 	require.Equal(t, "new-host", output.IP.Hostname)
 	require.Equal(t, "192.168.1.50", output.IP.IPAddress)
-	require.Equal(t, existing.CreatedAt, output.IP.CreatedAt)
+	require.Equal(t, createdAt, output.IP.CreatedAt)
+
+	require.Equal(t, 1, rec.Tx.Calls())
+
+	event := requireSingleAuditEvent(t, rec, entity.AuditUpdate, entity.AuditIP, 10)
+
+	before := decodeIPSnapshot(t, event.Before)
+	require.Equal(t, "old-host", before.Hostname)
+	require.Equal(t, "aa:bb:cc:dd:ee:ff", before.MACAddress)
+
+	after := decodeIPSnapshot(t, event.After)
+	require.Equal(t, "new-host", after.Hostname)
+	require.Equal(t, "AA:BB:CC:DD:EE:FF", after.MACAddress)
+	require.Equal(t, "Updated note", after.Note)
 
 	mockIPRepo.AssertExpectations(t)
 	mockSubnetRepo.AssertExpectations(t)
@@ -60,6 +76,7 @@ func TestUpdateIPUseCase_AddressChangedWithinSubnet(t *testing.T) {
 	mockIPRepo := mocks.NewIPRepositoryMock(t)
 	mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
 	calculator := service.NewIPCalculator()
+	rec := audittest.New()
 	ctx := context.Background()
 
 	existing := newTestIP(10, 1, "192.168.1.50", "server01")
@@ -75,16 +92,20 @@ func TestUpdateIPUseCase_AddressChangedWithinSubnet(t *testing.T) {
 	mockSubnetRepo.EXPECT().FindByID(ctx, 1).Return(newTestSubnet(1, "192.168.1.0", 24), nil).Once()
 	mockIPRepo.EXPECT().ExistsInSubnet(ctx, 1, "192.168.1.60").Return(false, nil).Once()
 	mockIPRepo.EXPECT().Update(ctx, mock.MatchedBy(func(ip *entity.IP) bool {
-		return ip.ID == 10 && ip.IPAddress == "192.168.1.60"
+		return ip.ID == 10 && ip.SubnetID == 1 && ip.IPAddress == "192.168.1.60"
 	})).Return(nil).Once()
 
-	useCase := NewUpdateIPUseCase(mockIPRepo, mockSubnetRepo, calculator)
+	useCase := NewUpdateIPUseCase(mockIPRepo, mockSubnetRepo, calculator, rec.Recorder)
 
 	output, err := useCase.Execute(ctx, input)
 
 	require.NoError(t, err)
 	require.NotNil(t, output)
 	require.Equal(t, "192.168.1.60", output.IP.IPAddress)
+
+	event := requireSingleAuditEvent(t, rec, entity.AuditUpdate, entity.AuditIP, 10)
+	require.Equal(t, "192.168.1.50", decodeIPSnapshot(t, event.Before).IPAddress)
+	require.Equal(t, "192.168.1.60", decodeIPSnapshot(t, event.After).IPAddress)
 
 	mockIPRepo.AssertExpectations(t)
 	mockSubnetRepo.AssertExpectations(t)
@@ -94,6 +115,7 @@ func TestUpdateIPUseCase_RejectsAddressOutsideSubnet(t *testing.T) {
 	mockIPRepo := mocks.NewIPRepositoryMock(t)
 	mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
 	calculator := service.NewIPCalculator()
+	rec := audittest.New()
 	ctx := context.Background()
 
 	existing := newTestIP(10, 1, "192.168.1.50", "server01")
@@ -108,7 +130,7 @@ func TestUpdateIPUseCase_RejectsAddressOutsideSubnet(t *testing.T) {
 	mockIPRepo.EXPECT().FindByID(ctx, 10).Return(existing, nil).Once()
 	mockSubnetRepo.EXPECT().FindByID(ctx, 1).Return(newTestSubnet(1, "192.168.1.0", 24), nil).Once()
 
-	useCase := NewUpdateIPUseCase(mockIPRepo, mockSubnetRepo, calculator)
+	useCase := NewUpdateIPUseCase(mockIPRepo, mockSubnetRepo, calculator, rec.Recorder)
 
 	output, err := useCase.Execute(ctx, input)
 
@@ -118,6 +140,8 @@ func TestUpdateIPUseCase_RejectsAddressOutsideSubnet(t *testing.T) {
 	coreRuleErr := &errors.CoreRuleError{}
 	require.ErrorAs(t, err, &coreRuleErr)
 	require.Equal(t, "ip_containment", coreRuleErr.Rule)
+
+	requireNoAuditEvent(t, rec)
 
 	mockIPRepo.AssertExpectations(t)
 	mockSubnetRepo.AssertExpectations(t)
@@ -143,6 +167,7 @@ func TestUpdateIPUseCase_RejectsReservedAddresses(t *testing.T) {
 			mockIPRepo := mocks.NewIPRepositoryMock(t)
 			mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
 			calculator := service.NewIPCalculator()
+			rec := audittest.New()
 			ctx := context.Background()
 
 			existing := newTestIP(10, 1, "192.168.1.50", "server01")
@@ -157,7 +182,7 @@ func TestUpdateIPUseCase_RejectsReservedAddresses(t *testing.T) {
 			mockIPRepo.EXPECT().FindByID(ctx, 10).Return(existing, nil).Once()
 			mockSubnetRepo.EXPECT().FindByID(ctx, 1).Return(newTestSubnet(1, "192.168.1.0", 24), nil).Once()
 
-			useCase := NewUpdateIPUseCase(mockIPRepo, mockSubnetRepo, calculator)
+			useCase := NewUpdateIPUseCase(mockIPRepo, mockSubnetRepo, calculator, rec.Recorder)
 
 			output, err := useCase.Execute(ctx, input)
 
@@ -167,6 +192,8 @@ func TestUpdateIPUseCase_RejectsReservedAddresses(t *testing.T) {
 			coreRuleErr := &errors.CoreRuleError{}
 			require.ErrorAs(t, err, &coreRuleErr)
 			require.Equal(t, "reserved_address", coreRuleErr.Rule)
+
+			requireNoAuditEvent(t, rec)
 
 			mockIPRepo.AssertExpectations(t)
 			mockSubnetRepo.AssertExpectations(t)
@@ -178,6 +205,7 @@ func TestUpdateIPUseCase_NormalizesAddressBeforeDuplicateCheck(t *testing.T) {
 	mockIPRepo := mocks.NewIPRepositoryMock(t)
 	mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
 	calculator := service.NewIPCalculator()
+	rec := audittest.New()
 	ctx := context.Background()
 
 	existing := newTestIP(10, 1, "192.168.1.50", "server01")
@@ -196,12 +224,15 @@ func TestUpdateIPUseCase_NormalizesAddressBeforeDuplicateCheck(t *testing.T) {
 		return ip.IPAddress == "192.168.1.70"
 	})).Return(nil).Once()
 
-	useCase := NewUpdateIPUseCase(mockIPRepo, mockSubnetRepo, calculator)
+	useCase := NewUpdateIPUseCase(mockIPRepo, mockSubnetRepo, calculator, rec.Recorder)
 
 	output, err := useCase.Execute(ctx, input)
 
 	require.NoError(t, err)
 	require.Equal(t, "192.168.1.70", output.IP.IPAddress)
+
+	event := requireSingleAuditEvent(t, rec, entity.AuditUpdate, entity.AuditIP, 10)
+	require.Equal(t, "192.168.1.70", decodeIPSnapshot(t, event.After).IPAddress)
 
 	mockIPRepo.AssertExpectations(t)
 	mockSubnetRepo.AssertExpectations(t)
@@ -211,6 +242,7 @@ func TestUpdateIPUseCase_NewAddressAlreadyAllocated(t *testing.T) {
 	mockIPRepo := mocks.NewIPRepositoryMock(t)
 	mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
 	calculator := service.NewIPCalculator()
+	rec := audittest.New()
 	ctx := context.Background()
 
 	existing := newTestIP(10, 1, "192.168.1.50", "server01")
@@ -226,7 +258,7 @@ func TestUpdateIPUseCase_NewAddressAlreadyAllocated(t *testing.T) {
 	mockSubnetRepo.EXPECT().FindByID(ctx, 1).Return(newTestSubnet(1, "192.168.1.0", 24), nil).Once()
 	mockIPRepo.EXPECT().ExistsInSubnet(ctx, 1, "192.168.1.60").Return(true, nil).Once()
 
-	useCase := NewUpdateIPUseCase(mockIPRepo, mockSubnetRepo, calculator)
+	useCase := NewUpdateIPUseCase(mockIPRepo, mockSubnetRepo, calculator, rec.Recorder)
 
 	output, err := useCase.Execute(ctx, input)
 
@@ -237,6 +269,8 @@ func TestUpdateIPUseCase_NewAddressAlreadyAllocated(t *testing.T) {
 	require.ErrorAs(t, err, &conflictErr)
 	require.Equal(t, "ip", conflictErr.Resource)
 
+	requireNoAuditEvent(t, rec)
+
 	mockIPRepo.AssertExpectations(t)
 	mockSubnetRepo.AssertExpectations(t)
 }
@@ -245,6 +279,7 @@ func TestUpdateIPUseCase_IPNotFound(t *testing.T) {
 	mockIPRepo := mocks.NewIPRepositoryMock(t)
 	mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
 	calculator := service.NewIPCalculator()
+	rec := audittest.New()
 	ctx := context.Background()
 
 	input := UpdateIPInput{
@@ -257,7 +292,7 @@ func TestUpdateIPUseCase_IPNotFound(t *testing.T) {
 	notFoundErr := errors.NewNotFoundError(999, "ip")
 	mockIPRepo.EXPECT().FindByID(ctx, 999).Return(nil, notFoundErr).Once()
 
-	useCase := NewUpdateIPUseCase(mockIPRepo, mockSubnetRepo, calculator)
+	useCase := NewUpdateIPUseCase(mockIPRepo, mockSubnetRepo, calculator, rec.Recorder)
 
 	output, err := useCase.Execute(ctx, input)
 
@@ -268,6 +303,8 @@ func TestUpdateIPUseCase_IPNotFound(t *testing.T) {
 	require.ErrorAs(t, err, &notFound)
 	require.Equal(t, 999, notFound.ID)
 
+	requireNoAuditEvent(t, rec)
+
 	mockIPRepo.AssertExpectations(t)
 	mockSubnetRepo.AssertExpectations(t)
 }
@@ -276,6 +313,7 @@ func TestUpdateIPUseCase_SubnetNotFoundOnAddressChange(t *testing.T) {
 	mockIPRepo := mocks.NewIPRepositoryMock(t)
 	mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
 	calculator := service.NewIPCalculator()
+	rec := audittest.New()
 	ctx := context.Background()
 
 	existing := newTestIP(10, 7, "192.168.1.50", "server01")
@@ -291,13 +329,15 @@ func TestUpdateIPUseCase_SubnetNotFoundOnAddressChange(t *testing.T) {
 	mockIPRepo.EXPECT().FindByID(ctx, 10).Return(existing, nil).Once()
 	mockSubnetRepo.EXPECT().FindByID(ctx, 7).Return(nil, notFoundErr).Once()
 
-	useCase := NewUpdateIPUseCase(mockIPRepo, mockSubnetRepo, calculator)
+	useCase := NewUpdateIPUseCase(mockIPRepo, mockSubnetRepo, calculator, rec.Recorder)
 
 	output, err := useCase.Execute(ctx, input)
 
 	require.Error(t, err)
 	require.Nil(t, output)
 	require.Equal(t, notFoundErr, err)
+
+	requireNoAuditEvent(t, rec)
 
 	mockIPRepo.AssertExpectations(t)
 	mockSubnetRepo.AssertExpectations(t)
@@ -367,12 +407,13 @@ func TestUpdateIPUseCase_InvalidInput(t *testing.T) {
 			mockIPRepo := mocks.NewIPRepositoryMock(t)
 			mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
 			calculator := service.NewIPCalculator()
+			rec := audittest.New()
 			ctx := context.Background()
 
 			existing := newTestIP(10, 1, "192.168.1.50", "server01")
 			mockIPRepo.EXPECT().FindByID(ctx, 10).Return(existing, nil).Once()
 
-			useCase := NewUpdateIPUseCase(mockIPRepo, mockSubnetRepo, calculator)
+			useCase := NewUpdateIPUseCase(mockIPRepo, mockSubnetRepo, calculator, rec.Recorder)
 
 			output, err := useCase.Execute(ctx, tt.input)
 
@@ -383,7 +424,8 @@ func TestUpdateIPUseCase_InvalidInput(t *testing.T) {
 			validationErr := &errors.ValidationError{}
 			require.ErrorAs(t, err, &validationErr)
 
-			// Validation runs before the subnet load and before persisting.
+			requireNoAuditEvent(t, rec)
+
 			mockIPRepo.AssertExpectations(t)
 			mockSubnetRepo.AssertExpectations(t)
 		})
@@ -394,6 +436,7 @@ func TestUpdateIPUseCase_ExistsInSubnetError(t *testing.T) {
 	mockIPRepo := mocks.NewIPRepositoryMock(t)
 	mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
 	calculator := service.NewIPCalculator()
+	rec := audittest.New()
 	ctx := context.Background()
 
 	existing := newTestIP(10, 1, "192.168.1.50", "server01")
@@ -410,13 +453,15 @@ func TestUpdateIPUseCase_ExistsInSubnetError(t *testing.T) {
 	mockSubnetRepo.EXPECT().FindByID(ctx, 1).Return(newTestSubnet(1, "192.168.1.0", 24), nil).Once()
 	mockIPRepo.EXPECT().ExistsInSubnet(ctx, 1, "192.168.1.60").Return(false, dbError).Once()
 
-	useCase := NewUpdateIPUseCase(mockIPRepo, mockSubnetRepo, calculator)
+	useCase := NewUpdateIPUseCase(mockIPRepo, mockSubnetRepo, calculator, rec.Recorder)
 
 	output, err := useCase.Execute(ctx, input)
 
 	require.Error(t, err)
 	require.Nil(t, output)
 	require.Equal(t, dbError, err)
+
+	requireNoAuditEvent(t, rec)
 
 	mockIPRepo.AssertExpectations(t)
 	mockSubnetRepo.AssertExpectations(t)
@@ -426,6 +471,7 @@ func TestUpdateIPUseCase_UpdateRepositoryError(t *testing.T) {
 	mockIPRepo := mocks.NewIPRepositoryMock(t)
 	mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
 	calculator := service.NewIPCalculator()
+	rec := audittest.New()
 	ctx := context.Background()
 
 	existing := newTestIP(10, 1, "192.168.1.50", "server01")
@@ -439,15 +485,58 @@ func TestUpdateIPUseCase_UpdateRepositoryError(t *testing.T) {
 
 	dbError := errors.NewInternalError("failed to update IP allocation", nil)
 	mockIPRepo.EXPECT().FindByID(ctx, 10).Return(existing, nil).Once()
-	mockIPRepo.EXPECT().Update(ctx, mock.AnythingOfType("*entity.IP")).Return(dbError).Once()
+	mockIPRepo.EXPECT().Update(ctx, mock.MatchedBy(func(ip *entity.IP) bool {
+		return ip.ID == 10 && ip.Hostname == "renamed"
+	})).Return(dbError).Once()
 
-	useCase := NewUpdateIPUseCase(mockIPRepo, mockSubnetRepo, calculator)
+	useCase := NewUpdateIPUseCase(mockIPRepo, mockSubnetRepo, calculator, rec.Recorder)
 
 	output, err := useCase.Execute(ctx, input)
 
 	require.Error(t, err)
 	require.Nil(t, output)
 	require.Equal(t, dbError, err)
+
+	requireNoAuditEvent(t, rec)
+
+	mockIPRepo.AssertExpectations(t)
+	mockSubnetRepo.AssertExpectations(t)
+}
+
+func TestUpdateIPUseCase_AuditInsertError(t *testing.T) {
+	mockIPRepo := mocks.NewIPRepositoryMock(t)
+	mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
+	calculator := service.NewIPCalculator()
+	rec := audittest.New()
+	ctx := context.Background()
+
+	auditErr := errors.NewInternalError("failed to insert audit event", nil)
+	rec.Repo.FailInsert(auditErr)
+
+	existing := newTestIP(10, 1, "192.168.1.50", "server01")
+
+	input := UpdateIPInput{
+		ID:        10,
+		IPAddress: "192.168.1.50",
+		Status:    entity.StatusAssigned,
+		Hostname:  "renamed",
+	}
+
+	mockIPRepo.EXPECT().FindByID(ctx, 10).Return(existing, nil).Once()
+	mockIPRepo.EXPECT().Update(ctx, mock.MatchedBy(func(ip *entity.IP) bool {
+		return ip.ID == 10 && ip.Hostname == "renamed"
+	})).Return(nil).Once()
+
+	useCase := NewUpdateIPUseCase(mockIPRepo, mockSubnetRepo, calculator, rec.Recorder)
+
+	output, err := useCase.Execute(ctx, input)
+
+	require.Error(t, err)
+	require.Nil(t, output)
+	require.Equal(t, auditErr, err)
+
+	require.Equal(t, 1, rec.Tx.Calls())
+	requireNoAuditEvent(t, rec)
 
 	mockIPRepo.AssertExpectations(t)
 	mockSubnetRepo.AssertExpectations(t)
@@ -457,6 +546,7 @@ func TestUpdateIPUseCase_UpdateConflictFromRepository(t *testing.T) {
 	mockIPRepo := mocks.NewIPRepositoryMock(t)
 	mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
 	calculator := service.NewIPCalculator()
+	rec := audittest.New()
 	ctx := context.Background()
 
 	existing := newTestIP(10, 1, "192.168.1.50", "server01")
@@ -472,9 +562,11 @@ func TestUpdateIPUseCase_UpdateConflictFromRepository(t *testing.T) {
 	mockIPRepo.EXPECT().FindByID(ctx, 10).Return(existing, nil).Once()
 	mockSubnetRepo.EXPECT().FindByID(ctx, 1).Return(newTestSubnet(1, "192.168.1.0", 24), nil).Once()
 	mockIPRepo.EXPECT().ExistsInSubnet(ctx, 1, "192.168.1.60").Return(false, nil).Once()
-	mockIPRepo.EXPECT().Update(ctx, mock.AnythingOfType("*entity.IP")).Return(conflict).Once()
+	mockIPRepo.EXPECT().Update(ctx, mock.MatchedBy(func(ip *entity.IP) bool {
+		return ip.ID == 10 && ip.IPAddress == "192.168.1.60"
+	})).Return(conflict).Once()
 
-	useCase := NewUpdateIPUseCase(mockIPRepo, mockSubnetRepo, calculator)
+	useCase := NewUpdateIPUseCase(mockIPRepo, mockSubnetRepo, calculator, rec.Recorder)
 
 	output, err := useCase.Execute(ctx, input)
 
@@ -483,6 +575,8 @@ func TestUpdateIPUseCase_UpdateConflictFromRepository(t *testing.T) {
 
 	conflictErr := &errors.ConflictError{}
 	require.ErrorAs(t, err, &conflictErr)
+
+	requireNoAuditEvent(t, rec)
 
 	mockIPRepo.AssertExpectations(t)
 	mockSubnetRepo.AssertExpectations(t)
@@ -511,6 +605,7 @@ func TestUpdateIPUseCase_StatusTransition(t *testing.T) {
 			mockIPRepo := mocks.NewIPRepositoryMock(t)
 			mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
 			calculator := service.NewIPCalculator()
+			rec := audittest.New()
 			ctx := context.Background()
 
 			existing := newTestIP(10, 1, "192.168.1.50", "server01")
@@ -524,14 +619,20 @@ func TestUpdateIPUseCase_StatusTransition(t *testing.T) {
 			}
 
 			mockIPRepo.EXPECT().FindByID(ctx, 10).Return(existing, nil).Once()
-			mockIPRepo.EXPECT().Update(ctx, mock.AnythingOfType("*entity.IP")).Return(nil).Once()
+			mockIPRepo.EXPECT().Update(ctx, mock.MatchedBy(func(ip *entity.IP) bool {
+				return ip.ID == 10 && ip.Status == tt.to
+			})).Return(nil).Once()
 
-			useCase := NewUpdateIPUseCase(mockIPRepo, mockSubnetRepo, calculator)
+			useCase := NewUpdateIPUseCase(mockIPRepo, mockSubnetRepo, calculator, rec.Recorder)
 
 			output, err := useCase.Execute(ctx, input)
 
 			require.NoError(t, err)
 			require.Equal(t, tt.to, output.IP.Status)
+
+			event := requireSingleAuditEvent(t, rec, entity.AuditUpdate, entity.AuditIP, 10)
+			require.Equal(t, tt.from, decodeIPSnapshot(t, event.Before).Status)
+			require.Equal(t, tt.to, decodeIPSnapshot(t, event.After).Status)
 
 			mockIPRepo.AssertExpectations(t)
 			mockSubnetRepo.AssertExpectations(t)
