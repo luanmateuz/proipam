@@ -115,6 +115,8 @@ func TestNewNetwork_InvalidCIDR(t *testing.T) {
 		{"Negative CIDR", -1},
 		{"CIDR too large", 33},
 		{"Zero CIDR", 0},
+		{"/31 is not managed", 31},
+		{"/32 is not managed", 32},
 	}
 
 	for _, tc := range testCases {
@@ -342,12 +344,12 @@ func TestEmptyTag(t *testing.T) {
 		{
 			name:     "All empty",
 			input:    []string{"", "  ", "   "},
-			expected: nil,
+			expected: []string{},
 		},
 		{
 			name:     "Nil input",
 			input:    nil,
-			expected: nil,
+			expected: []string{},
 		},
 		{
 			name:     "Tags with whitespace",
@@ -359,6 +361,7 @@ func TestEmptyTag(t *testing.T) {
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			result := emptyTag(tc.input)
+			require.NotNil(t, result)
 			require.Equal(t, tc.expected, result)
 		})
 	}

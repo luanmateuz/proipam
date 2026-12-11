@@ -1,7 +1,5 @@
 package iputil
 
-import "math"
-
 // GetNetworkAddress calculates the network address from an IP and CIDR.
 func GetNetworkAddress(ip string, cidr int) string {
 	ipUint := IPToUint32(ip)
@@ -26,7 +24,7 @@ func getSubnetMask(cidr int) uint32 {
 // GetTotalIPs calculates the total number of IP addresses in a CIDR block.
 func GetTotalIPs(cidr int) int {
 	hostBits := 32 - cidr
-	return int(math.Pow(2, float64(hostBits)))
+	return 1 << hostBits
 }
 
 // GetUsableIPs calculates the number of usable ip addresses (excluding network and broadcast addresses).
@@ -41,13 +39,21 @@ func GetUsableIPs(cidr int) int {
 
 // GetFirstUsableIP returns the first usable IP address (network + 1).
 func GetFirstUsableIP(network string, cidr int) string {
-	networkUnit := IPToUint32(network)
+	if GetUsableIPs(cidr) == 0 {
+		return ""
+	}
+
+	networkUnit := IPToUint32(GetNetworkAddress(network, cidr))
 	firstUsable := networkUnit + 1
 	return Uint32ToIP(firstUsable)
 }
 
 // GetLastUsableIP returns the last usable IP address (broadcast - 1).
 func GetLastUsableIP(network string, cidr int) string {
+	if GetUsableIPs(cidr) == 0 {
+		return ""
+	}
+
 	broadcastIP := GetBroadcastAddress(network, cidr)
 	broadcastUnit := IPToUint32(broadcastIP)
 	lastUsable := broadcastUnit - 1

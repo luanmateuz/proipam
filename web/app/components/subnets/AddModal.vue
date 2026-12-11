@@ -19,8 +19,8 @@ const schema = z.object({
   cidr: z
     .number()
     .int()
-    .min(1)
-    .max(32, 'Subnet CIDR must not exceed 32'),
+    .min(8, 'Subnet CIDR must be at least 8')
+    .max(30, 'Subnet CIDR must not exceed 30'),
 
   vlanId: z.preprocess(
     value => {
@@ -194,8 +194,8 @@ required
 v-model.number="newSubnet.cidr"
 class="w-full"
 type="number"
-min="1"
-max="32"
+min="8"
+max="30"
             placeholder="e.g., 24" />
         </UFormField>
 

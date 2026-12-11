@@ -105,9 +105,7 @@ func (uc *StartSubnetDiscoveryUseCase) Execute(ctx context.Context, input StartS
 }
 
 func (uc *StartSubnetDiscoveryUseCase) discoverableAddresses(subnet *entity.Subnet) []string {
-	total := subnet.GetTotalIPs()
-
-	enumerated := uc.calculator.EnumerateSubnetIPAddresses(subnet, 0, total)
+	enumerated := uc.calculator.EnumerateSubnetIPAddresses(subnet, 0, subnet.GetUsableIPs())
 	addresses := make([]string, 0, len(enumerated))
 
 	for _, address := range enumerated {

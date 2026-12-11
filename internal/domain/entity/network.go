@@ -55,7 +55,7 @@ func (n *Network) Validate() error {
 		return errors.NewValidationError("network", err.Error())
 	}
 
-	if err := iputil.ValidateCIRD(n.CIDR); err != nil {
+	if err := iputil.ValidateManagedCIDR(n.CIDR); err != nil {
 		return errors.NewValidationError("cidr", err.Error())
 	}
 
@@ -104,7 +104,7 @@ func (n *Network) ValidateNoOverlap(others []*Network) error {
 }
 
 func emptyTag(tags []string) []string {
-	var tagsFilter []string
+	tagsFilter := []string{}
 	for _, t := range tags {
 		t = strings.TrimSpace(t)
 		if t == "" {

@@ -17,7 +17,7 @@ type ListSubnetIPsInput struct {
 type ListSubnetIPsOutput struct {
 	Subnet      *entity.Subnet
 	IPAddresses []service.SubnetIPAddress
-	Total       int // Size of subnet
+	Total       int // Usable address of subnet
 	Page        int
 	Limit       int
 }
@@ -85,7 +85,7 @@ func (uc *ListSubnetIPsUseCase) Execute(ctx context.Context, input ListSubnetIPs
 	return &ListSubnetIPsOutput{
 		Subnet:      subnet,
 		IPAddresses: ipAddresses,
-		Total:       subnet.GetTotalIPs(),
+		Total:       subnet.GetUsableIPs(),
 		Page:        input.Page,
 		Limit:       input.Limit,
 	}, nil

@@ -265,7 +265,7 @@ func TestCreateSubnetUseCase_InvalidSubnetCIDR(t *testing.T) {
 	validationErr := &errors.ValidationError{}
 	require.ErrorAs(t, err, &validationErr)
 	require.Equal(t, "network", validationErr.Field)
-	require.Contains(t, err.Error(), "must be larger than network block CIDR")
+	require.Contains(t, err.Error(), "must not be shorter than network block CIDR")
 
 	requireNoAuditEvent(t, rec)
 
@@ -459,7 +459,7 @@ func TestCreateSubnetUseCase_OverlappingSubnetIsRejected(t *testing.T) {
 		{"contained in an existing subnet", "10.0.1.128", 25},
 		{"containing an existing subnet", "10.0.0.0", 23},
 		{"same address with a longer prefix", "10.0.1.0", 25},
-		{"single address of an existing subnet", "10.0.1.50", 32},
+		{"smallest subnet inside an existing subnet", "10.0.1.48", 30},
 	}
 
 	for _, tc := range testCases {

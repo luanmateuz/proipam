@@ -10,7 +10,7 @@ type OrganizationRequest struct {
 type NetworkRequest struct {
 	OrganizationID int      `json:"organizationId" binding:"required"`
 	Network        string   `json:"network" binding:"required"`
-	CIDR           int      `json:"cidr" binding:"required,min=8,max=32"`
+	CIDR           int      `json:"cidr" binding:"required,min=8,max=30"`
 	Description    string   `json:"description"`
 	Tags           []string `json:"tags"`
 }

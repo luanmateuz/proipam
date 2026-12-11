@@ -59,7 +59,7 @@ func (s *Subnet) Validate() error {
 		return errors.NewValidationError("network", err.Error())
 	}
 
-	if err := iputil.ValidateCIRD(s.CIDR); err != nil {
+	if err := iputil.ValidateManagedCIDR(s.CIDR); err != nil {
 		return errors.NewValidationError("cidr", err.Error())
 	}
 

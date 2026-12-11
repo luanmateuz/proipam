@@ -26,13 +26,14 @@ func TestIPCalculator_EnumerateSubnetIPAddresses(t *testing.T) {
 			limit:   2,
 			expected: []string{
 				"192.168.0.1",
+				"192.168.0.2",
 			},
 		},
 		{
 			name:    "last usable IPs",
 			network: "192.168.0.0",
 			cidr:    24,
-			offset:  253,
+			offset:  252,
 			limit:   3,
 			expected: []string{
 				"192.168.0.253",
@@ -57,7 +58,7 @@ func TestIPCalculator_EnumerateSubnetIPAddresses(t *testing.T) {
 			name:    "limit greater than remaining IPs",
 			network: "192.168.0.0",
 			cidr:    24,
-			offset:  250,
+			offset:  249,
 			limit:   20,
 			expected: []string{
 				"192.168.0.250",
@@ -133,13 +134,13 @@ func TestIPCalculator_EnumerateSubnetIPAddressesInvalid(t *testing.T) {
 			limit:  -1,
 		},
 		{
-			name:   "offset equal to total IPs",
-			offset: 256,
+			name:   "offset equal to usable IPs",
+			offset: 254,
 			limit:  10,
 		},
 		{
-			name:   "offset greater than total IPs",
-			offset: 257,
+			name:   "offset greater than usable IPs",
+			offset: 255,
 			limit:  10,
 		},
 	}

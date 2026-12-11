@@ -29,8 +29,8 @@ const schema = z.object({
   cidr: z
     .number()
     .int()
-    .min(1)
-    .max(32, 'Network CIDR must not exceed 32'),
+    .min(8, 'Network CIDR must be at least 8')
+    .max(30, 'Network CIDR must not exceed 30'),
 
   description: z
     .string()
@@ -229,8 +229,8 @@ v-model.number="updateNetworkBlock.cidr"
 disabled
 class="w-full"
 type="number"
-min="1"
-max="32"
+min="8"
+max="30"
             placeholder="e.g., 16" />
         </UFormField>
 

@@ -117,6 +117,9 @@ func TestNewSubnet_InvalidCIDR(t *testing.T) {
 		{"Negative CIDR", -1},
 		{"CIDR too large", 33},
 		{"Zero CIDR", 0},
+		{"CIDR shoter than /8", 7},
+		{"/31 is not managed", 31},
+		{"/32 is not managed", 32},
 	}
 
 	for _, tc := range testCases {
@@ -583,6 +586,32 @@ func TestSubnet_ValidateWithinNetworkBlock_Success(t *testing.T) {
 
 	err = subnet.ValidateWithinNetworkBlock(networkBlock)
 	require.NoError(t, err)
+}
+
+func TestSubnet_ValidateWithinNetworkBlock_SameSizeAsBloc(t *testing.T) {
+	networkBlock, err := NewNetwork(1, "192.168.1.0", 24, "Home network", nil)
+	require.NoError(t, err)
+	networkBlock.ID = 1
+
+	subnet, err := NewSubnet(networkBlock.ID, "LAN", "192.168.1.0", 24, nil, "")
+	require.NoError(t, err)
+
+	require.NoError(t, subnet.ValidateWithinNetworkBlock(networkBlock))
+}
+
+func TestSubnet_ValidateWithinNetworkBlock_ShorterThanBlock(t *testing.T) {
+	networkBlock, err := NewNetwork(1, "192.168.1.0", 24, "Home network", nil)
+	require.NoError(t, err)
+	networkBlock.ID = 1
+
+	subnet, err := NewSubnet(networkBlock.ID, "Too large", "192.168.0.0", 23, nil, "")
+	require.NoError(t, err)
+
+	err = subnet.ValidateWithinNetworkBlock(networkBlock)
+
+	validationErr := &errors.ValidationError{}
+	require.ErrorAs(t, err, &validationErr)
+	require.Contains(t, err.Error(), "must not be shorter than network block CIDR /24")
 }
 
 func TestSubnet_ValidateWithinNetworkBlock_NilNetwork(t *testing.T) {
