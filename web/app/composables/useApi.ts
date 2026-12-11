@@ -12,7 +12,7 @@ export function useApi() {
       options.headers = headers
     },
 
-    onResponse({ response }) {
+    onResponseError({ response }) {
       if (response.status == 401) {
         clearSession()
         navigateTo('/login')
