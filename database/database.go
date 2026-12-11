@@ -49,7 +49,7 @@ func dsn(path string) string {
 		separator = "&"
 	}
 
-	return path + separator + "_txlock=immediate"
+	return path + separator + "_txlock=immediate&_foreign_keys=on"
 }
 
 func gormLogger(log *slog.Logger) logger.Interface {
