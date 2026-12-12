@@ -119,7 +119,7 @@ func (r *discoveryRepository) SubnetSummary(ctx context.Context, subnetID int) (
 }
 
 func (r *discoveryRepository) DeleteBySubnetID(ctx context.Context, subnetID int) error {
-	err := r.db.WithContext(ctx).Where("subnet_id = ?", subnetID).Delete(&model.IPDiscovery{}).Error
+	err := conn(ctx, r.db).Where("subnet_id = ?", subnetID).Delete(&model.IPDiscovery{}).Error
 	if err != nil {
 		return domainErrors.NewInternalError("failed to delete discovery", err)
 	}

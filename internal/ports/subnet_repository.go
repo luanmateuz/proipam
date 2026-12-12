@@ -39,6 +39,10 @@ type SubnetRepository interface {
 	// Returns NotFoundError if subnet doesn't exists
 	Delete(ctx context.Context, id int) error
 
+	// CountIPs returns the number of ip addresses allocated in a subnet
+	// Used to enforce core rule: subnets with allocations cannot be deleted
+	CountIPs(ctx context.Context, subnetID int) (int64, error)
+
 	// ExistsByNetworkCIDR checks if a subnet with the given network and CIDR exists for an network block
 	// Returns true if subnet already exists
 	ExistsByNetworkCIDR(ctx context.Context, networkID int, network string, cidr int) (bool, error)

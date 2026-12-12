@@ -118,7 +118,7 @@ func run(configPath string, resetPassword bool) error {
 	createSubnetUC := subnet.NewCreateSubnetUseCase(networkRepo, subnetRepo, auditRecorder)
 	getSubnetUC := subnet.NewGetSubnetUseCase(subnetRepo, networkRepo, ipRepo, ipCalculator)
 	listSubnetUC := subnet.NewListSubnetUseCase(subnetRepo, ipRepo, ipCalculator)
-	deleteSubnetUC := subnet.NewDeleteSubnetUseCase(subnetRepo, auditRecorder)
+	deleteSubnetUC := subnet.NewDeleteSubnetUseCase(subnetRepo, discoveryRepo, auditRecorder)
 	updateSubnetUC := subnet.NewUpdateSubnetUseCase(subnetRepo, auditRecorder)
 
 	allocateIPUC := ip.NewAllocateIPUseCase(ipRepo, subnetRepo, ipCalculator, auditRecorder)
