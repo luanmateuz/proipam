@@ -162,6 +162,17 @@ func (r *subnetRepository) Delete(ctx context.Context, id int) error {
 	return nil
 }
 
+func (r *subnetRepository) CountIPs(ctx context.Context, subnetID int) (int64, error) {
+	var count int64
+
+	err := conn(ctx, r.db).Model(&model.IP{}).Where("subnet_id = ?", subnetID).Count(&count).Error
+	if err != nil {
+		return 0, domainErrors.NewInternalError("failed to count ip addresses", err)
+	}
+
+	return count, nil
+}
+
 func (r *subnetRepository) ExistsByNetworkCIDR(ctx context.Context, networkID int, network string, cidr int) (bool, error) {
 	var count int64
 

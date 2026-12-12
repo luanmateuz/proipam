@@ -14,6 +14,7 @@ import (
 
 func TestDeleteSubnetUseCase_Success(t *testing.T) {
 	mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
+	mockDiscoveryRepo := mocks.NewDiscoveryRepositoryMock(t)
 	rec := audittest.New()
 	ctx := context.Background()
 
@@ -23,9 +24,11 @@ func TestDeleteSubnetUseCase_Success(t *testing.T) {
 	existing.VlanID = &vlan100
 
 	mockSubnetRepo.EXPECT().FindByID(ctx, 3).Return(existing, nil).Once()
+	mockSubnetRepo.EXPECT().CountIPs(ctx, 3).Return(0, nil).Once()
+	mockDiscoveryRepo.EXPECT().DeleteBySubnetID(ctx, 3).Return(nil).Once()
 	mockSubnetRepo.EXPECT().Delete(ctx, 3).Return(nil).Once()
 
-	useCase := NewDeleteSubnetUseCase(mockSubnetRepo, rec.Recorder)
+	useCase := NewDeleteSubnetUseCase(mockSubnetRepo, mockDiscoveryRepo, rec.Recorder)
 
 	output, err := useCase.Execute(ctx, DeleteSubnetInput{SubnetID: 3})
 
@@ -51,13 +54,14 @@ func TestDeleteSubnetUseCase_Success(t *testing.T) {
 
 func TestDeleteSubnetUseCase_SubnetNotFound(t *testing.T) {
 	mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
+	mockDiscoveryRepo := mocks.NewDiscoveryRepositoryMock(t)
 	rec := audittest.New()
 	ctx := context.Background()
 
 	notFoundErr := errors.NewNotFoundError(999, "subnet")
 	mockSubnetRepo.EXPECT().FindByID(ctx, 999).Return(nil, notFoundErr).Once()
 
-	useCase := NewDeleteSubnetUseCase(mockSubnetRepo, rec.Recorder)
+	useCase := NewDeleteSubnetUseCase(mockSubnetRepo, mockDiscoveryRepo, rec.Recorder)
 
 	output, err := useCase.Execute(ctx, DeleteSubnetInput{SubnetID: 999})
 
@@ -76,13 +80,14 @@ func TestDeleteSubnetUseCase_SubnetNotFound(t *testing.T) {
 
 func TestDeleteSubnetUseCase_FindByIDError(t *testing.T) {
 	mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
+	mockDiscoveryRepo := mocks.NewDiscoveryRepositoryMock(t)
 	rec := audittest.New()
 	ctx := context.Background()
 
 	dbError := errors.NewInternalError("failed to find subnet", nil)
 	mockSubnetRepo.EXPECT().FindByID(ctx, 3).Return(nil, dbError).Once()
 
-	useCase := NewDeleteSubnetUseCase(mockSubnetRepo, rec.Recorder)
+	useCase := NewDeleteSubnetUseCase(mockSubnetRepo, mockDiscoveryRepo, rec.Recorder)
 
 	output, err := useCase.Execute(ctx, DeleteSubnetInput{SubnetID: 3})
 
@@ -97,14 +102,17 @@ func TestDeleteSubnetUseCase_FindByIDError(t *testing.T) {
 
 func TestDeleteSubnetUseCase_DeleteError(t *testing.T) {
 	mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
+	mockDiscoveryRepo := mocks.NewDiscoveryRepositoryMock(t)
 	rec := audittest.New()
 	ctx := context.Background()
 
 	dbError := errors.NewInternalError("failed to delete subnet", nil)
 	mockSubnetRepo.EXPECT().FindByID(ctx, 3).Return(newTestSubnet(3, "10.0.1.0", 24), nil).Once()
+	mockSubnetRepo.EXPECT().CountIPs(ctx, 3).Return(0, nil).Once()
+	mockDiscoveryRepo.EXPECT().DeleteBySubnetID(ctx, 3).Return(nil).Once()
 	mockSubnetRepo.EXPECT().Delete(ctx, 3).Return(dbError).Once()
 
-	useCase := NewDeleteSubnetUseCase(mockSubnetRepo, rec.Recorder)
+	useCase := NewDeleteSubnetUseCase(mockSubnetRepo, mockDiscoveryRepo, rec.Recorder)
 
 	output, err := useCase.Execute(ctx, DeleteSubnetInput{SubnetID: 3})
 
@@ -119,6 +127,7 @@ func TestDeleteSubnetUseCase_DeleteError(t *testing.T) {
 
 func TestDeleteSubnetUseCase_AuditInsertError(t *testing.T) {
 	mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
+	mockDiscoveryRepo := mocks.NewDiscoveryRepositoryMock(t)
 	rec := audittest.New()
 	ctx := context.Background()
 
@@ -126,9 +135,11 @@ func TestDeleteSubnetUseCase_AuditInsertError(t *testing.T) {
 	rec.Repo.FailInsert(auditErr)
 
 	mockSubnetRepo.EXPECT().FindByID(ctx, 3).Return(newTestSubnet(3, "10.0.1.0", 24), nil).Once()
+	mockSubnetRepo.EXPECT().CountIPs(ctx, 3).Return(0, nil).Once()
+	mockDiscoveryRepo.EXPECT().DeleteBySubnetID(ctx, 3).Return(nil).Once()
 	mockSubnetRepo.EXPECT().Delete(ctx, 3).Return(nil).Once()
 
-	useCase := NewDeleteSubnetUseCase(mockSubnetRepo, rec.Recorder)
+	useCase := NewDeleteSubnetUseCase(mockSubnetRepo, mockDiscoveryRepo, rec.Recorder)
 
 	output, err := useCase.Execute(ctx, DeleteSubnetInput{SubnetID: 3})
 
