@@ -21,7 +21,6 @@ type OrganizationResponse struct {
 	Code        string `json:"code"`
 	Description string `json:"description"`
 	Contact     string `json:"contact"`
-	Active      bool   `json:"active"`
 	CreatedAt   string `json:"createdAt"`
 	UpdatedAt   string `json:"updatedAt"`
 }

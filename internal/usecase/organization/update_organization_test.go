@@ -246,7 +246,6 @@ func TestUpdateOrganizationUseCase_DuplicateCodeInAnotherCase(t *testing.T) {
 		ID:        1,
 		Name:      "Test",
 		Code:      "TEST",
-		Active:    true,
 		CreatedAt: time.Now(),
 		UpdatedAt: time.Now(),
 	}

@@ -28,7 +28,7 @@ func TestCreateOrganizationUseCase_Success(t *testing.T) {
 	mockOrgRepo.EXPECT().ExistsByCode(ctx, "TEST-ORG", 0).Return(false, nil).Once()
 
 	mockOrgRepo.EXPECT().Create(ctx, mock.MatchedBy(func(org *entity.Organization) bool {
-		return org.Name == "Test Organization" && org.Code == "TEST-ORG" && org.Description == "Description about Organization." && org.Contact == "test@organization.com" && org.Active
+		return org.Name == "Test Organization" && org.Code == "TEST-ORG" && org.Description == "Description about Organization." && org.Contact == "test@organization.com"
 	})).Run(func(_ context.Context, org *entity.Organization) {
 		org.ID = 7
 	}).Return(nil).Once()
@@ -51,7 +51,6 @@ func TestCreateOrganizationUseCase_Success(t *testing.T) {
 	require.Equal(t, 7, after.ID)
 	require.Equal(t, "Test Organization", after.Name)
 	require.Equal(t, "TEST-ORG", after.Code)
-	require.True(t, after.Active)
 
 	mockOrgRepo.AssertExpectations(t)
 }

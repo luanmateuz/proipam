@@ -16,9 +16,6 @@ type OrganizationRepository interface {
 	// FindAll retrieves all organizations
 	FindAll(ctx context.Context, limit, offset int) ([]*entity.Organization, int64, error)
 
-	// FindAllActive retrieves all active organizations
-	FindAllActive(ctx context.Context, limit, offset int) ([]*entity.Organization, int64, error)
-
 	// Update updates an existing organization in the database
 	Update(ctx context.Context, org *entity.Organization) error
 

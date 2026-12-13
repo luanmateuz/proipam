@@ -674,7 +674,7 @@ size="md"
                     :page="subnetsPagination.page"
                     :items-per-page="subnetsPagination.limit"
                     :total="subnetsTotal"
-                    @update:page="(newPage: number) => (subnetsPagination.page == newPage)" />
+                    @update:page="(newPage: number) => (subnetsPagination.page = newPage)" />
                 </div>
               </div>
 

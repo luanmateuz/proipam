@@ -18,7 +18,6 @@ func newExistingOrganization() *entity.Organization {
 		Code:        "TEST-ORG",
 		Description: "Test organization description",
 		Contact:     "test@organization.com",
-		Active:      true,
 		CreatedAt:   time.Now().Add(-12 * time.Hour),
 		UpdatedAt:   time.Now().Add(-1 * time.Hour),
 	}

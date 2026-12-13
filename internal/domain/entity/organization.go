@@ -26,7 +26,6 @@ type Organization struct {
 	Code        string    `json:"code"`
 	Description string    `json:"description"`
 	Contact     string    `json:"contact"` // Responsible
-	Active      bool      `json:"active"`
 	CreatedAt   time.Time `json:"createdAt"`
 	UpdatedAt   time.Time `json:"updatedAt"`
 }
@@ -38,7 +37,6 @@ func NewOrganization(name, code, description, contact string) (*Organization, er
 		Code:        NormalizeOrganizationCode(code),
 		Description: strings.TrimSpace(description),
 		Contact:     strings.TrimSpace(contact),
-		Active:      true,
 		CreatedAt:   time.Now(),
 		UpdatedAt:   time.Now(),
 	}
@@ -97,21 +95,4 @@ func (o *Organization) Validate() error {
 	}
 
 	return nil
-}
-
-// IsActive returns true if the organization is active.
-func (o *Organization) IsActive() bool {
-	return o.Active
-}
-
-// Active marks the organization as active.
-func (o *Organization) Activate() {
-	o.Active = true
-	o.UpdatedAt = time.Now()
-}
-
-// Dectivate marks the organization as inactive.
-func (o *Organization) Dectivate() {
-	o.Active = false
-	o.UpdatedAt = time.Now()
 }

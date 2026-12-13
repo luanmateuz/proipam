@@ -89,8 +89,6 @@ func (h *OrganizationHandler) GetOrganization(ctx *gin.Context) {
 
 // ListOrganizations handles GET /organizations.
 func (h *OrganizationHandler) ListOrganizations(ctx *gin.Context) {
-	activeOnly := ctx.Query("active") == "true"
-
 	pageStr := ctx.DefaultQuery("page", "1")
 	limitStr := ctx.DefaultQuery("limit", "10")
 
@@ -105,9 +103,8 @@ func (h *OrganizationHandler) ListOrganizations(ctx *gin.Context) {
 	}
 
 	input := organization.ListOrganizationInput{
-		ActiveOnly: activeOnly,
-		Page:       page,
-		Limit:      limit,
+		Page:  page,
+		Limit: limit,
 	}
 
 	output, err := h.listUC.Execute(ctx.Request.Context(), input)
@@ -206,7 +203,6 @@ func mapOrganizationToResponse(org *entity.Organization) dto.OrganizationRespons
 		Code:        org.Code,
 		Description: org.Description,
 		Contact:     org.Contact,
-		Active:      org.Active,
 		CreatedAt:   org.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
 		UpdatedAt:   org.UpdatedAt.Format("2006-01-02T15:04:05Z07:00"),
 	}

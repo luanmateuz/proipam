@@ -62,7 +62,7 @@ func TestSnapshotFieldNames(t *testing.T) {
 		{
 			"organization",
 			Organization{ID: 1, Name: "Org", Code: "ORG", CreatedAt: now, UpdatedAt: now},
-			[]string{"active", "code", "contact", "createdAt", "description", "id", "name", "updatedAt"},
+			[]string{"code", "contact", "createdAt", "description", "id", "name", "updatedAt"},
 		},
 		{
 			"network",

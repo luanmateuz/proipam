@@ -4,7 +4,6 @@ export interface Organization {
   code: string
   description: string
   contact: string
-  active: boolean
   createdAt: string
   updatedAt: string
 }

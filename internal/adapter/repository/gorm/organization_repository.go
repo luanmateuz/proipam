@@ -73,27 +73,6 @@ func (r *organizationRepository) FindAll(ctx context.Context, limit, offset int)
 	return organizations, total, nil
 }
 
-func (r *organizationRepository) FindAllActive(ctx context.Context, limit, offset int) ([]*entity.Organization, int64, error) {
-	var gormModels []model.Organization
-	var total int64
-
-	if err := conn(ctx, r.db).Model(&model.Organization{}).Where("active = ?", true).Count(&total).Error; err != nil {
-		return nil, 0, domainErrors.NewInternalError("failed to count active organizations", err)
-	}
-
-	err := conn(ctx, r.db).Limit(limit).Offset(offset).Where("active = ?", true).Find(&gormModels).Error
-	if err != nil {
-		return nil, 0, domainErrors.NewInternalError("failed to find active organizations", err)
-	}
-
-	organizations := make([]*entity.Organization, 0, len(gormModels))
-	for _, gormModel := range gormModels {
-		organizations = append(organizations, organizationModelToDomain(&gormModel))
-	}
-
-	return organizations, total, nil
-}
-
 func (r *organizationRepository) Update(ctx context.Context, org *entity.Organization) error {
 	gormModel := domainToOrganizationModel(org)
 
@@ -102,7 +81,6 @@ func (r *organizationRepository) Update(ctx context.Context, org *entity.Organiz
 		"code":        gormModel.Code,
 		"description": gormModel.Description,
 		"contact":     gormModel.Contact,
-		"active":      gormModel.Active,
 		"updated_at":  gormModel.UpdatedAt,
 	}
 
@@ -183,7 +161,6 @@ func domainToOrganizationModel(org *entity.Organization) *model.Organization {
 		Code:        org.Code,
 		Description: org.Description,
 		Contact:     org.Contact,
-		Active:      org.Active,
 		CreatedAt:   org.CreatedAt,
 		UpdatedAt:   org.UpdatedAt,
 	}
@@ -197,7 +174,6 @@ func organizationModelToDomain(gormModel *model.Organization) *entity.Organizati
 		Code:        gormModel.Code,
 		Description: gormModel.Description,
 		Contact:     gormModel.Contact,
-		Active:      gormModel.Active,
 		CreatedAt:   gormModel.CreatedAt,
 		UpdatedAt:   gormModel.UpdatedAt,
 	}

@@ -94,7 +94,6 @@ func TestOrganization_NewOrganization(t *testing.T) {
 			require.Equal(t, tt.name, org.Name)
 			require.Equal(t, tt.code, org.Code)
 			require.Equal(t, tt.description, org.Description)
-			require.True(t, org.Active)
 		})
 	}
 }
@@ -291,22 +290,4 @@ func TestOrganization_ValidateBoundaries(t *testing.T) {
 			require.Equal(t, tt.fieldErr, validationErr.Field)
 		})
 	}
-}
-
-func TestOrganization_StatusToggles(t *testing.T) {
-	org, err := NewOrganization("Test Status", "STATUS", "", "")
-	require.NoError(t, err)
-
-	require.True(t, org.IsActive())
-	initialUpdateAt := org.UpdatedAt
-
-	org.Dectivate()
-	require.False(t, org.IsActive())
-	require.True(t, org.UpdatedAt.After(initialUpdateAt) || org.UpdatedAt.Equal(initialUpdateAt))
-
-	deactivatedUpdateAt := org.UpdatedAt
-
-	org.Activate()
-	require.True(t, org.IsActive())
-	require.True(t, org.UpdatedAt.After(deactivatedUpdateAt) || org.UpdatedAt.Equal(deactivatedUpdateAt))
 }

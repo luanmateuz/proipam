@@ -64,10 +64,10 @@ async function loadOrganizationData() {
     <template #body>
       <!-- Error -->
       <UAlert
-        v-if="errorMessage"
-        color="error"
-        variant="soft"
-        class="mb-4">
+v-if="errorMessage"
+color="error"
+variant="soft"
+class="mb-4">
         <template #title>
           <span class="font-semibold">Error loading organization</span>
         </template>
@@ -77,11 +77,11 @@ async function loadOrganizationData() {
             <p>{{ errorMessage }}</p>
 
             <UButton
-              color="error"
-              variant="soft"
-              size="sm"
-              icon="i-heroicons-arrow-path"
-              label="Try Again"
+color="error"
+variant="soft"
+size="sm"
+icon="i-heroicons-arrow-path"
+label="Try Again"
               @click="loadOrganizationData" />
           </div>
         </template>
@@ -112,12 +112,7 @@ class="rounded-none"
         <div>
           <UCard class="rounded-none">
             <template #header>
-              <div class="flex items-center justify-between">
-                <h3 class="text-lg font-semibold">Organization Information</h3>
-                <p>
-                  {{ organization.active ? 'Active' : 'Inactive' }}
-                </p>
-              </div>
+              <h3 class="text-lg font-semibold">Organization Information</h3>
             </template>
 
             <div class="grid md:grid-cols-2 gap-6">
@@ -157,9 +152,7 @@ class="rounded-none"
 
       <!-- Not found -->
       <div v-else-if="notFound" class="py-12 text-center">
-        <UIcon
-          name="i-heroicons-exclamation-triangle"
-          class="mx-auto mb-4 size-16 text-muted" />
+        <UIcon name="i-heroicons-exclamation-triangle" class="mx-auto mb-4 size-16 text-muted" />
 
         <p class="text-xl font-semibold">
           Organization not found
@@ -170,11 +163,11 @@ class="rounded-none"
         </p>
 
         <UButton
-          to="/organizations"
-          class="mt-4"
-          variant="outline"
-          color="neutral"
-          label="Back to Organizations" />
+to="/organizations"
+class="mt-4"
+variant="outline"
+color="neutral"
+label="Back to Organizations" />
       </div>
     </template>
   </UDashboardPanel>
