@@ -127,6 +127,15 @@ func (r *discoveryRepository) DeleteBySubnetID(ctx context.Context, subnetID int
 	return nil
 }
 
+func (r *discoveryRepository) DeleteBySubnetIDAndIPAddresses(ctx context.Context, subnetID int, ipAddresses []string) error {
+	err := conn(ctx, r.db).Where("subnet_id = ? AND ip_address IN ?", subnetID, ipAddresses).Delete(&model.IPDiscovery{}).Error
+	if err != nil {
+		return domainErrors.NewInternalError("failed to delete old discovery results", err)
+	}
+
+	return nil
+}
+
 // CountUnmanagedBySubnet follows the rule of SubnetIPAddress.Unmanaged: the address
 // responded and is not allocated.
 func (r *discoveryRepository) CountUnmanagedBySubnet(ctx context.Context) (map[int]int, error) {
