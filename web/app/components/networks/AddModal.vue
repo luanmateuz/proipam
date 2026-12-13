@@ -4,6 +4,7 @@ import type { FormError, FormSubmitEvent } from '@nuxt/ui'
 import type { Organization, OrganizationsResponse } from '~/types'
 
 const api = useApi()
+const { fetchAll } = useFetchAll()
 
 const schema = z.object({
   organizationId: z.unknown(),
@@ -73,8 +74,10 @@ const emit = defineEmits<{
   created: []
 }>()
 
-onMounted(() => {
-  loadOrganizations()
+watch(isNewNetworkModal, (open) => {
+  if (open) {
+    loadOrganizations()
+  }
 })
 
 function resetForm() {
@@ -91,13 +94,12 @@ function resetForm() {
 
 async function loadOrganizations() {
   try {
-    const response = await api<OrganizationsResponse>(
-      '/api/v1/organizations'
+    organizations.value = await fetchAll<OrganizationsResponse, Organization>(
+      '/api/v1/organizations',
+      response => response.organizations
     )
-
-    organizations.value = response.organizations || []
   } catch (error) {
-    console.error('Failed to load organizations:', error)
+    handleApiError(error)
   }
 }
 

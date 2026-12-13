@@ -1,9 +1,16 @@
 <script setup lang="ts">
 import * as z from 'zod'
 import type { FormError, FormSubmitEvent } from '@nuxt/ui'
-import type { AllocationStatus, SubnetsResponse } from '~/types'
+import type {
+  AllocationStatus,
+  SubnetDetailResponse,
+  SubnetResponse,
+  SubnetSummaryResponse,
+  SubnetsResponse
+} from '~/types'
 
 const api = useApi()
+const { fetchAll } = useFetchAll()
 
 const props = defineProps<{
   subnetId?: number
@@ -92,25 +99,32 @@ const selectedSubnetLabel = computed(() => {
   )?.label
 })
 
-onMounted(() => {
-  loadSubnets()
-})
-
 function resetForm() {
   newAllocation.value = initialState()
   formErrors.value = []
 }
 
+function subnetOption(subnet: SubnetResponse) {
+  return {
+    id: subnet.id,
+    label: `${subnet.cidrNotation} - ${subnet.name || 'Unnamed'}`
+  }
+}
+
 async function loadSubnets() {
   try {
-    const response = await api<SubnetsResponse>(
-      '/api/v1/subnets?page=1&limit=100'
+    if (props.subnetId != null) {
+      const response = await api<SubnetDetailResponse>(`/api/v1/subnets/${props.subnetId}`)
+      subnets.value = [subnetOption(response.subnet)]
+      return
+    }
+
+    const summaries = await fetchAll<SubnetsResponse, SubnetSummaryResponse>(
+      '/api/v1/subnets',
+      response => response.subnets
     )
 
-    subnets.value = (response.subnets || []).map(summary => ({
-      id: summary.subnet.id,
-      label: `${summary.subnet.cidrNotation} - ${summary.subnet.name || 'Unnamed'}`
-    }))
+    subnets.value = summaries.map(summary => subnetOption(summary.subnet))
   } catch (error) {
     handleApiError(error)
   }
@@ -153,14 +167,15 @@ async function allocateIP(event: FormSubmitEvent<Schema>) {
 watch(isAllocateModal, (open) => {
   if (open) {
     resetForm()
+    loadSubnets()
   }
 })
 </script>
 
 <template>
   <UModal
-    v-model:open="isAllocateModal"
-    title="Allocate IP"
+v-model:open="isAllocateModal"
+title="Allocate IP"
     description="Reserve or assign an IPv4 address inside a subnet">
     <slot :open="() => (isAllocateModal = true)">
       <UButton label="Allocate IP" icon="i-lucide-plus" />
@@ -168,89 +183,77 @@ watch(isAllocateModal, (open) => {
 
     <template #body>
       <UForm
-        :schema="schema"
-        :state="newAllocation"
-        :errors="formErrors"
-        class="space-y-4"
-        @submit="allocateIP">
+:schema="schema"
+:state="newAllocation"
+:errors="formErrors"
+class="space-y-4"
+@submit="allocateIP">
         <!-- Subnet -->
         <UFormField
-          label="Subnet"
-          name="subnetId"
-          required
-          :hint="selectedSubnetLabel">
+label="Subnet"
+name="subnetId"
+required
+:hint="selectedSubnetLabel">
           <USelectMenu
-            v-model="newAllocation.subnetId"
-            :items="subnets"
-            :disabled="props.subnetId != null"
+v-model="newAllocation.subnetId"
+:items="subnets"
+:disabled="props.subnetId != null"
             label-key="label"
-            value-key="id"
-            placeholder="Select subnet..."
-            class="w-full"
-            searchable />
+value-key="id"
+placeholder="Select subnet..."
+class="w-full"
+searchable />
         </UFormField>
 
         <!-- IP address -->
         <UFormField
-          label="IP Address"
-          name="ipAddress"
-          required
+label="IP Address"
+name="ipAddress"
+required
           hint="Must be inside the subnet, and not its network or broadcast address">
-          <UInput
-            v-model="newAllocation.ipAddress"
-            placeholder="e.g., 192.168.1.10"
-            class="w-full font-mono" />
+          <UInput v-model="newAllocation.ipAddress" placeholder="e.g., 192.168.1.10" class="w-full font-mono" />
         </UFormField>
 
         <!-- Hostname -->
         <UFormField label="Hostname" name="hostname" required>
-          <UInput
-            v-model="newAllocation.hostname"
-            placeholder="e.g., server01"
-            class="w-full" />
+          <UInput v-model="newAllocation.hostname" placeholder="e.g., server01" class="w-full" />
         </UFormField>
 
         <!-- Status -->
         <UFormField label="Status" name="status" required>
           <USelectMenu
-            v-model="newAllocation.status"
-            :items="statusItems"
-            label-key="label"
-            value-key="value"
+v-model="newAllocation.status"
+:items="statusItems"
+label-key="label"
+value-key="value"
             class="w-full" />
         </UFormField>
 
         <!-- MAC address -->
         <UFormField label="MAC Address" name="macAddress" hint="Optional">
-          <UInput
-            v-model="newAllocation.macAddress"
-            placeholder="e.g., 00:11:22:33:44:55"
-            class="w-full font-mono" />
+          <UInput v-model="newAllocation.macAddress" placeholder="e.g., 00:11:22:33:44:55" class="w-full font-mono" />
         </UFormField>
 
         <!-- Note -->
         <UFormField label="Note" name="note" hint="Optional">
-          <UTextarea
-            v-model="newAllocation.note"
-            placeholder="What is this address used for?"
-            class="w-full" />
+          <UTextarea v-model="newAllocation.note" placeholder="What is this address used for?" class="w-full" />
         </UFormField>
 
         <!-- Actions -->
         <div class="flex justify-end gap-2">
           <UButton
-            label="Cancel"
-            color="neutral"
-            variant="subtle"
-            :disabled="loading"
+label="Cancel"
+color="neutral"
+variant="subtle"
+:disabled="loading"
             @click="isAllocateModal = false" />
 
           <UButton
-            label="Allocate"
-            color="primary"
-            variant="solid"
-            type="submit"
-            :loading="loading" />
+label="Allocate"
+color="primary"
+variant="solid"
+type="submit"
+:loading="loading" />
         </div>
       </UForm>
     </template>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import * as z from 'zod'
 import type { FormError, FormSubmitEvent } from '@nuxt/ui'
-import type { Organization, OrganizationsResponse } from '~/types'
+import type { Organization } from '~/types'
 
 const api = useApi()
 
@@ -101,19 +101,22 @@ function resetForm() {
   formErrors.value = []
 }
 
-onMounted(() => {
-  loadOrganizations()
-})
+async function loadOrganization() {
+  const organizationId = props.network.organizationId
 
-async function loadOrganizations() {
+  if (organizationId == null) {
+    organizations.value = []
+    return
+  }
+
   try {
-    const response = await api<OrganizationsResponse>(
-      '/api/v1/organizations'
-    )
-
-    organizations.value = response.organizations || []
+    organizations.value = [
+      await api<Organization>(
+        `/api/v1/organizations/${organizationId}`
+      )
+    ]
   } catch (error) {
-    console.error('Failed to load organizations:', error)
+    handleApiError(error)
   }
 }
 
@@ -170,6 +173,7 @@ watch(
 watch(isUpdateNetworkModal, (open) => {
   if (open) {
     resetForm()
+    loadOrganization()
   }
 })
 </script>

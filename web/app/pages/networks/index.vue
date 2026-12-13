@@ -3,10 +3,12 @@ import type { TableColumn } from '@nuxt/ui'
 import type {
   NetworkSummaryResponse,
   NetworksListResponse,
-  Organization
+  Organization,
+  OrganizationsResponse
 } from '~/types'
 
 const api = useApi()
+const { fetchAll } = useFetchAll()
 
 type NetworkSummaryWithOrg = NetworkSummaryResponse & {
   organization?: Organization
@@ -113,16 +115,17 @@ async function loadData() {
   try {
     const { page, limit } = pagination.value
 
-    const [networksResponse, organizationsResponse] = await Promise.all([
+    const [networksResponse, allOrganizations] = await Promise.all([
       api<NetworksListResponse>(
         `/api/v1/networks?page=${page}&limit=${limit}`
       ),
-      api<{ organizations: Organization[] }>(
-        '/api/v1/organizations?page=1&limit=100'
+      fetchAll<OrganizationsResponse, Organization>(
+        '/api/v1/organizations',
+        response => response.organizations
       )
     ])
 
-    organizations.value = organizationsResponse.organizations || []
+    organizations.value = allOrganizations
 
     const organizationMap = new Map(
       organizations.value.map(organization => [organization.id, organization])
@@ -155,11 +158,11 @@ async function loadData() {
 
         <template #right>
           <UButton
-            label="Refresh"
-            color="neutral"
-            variant="ghost"
-            icon="i-heroicons-arrow-path"
-            :loading="loading"
+label="Refresh"
+color="neutral"
+variant="ghost"
+icon="i-heroicons-arrow-path"
+:loading="loading"
             @click="loadData" />
         </template>
       </UDashboardNavbar>
@@ -170,26 +173,26 @@ async function loadData() {
       <!-- Filters -->
       <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
         <UInput
-          v-model="searchText"
-          class="min-w-[280px] flex-1"
-          icon="i-heroicons-magnifying-glass"
+v-model="searchText"
+class="min-w-[280px] flex-1"
+icon="i-heroicons-magnifying-glass"
           placeholder="Filter this page by network, description, org..." />
 
         <UInput
-          v-model="tagFilter"
-          class="w-full sm:w-[240px]"
-          icon="i-heroicons-tag"
-          placeholder="Filter by tag..." />
+v-model="tagFilter"
+class="w-full sm:w-[240px]"
+icon="i-heroicons-tag"
+placeholder="Filter by tag..." />
 
         <NetworksAddModal class="ml-auto" @created="loadData" />
       </div>
 
       <!-- Error -->
       <UAlert
-        v-if="errorMessage"
-        color="error"
-        variant="soft"
-        class="mb-4">
+v-if="errorMessage"
+color="error"
+variant="soft"
+class="mb-4">
         <template #title>
           <span class="font-semibold">Error loading networks</span>
         </template>
@@ -199,11 +202,11 @@ async function loadData() {
             <p>{{ errorMessage }}</p>
 
             <UButton
-              color="error"
-              variant="soft"
-              size="sm"
-              icon="i-heroicons-arrow-path"
-              label="Try Again"
+color="error"
+variant="soft"
+size="sm"
+icon="i-heroicons-arrow-path"
+label="Try Again"
               @click="loadData" />
           </div>
         </template>
@@ -211,16 +214,14 @@ async function loadData() {
 
       <!-- Networks -->
       <div v-if="loading || networks.length > 0">
-        <UCard
-          :ui="{ body: 'p-0 sm:p-0' }"
-          class="overflow-hidden border-default">
+        <UCard :ui="{ body: 'p-0 sm:p-0' }" class="overflow-hidden border-default">
           <UTable
-            :data="visibleNetworks"
-            :columns="columns"
-            :loading="loading"
-            empty="No networks match your filters."
+:data="visibleNetworks"
+:columns="columns"
+:loading="loading"
+empty="No networks match your filters."
             class="w-full"
-            @select="handleRowSelect">
+@select="handleRowSelect">
             <template #id-cell="{ row }">
               #{{ row.original.network.id }}
             </template>
@@ -248,12 +249,12 @@ async function loadData() {
             <template #tags-cell="{ row }">
               <div class="flex flex-wrap gap-1">
                 <UBadge
-                  v-for="tag in row.original.network.tags"
-                  :key="tag"
-                  icon="i-heroicons-tag"
-                  color="neutral"
+v-for="tag in row.original.network.tags"
+:key="tag"
+icon="i-heroicons-tag"
+color="neutral"
                   size="sm"
-                  variant="subtle">
+variant="subtle">
                   {{ tag }}
                 </UBadge>
                 <span v-if="!row.original.network.tags?.length">-</span>
@@ -273,7 +274,7 @@ async function loadData() {
 
           <!-- Pagination -->
           <div
-            v-if="total > pagination.limit"
+v-if="total > pagination.limit"
             class="flex items-center justify-between border-t border-default px-4 py-3">
             <div class="text-sm text-muted">
               Showing {{ Math.min(((pagination.page - 1) * pagination.limit) + 1, total) }}
@@ -282,31 +283,27 @@ async function loadData() {
             </div>
 
             <UPagination
-              :page="pagination.page"
-              :items-per-page="pagination.limit"
-              :total="total"
+:page="pagination.page"
+:items-per-page="pagination.limit"
+:total="total"
               @update:page="(newPage: number) => (pagination.page = newPage)" />
           </div>
         </UCard>
 
-        <p
-          v-if="hasActiveFilters && !loading"
-          class="mt-2 text-sm text-muted">
+        <p v-if="hasActiveFilters && !loading" class="mt-2 text-sm text-muted">
           Showing {{ visibleNetworks.length }} of {{ networks.length }} networks on this page.
           <UButton
-            variant="link"
-            color="neutral"
-            size="sm"
-            label="Clear filters"
-            @click="clearFilters" />
+variant="link"
+color="neutral"
+size="sm"
+label="Clear filters"
+@click="clearFilters" />
         </p>
       </div>
 
       <!-- Empty state -->
       <div v-else-if="!errorMessage" class="py-16 text-center">
-        <UIcon
-          name="i-heroicons-cloud"
-          class="mx-auto mb-4 size-16 text-muted" />
+        <UIcon name="i-heroicons-cloud" class="mx-auto mb-4 size-16 text-muted" />
 
         <p class="text-xl font-semibold">
           No networks found

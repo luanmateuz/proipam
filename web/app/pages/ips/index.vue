@@ -4,10 +4,12 @@ import type {
   AllocationStatus,
   IPAllocationSummary,
   IPAllocationsResponse,
+  SubnetSummaryResponse,
   SubnetsResponse
 } from '~/types'
 
 const api = useApi()
+const { fetchAll } = useFetchAll()
 
 const route = useRoute()
 const { getApiError } = useApiError()
@@ -118,11 +120,12 @@ onMounted(() => {
 
 async function loadSubnets() {
   try {
-    const response = await api<SubnetsResponse>(
-      '/api/v1/subnets?page=1&limit=100'
+    const summaries = await fetchAll<SubnetsResponse, SubnetSummaryResponse>(
+      '/api/v1/subnets',
+      response => response.subnets
     )
 
-    subnets.value = (response.subnets || []).map(summary => ({
+    subnets.value = summaries.map(summary => ({
       id: summary.subnet.id,
       label: `${summary.subnet.cidrNotation} - ${summary.subnet.name || 'Unnamed'}`
     }))
@@ -175,11 +178,11 @@ async function loadAllocations() {
 
         <template #right>
           <UButton
-            label="Refresh"
-            color="neutral"
-            variant="ghost"
-            icon="i-heroicons-arrow-path"
-            :loading="loading"
+label="Refresh"
+color="neutral"
+variant="ghost"
+icon="i-heroicons-arrow-path"
+:loading="loading"
             @click="loadAllocations" />
         </template>
       </UDashboardNavbar>
@@ -190,39 +193,36 @@ async function loadAllocations() {
       <!-- Filters -->
       <div class="mb-4 flex flex-wrap items-center gap-2">
         <UInput
-          v-model="searchText"
-          class="min-w-[260px] flex-1"
-          icon="i-heroicons-magnifying-glass"
+v-model="searchText"
+class="min-w-[260px] flex-1"
+icon="i-heroicons-magnifying-glass"
           placeholder="Filter this page by IP, hostname, MAC..." />
 
         <USelectMenu
-          v-model="subnetFilter"
-          :items="subnetFilterItems"
-          label-key="label"
-          value-key="id"
+v-model="subnetFilter"
+:items="subnetFilterItems"
+label-key="label"
+value-key="id"
           placeholder="All subnets"
-          class="w-full sm:w-[280px]"
-          searchable />
+class="w-full sm:w-[280px]"
+searchable />
 
         <USelectMenu
-          v-model="statusFilter"
-          :items="statusFilterItems"
-          label-key="label"
-          value-key="value"
+v-model="statusFilter"
+:items="statusFilterItems"
+label-key="label"
+value-key="value"
           class="w-full sm:w-[170px]" />
 
-        <IpsAddModal
-          class="ml-auto"
-          :subnet-id="subnetFilter"
-          @created="loadAllocations" />
+        <IpsAddModal class="ml-auto" :subnet-id="subnetFilter" @created="loadAllocations" />
       </div>
 
       <!-- Error -->
       <UAlert
-        v-if="errorMessage"
-        color="error"
-        variant="soft"
-        class="mb-4">
+v-if="errorMessage"
+color="error"
+variant="soft"
+class="mb-4">
         <template #title>
           <span class="font-semibold">Error loading IP allocations</span>
         </template>
@@ -232,11 +232,11 @@ async function loadAllocations() {
             <p>{{ errorMessage }}</p>
 
             <UButton
-              color="error"
-              variant="soft"
-              size="sm"
-              icon="i-heroicons-arrow-path"
-              label="Try Again"
+color="error"
+variant="soft"
+size="sm"
+icon="i-heroicons-arrow-path"
+label="Try Again"
               @click="loadAllocations" />
           </div>
         </template>
@@ -244,16 +244,14 @@ async function loadAllocations() {
 
       <!-- Allocations -->
       <div v-if="loading || allocations.length > 0">
-        <UCard
-          :ui="{ body: 'p-0 sm:p-0' }"
-          class="overflow-hidden border-default">
+        <UCard :ui="{ body: 'p-0 sm:p-0' }" class="overflow-hidden border-default">
           <UTable
-            :data="visibleAllocations"
-            :columns="columns"
-            :loading="loading"
+:data="visibleAllocations"
+:columns="columns"
+:loading="loading"
             empty="No allocations match your filters."
-            class="w-full"
-            @select="handleRowSelect">
+class="w-full"
+@select="handleRowSelect">
             <template #ipAddress-cell="{ row }">
               <div>
                 <p class="font-mono font-medium">
@@ -267,18 +265,15 @@ async function loadAllocations() {
 
             <template #subnet-cell="{ row }">
               <ULink
-                :to="`/subnets/${row.original.allocation.subnetId}`"
-                class="font-mono text-sm hover:underline"
+:to="`/subnets/${row.original.allocation.subnetId}`"
+class="font-mono text-sm hover:underline"
                 @click.stop>
                 {{ row.original.subnet?.cidrNotation ?? '-' }}
               </ULink>
             </template>
 
             <template #status-cell="{ row }">
-              <UBadge
-                :color="statusColor(row.original.allocation.status)"
-                variant="subtle"
-                size="sm">
+              <UBadge :color="statusColor(row.original.allocation.status)" variant="subtle" size="sm">
                 {{ row.original.allocation.status }}
               </UBadge>
             </template>
@@ -298,31 +293,31 @@ async function loadAllocations() {
             <template #actions-cell="{ row }">
               <div class="flex justify-end gap-1" @click.stop>
                 <IpsUpdateModal
-                  :allocation="row.original.allocation"
-                  :subnet-label="row.original.subnet?.cidrNotation"
+:allocation="row.original.allocation"
+:subnet-label="row.original.subnet?.cidrNotation"
                   @updated="loadAllocations">
                   <template #default="{ open }">
                     <UButton
-                      icon="i-lucide-pencil"
-                      color="neutral"
-                      variant="ghost"
-                      size="sm"
-                      @click="open" />
+icon="i-lucide-pencil"
+color="neutral"
+variant="ghost"
+size="sm"
+@click="open" />
                   </template>
                 </IpsUpdateModal>
 
                 <IpsDeleteModal
-                  :id="row.original.allocation.id"
-                  :ip-address="row.original.allocation.ipAddress"
+:id="row.original.allocation.id"
+:ip-address="row.original.allocation.ipAddress"
                   :hostname="row.original.allocation.hostname"
-                  @released="loadAllocations">
+@released="loadAllocations">
                   <template #default="{ open }">
                     <UButton
-                      icon="i-heroicons-trash"
-                      color="error"
-                      variant="ghost"
-                      size="sm"
-                      @click="open" />
+icon="i-heroicons-trash"
+color="error"
+variant="ghost"
+size="sm"
+@click="open" />
                   </template>
                 </IpsDeleteModal>
               </div>
@@ -331,7 +326,7 @@ async function loadAllocations() {
 
           <!-- Pagination -->
           <div
-            v-if="total > pagination.limit"
+v-if="total > pagination.limit"
             class="flex items-center justify-between border-t border-default px-4 py-3">
             <div class="text-sm text-muted">
               Showing {{ Math.min(((pagination.page - 1) * pagination.limit) + 1, total) }}
@@ -340,31 +335,27 @@ async function loadAllocations() {
             </div>
 
             <UPagination
-              :page="pagination.page"
-              :items-per-page="pagination.limit"
-              :total="total"
+:page="pagination.page"
+:items-per-page="pagination.limit"
+:total="total"
               @update:page="(newPage: number) => (pagination.page = newPage)" />
           </div>
         </UCard>
 
-        <p
-          v-if="hasActiveFilters && !loading"
-          class="mt-2 text-sm text-muted">
+        <p v-if="hasActiveFilters && !loading" class="mt-2 text-sm text-muted">
           Showing {{ visibleAllocations.length }} of {{ allocations.length }} allocations on this page.
           <UButton
-            variant="link"
-            color="neutral"
-            size="sm"
-            label="Clear filters"
-            @click="clearFilters" />
+variant="link"
+color="neutral"
+size="sm"
+label="Clear filters"
+@click="clearFilters" />
         </p>
       </div>
 
       <!-- Empty state -->
       <div v-else-if="!errorMessage" class="py-16 text-center">
-        <UIcon
-          name="i-heroicons-arrows-right-left"
-          class="mx-auto mb-4 size-16 text-muted" />
+        <UIcon name="i-heroicons-arrows-right-left" class="mx-auto mb-4 size-16 text-muted" />
 
         <p class="text-xl font-semibold">
           {{ subnetFilter != null ? 'No allocations in this subnet' : 'No IP allocations found' }}
@@ -374,15 +365,13 @@ async function loadAllocations() {
           Allocate an address to start tracking it.
         </p>
 
-        <IpsAddModal
-          :subnet-id="subnetFilter"
-          @created="loadAllocations">
+        <IpsAddModal :subnet-id="subnetFilter" @created="loadAllocations">
           <template #default="{ open }">
             <UButton
-              color="primary"
-              icon="i-heroicons-plus"
-              label="Allocate IP"
-              @click="open" />
+color="primary"
+icon="i-heroicons-plus"
+label="Allocate IP"
+@click="open" />
           </template>
         </IpsAddModal>
       </div>

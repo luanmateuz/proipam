@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import * as z from 'zod'
 import type { FormError, FormSubmitEvent } from '@nuxt/ui'
-import type { NetworksListResponse } from '~/types'
+import type { NetworkSummaryResponse, NetworksListResponse } from '~/types'
 
 const api = useApi()
+const { fetchAll } = useFetchAll()
 
 const schema = z.object({
   networkId: z.unknown(),
@@ -78,8 +79,10 @@ const emit = defineEmits<{
   created: []
 }>()
 
-onMounted(() => {
-  loadNetworks()
+watch(isNewSubnetModal, (open) => {
+  if (open) {
+    loadNetworks()
+  }
 })
 
 function resetForm() {
@@ -97,16 +100,17 @@ function resetForm() {
 
 async function loadNetworks() {
   try {
-    const response = await api<NetworksListResponse>(
-      '/api/v1/networks?page=1&limit=100'
+    const summaries = await fetchAll<NetworksListResponse, NetworkSummaryResponse>(
+      '/api/v1/networks',
+      response => response.networks
     )
 
-    networks.value = (response.networks || []).map(summary => ({
+    networks.value = summaries.map(summary => ({
       id: summary.network.id,
       label: `${summary.network.network}/${summary.network.cidr} - ${summary.network.description || 'No description'}`
     }))
   } catch (error) {
-    console.error('Failed to load networks:', error)
+    handleApiError(error)
   }
 }
 
