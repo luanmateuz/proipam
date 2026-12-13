@@ -128,6 +128,9 @@ func (uc *StartSubnetDiscoveryUseCase) sweep(ctx context.Context, subnet *entity
 	)
 
 	respondedIPs, err := uc.discoverAll(sweepCtx, logger, subnet.ID, addresses)
+	if err == nil {
+		err = uc.removeSilent(sweepCtx, logger, subnet.ID, addresses, respondedIPs)
+	}
 	duration := time.Since(startedAt)
 
 	if err != nil {
@@ -217,4 +220,25 @@ func (uc *StartSubnetDiscoveryUseCase) sweepDeadline(addressCount int) time.Dura
 	batches := (addressCount + batchSize - 1) / batchSize
 
 	return time.Duration(batches)*discoveryTimeout*2 + 30*time.Second
+}
+
+func (uc *StartSubnetDiscoveryUseCase) removeSilent(ctx context.Context, logger *slog.Logger, subnetID int, addresses, respondedIPs []string) error {
+	responded := make(map[string]struct{}, len(respondedIPs))
+	for _, address := range respondedIPs {
+		responded[address] = struct{}{}
+	}
+
+	silent := make([]string, 0, len(addresses))
+	for _, address := range addresses {
+		if _, ok := responded[address]; !ok {
+			silent = append(silent, address)
+		}
+	}
+
+	if err := uc.discoveryRepo.DeleteBySubnetIDAndIPAddresses(ctx, subnetID, silent); err != nil {
+		logger.LogAttrs(ctx, slog.LevelError, "discovery sweep failed while removing the old results", slog.String("error", err.Error()))
+		return err
+	}
+
+	return nil
 }

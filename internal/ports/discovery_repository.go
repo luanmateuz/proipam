@@ -16,6 +16,8 @@ type DiscoveryRepository interface {
 
 	DeleteBySubnetID(ctx context.Context, subnetID int) error
 
+	DeleteBySubnetIDAndIPAddresses(ctx context.Context, subnetID int, ipAddresses []string) error
+
 	// CountUnmanagedBySubnet counts, for each subnet, the addresses that responded and have
 	// no allocation. Subnets without unmanaged addresses are absent from the map.
 	CountUnmanagedBySubnet(ctx context.Context) (map[int]int, error)
