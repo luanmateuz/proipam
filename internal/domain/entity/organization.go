@@ -8,7 +8,12 @@ import (
 	"github.com/luanmateuz/proipam/pkg/errors"
 )
 
-var orgCodePattern = regexp.MustCompile(`^[A-Z0-9][A-Z0-9-]{1,18}[A-Z0-9]$`)
+const (
+	MinOrganizationCodeLength = 3
+	MaxOrganizationCodeLength = 10
+)
+
+var orgCodePattern = regexp.MustCompile(`^[A-Z0-9](?:[A-Z0-9-]*[A-Z0-9])?$`)
 
 func NormalizeOrganizationCode(code string) string {
 	return strings.ToUpper(strings.TrimSpace(code))
@@ -75,8 +80,8 @@ func (o *Organization) Validate() error {
 	if o.Code == "" {
 		return errors.NewValidationError("code", "organization code is required")
 	}
-	if len(o.Code) < 2 || len(o.Code) > 10 {
-		return errors.NewValidationError("code", "organization code must be 2-10 characters")
+	if len(o.Code) < MinOrganizationCodeLength || len(o.Code) > MaxOrganizationCodeLength {
+		return errors.NewValidationError("code", "organization code must be 3-10 characters")
 	}
 	if !orgCodePattern.MatchString(o.Code) {
 		return errors.NewValidationError("code",

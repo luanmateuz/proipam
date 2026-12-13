@@ -61,7 +61,7 @@ func (uc *UpdateIPUseCase) Execute(ctx context.Context, input UpdateIPInput) (*U
 			return nil, err
 		}
 
-		if input.IPAddress != previousAddress {
+		if ip.IPAddress != previousAddress {
 			subnet, err := uc.subnetRepo.FindByID(ctx, ip.SubnetID)
 			if err != nil {
 				return nil, err

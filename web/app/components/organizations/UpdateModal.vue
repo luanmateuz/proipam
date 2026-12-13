@@ -23,8 +23,14 @@ const schema = z.object({
 
   code: z
     .string()
+    .trim()
+    .toUpperCase()
     .min(2, 'Organization code must be at least 2 characters')
-    .max(10, 'Organization code must not exceed 10 characters'),
+    .max(10, 'Organization code must not exceed 10 characters')
+    .regex(
+    /^[A-Z0-9](?:[A-Z0-9-]*[A-Z0-9])?$/,
+    'Organization code must contain only letters, numbers, and hyphens'
+    ),
 
   description: z
     .string()

@@ -179,7 +179,7 @@ func (r *ipRepository) ExistsInSubnet(ctx context.Context, subnetID int, ipAddre
 func (r *ipRepository) CountByNetworkBlockID(ctx context.Context, networkID int) (int64, error) {
 	var count int64
 
-	err := conn(ctx, r.db).Model(&entity.IP{}).Joins("JOIN subnets ON subnets.id = ips.subnet_id").Where("subnets.network_id = ?", networkID).Count(&count).Error
+	err := conn(ctx, r.db).Model(&model.IP{}).Joins("JOIN subnets ON subnets.id = ips.subnet_id").Where("subnets.network_id = ?", networkID).Count(&count).Error
 	if err != nil {
 		return 0, domainErrors.NewInternalError("failed to count ip allocations by network block", err)
 	}
