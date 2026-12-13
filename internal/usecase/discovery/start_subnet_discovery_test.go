@@ -218,6 +218,7 @@ func TestStartSubnetDiscovery_Success(t *testing.T) {
 			return results(addresses, "192.168.1.5"), nil
 		}).Once()
 	f.discoveryRepo.EXPECT().InsertDiscovery(mock.Anything, mock.Anything).RunAndReturn(f.inserts.record).Twice()
+	f.discoveryRepo.EXPECT().DeleteBySubnetIDAndIPAddresses(mock.Anything, 1, []string{"192.168.1.2", "192.168.1.4", "192.168.1.6"}).Return(nil).Once()
 
 	before := time.Now()
 
@@ -327,6 +328,7 @@ func TestStartSubnetDiscovery_SingleBatchSurvivesRequestCancel(t *testing.T) {
 			return results(addresses), nil
 		}).Once()
 	f.discoveryRepo.EXPECT().InsertDiscovery(mock.Anything, mock.Anything).RunAndReturn(f.inserts.record).Once()
+	f.discoveryRepo.EXPECT().DeleteBySubnetIDAndIPAddresses(mock.Anything, 1, allAddresses).Return(nil).Once()
 
 	_, err := f.useCase(options, nil).Execute(ctx, StartSubnetDiscoveryInput{SubnetID: 1})
 	require.NoError(t, err)
@@ -365,6 +367,7 @@ func TestStartSubnetDiscovery_FinishEventIsJSONArrayWhenNothingResponds(t *testi
 			return results(addresses), nil
 		}).Twice()
 	f.discoveryRepo.EXPECT().InsertDiscovery(mock.Anything, mock.Anything).Return(nil).Twice()
+	f.discoveryRepo.EXPECT().DeleteBySubnetIDAndIPAddresses(mock.Anything, 1, allAddresses).Return(nil).Once()
 
 	_, err := f.useCase(testOptions(), nil).Execute(ctx, StartSubnetDiscoveryInput{SubnetID: 1})
 	require.NoError(t, err)
@@ -484,6 +487,7 @@ func TestStartSubnetDiscovery_FinishEventFailureIsLogged(t *testing.T) {
 			return results(addresses), nil
 		}).Once()
 	f.discoveryRepo.EXPECT().InsertDiscovery(mock.Anything, mock.Anything).Return(nil).Once()
+	f.discoveryRepo.EXPECT().DeleteBySubnetIDAndIPAddresses(mock.Anything, 1, allAddresses).Return(nil).Once()
 
 	_, err := f.useCase(options, slog.New(handler)).Execute(ctx, StartSubnetDiscoveryInput{SubnetID: 1})
 	require.NoError(t, err)
@@ -650,4 +654,34 @@ func TestStartSubnetDiscovery_SweepDeadline(t *testing.T) {
 			require.Equal(t, tc.want, f.useCase(options, nil).sweepDeadline(tc.addresses))
 		})
 	}
+}
+
+func TestStartSubnetDiscovery_RemoveSilentError(t *testing.T) {
+	f := newStartFixture(t)
+	ctx := context.Background()
+
+	deleteErr := errors.NewInternalError("database is locked", nil)
+
+	options := testOptions()
+	options.BatchSize = 0
+
+	f.subnetRepo.EXPECT().FindByID(ctx, 1).Return(testSubnet(), nil).Once()
+	f.discoverer.EXPECT().Discovery(mock.Anything, allAddresses).Return(results(allAddresses, "192.168.1.1"), nil).Once()
+	f.discoveryRepo.EXPECT().InsertDiscovery(mock.Anything, mock.Anything).Return(nil).Once()
+	f.discoveryRepo.EXPECT().DeleteBySubnetIDAndIPAddresses(mock.Anything, 1, allAddresses[1:]).Return(deleteErr).Once()
+
+	_, err := f.useCase(options, nil).Execute(ctx, StartSubnetDiscoveryInput{SubnetID: 1})
+	require.NoError(t, err)
+
+	scan := f.waitForSweep(t, 1, 2)
+	require.Equal(t, ScanFailed, scan.Status)
+	require.Equal(t, deleteErr.Error(), scan.Error)
+	require.Equal(t, 6, scan.DiscoveredCount, "the saved batch is still counted")
+	require.Equal(t, 1, scan.RespondedCount)
+
+	snapshot := finishOf(t, f.rec.Repo.Events()[1])
+	require.Equal(t, ScanFailed, snapshot.Status)
+	require.Equal(t, deleteErr.Error(), snapshot.Error)
+	require.Equal(t, 1, snapshot.RespondedCount)
+	require.Equal(t, []string{"192.168.1.1"}, snapshot.RespondedIPs)
 }
