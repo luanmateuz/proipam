@@ -170,7 +170,7 @@ func run(configPath string, resetPassword bool) error {
 	ipHandler := handler.NewIPHandler(allocateIPUC, releaseIPUC, listIPUC, getIPUC, updateIPUC, listSubnetIPsUC)
 	discoveryHandler := handler.NewDiscoveryHandler(startDiscoveryUC, getDiscoveryUC)
 	auditHandler := handler.NewAuditHandler(audit.NewListEventsUseCase(auditRepo), audit.NewGetEventUseCase(auditRepo))
-	dashboardHandler := handler.NewDashboardHandler(dashboard.NewGetDashboardUseCase(organizationRepo, networkRepo, subnetRepo, ipRepo, discoveryRepo, auditRepo, ipCalculator, cfg.Discovery.Enabled))
+	dashboardHandler := handler.NewDashboardHandler(dashboard.NewGetDashboardUseCase(organizationRepo, networkRepo, subnetRepo, ipRepo, discoveryRepo, auditRepo, ipCalculator, discoveryEnabled))
 
 	logger.Info("handlers initialized")
 

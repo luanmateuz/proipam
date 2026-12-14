@@ -109,7 +109,6 @@ func (r *Recorder) log(ctx context.Context, event *entity.AuditEvent) {
 		slog.String("resource_type", string(event.ResourceType)),
 		slog.Int("resource_id", event.ResourceID),
 		slog.Any("before", logSnapshot(event.Before)),
-		slog.Any("before", logSnapshot(event.Before)),
 		slog.Any("after", logSnapshot(event.After)),
 	)
 }

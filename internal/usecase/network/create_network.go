@@ -54,7 +54,7 @@ func (uc *CreateNetworkUseCase) Execute(ctx context.Context, input CreateNetwork
 			return nil, err
 		}
 
-		exists, err = uc.networkRepository.ExistsByNetworkCIDR(ctx, input.OrganizationID, input.Network, input.CIDR)
+		exists, err = uc.networkRepository.ExistsByNetworkCIDR(ctx, networkBlock.OrganizationID, networkBlock.Network, networkBlock.CIDR)
 		if err != nil {
 			return nil, err
 		}

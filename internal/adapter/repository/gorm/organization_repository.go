@@ -60,7 +60,7 @@ func (r *organizationRepository) FindAll(ctx context.Context, limit, offset int)
 		return nil, 0, domainErrors.NewInternalError("failed to count organizations", err)
 	}
 
-	err := conn(ctx, r.db).Limit(limit).Offset(offset).Find(&gormModels).Error
+	err := conn(ctx, r.db).Order("id").Limit(limit).Offset(offset).Find(&gormModels).Error
 	if err != nil {
 		return nil, 0, domainErrors.NewInternalError("failed to find organizations", err)
 	}

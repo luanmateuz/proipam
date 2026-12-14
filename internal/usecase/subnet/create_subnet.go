@@ -63,7 +63,7 @@ func (uc *CreateSubnetUseCase) Execute(ctx context.Context, input CreateSubnetIn
 			return nil, err
 		}
 
-		exists, err := uc.subnetRepository.ExistsByNetworkCIDR(ctx, input.NetworkID, input.Network, input.CIDR)
+		exists, err := uc.subnetRepository.ExistsByNetworkCIDR(ctx, subnet.NetworkID, subnet.Network, subnet.CIDR)
 		if err != nil {
 			return nil, err
 		}

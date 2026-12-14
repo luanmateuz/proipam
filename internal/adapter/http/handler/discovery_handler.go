@@ -65,5 +65,5 @@ func (h *DiscoveryHandler) GetSubnetDiscovery(ctx *gin.Context) {
 		return
 	}
 
-	ctx.JSON(http.StatusAccepted, dto.MapSubnetDiscoveryToResponse(output))
+	ctx.JSON(http.StatusOK, dto.MapSubnetDiscoveryToResponse(output))
 }

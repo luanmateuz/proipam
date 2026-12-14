@@ -65,7 +65,7 @@ func handleError(ctx *gin.Context, err error) {
 			message = e6.Error()
 		default:
 			statusCode = http.StatusInternalServerError
-			code = "INTERNAL SERVER ERROR"
+			code = "INTERNAL_ERROR"
 			message = "An unexpected error occurred"
 		}
 	}

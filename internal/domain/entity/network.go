@@ -97,7 +97,7 @@ func (n *Network) ValidateNoOverlap(others []*Network) error {
 		}
 
 		if overlaps {
-			return errors.NewCoreRuleError("network_overlap", "network block "+n.GetCIDRNotation()+" overlaps the existing block"+other.GetCIDRNotation())
+			return errors.NewCoreRuleError("network_overlap", "network block "+n.GetCIDRNotation()+" overlaps the existing block "+other.GetCIDRNotation())
 		}
 	}
 	return nil

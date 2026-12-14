@@ -66,7 +66,7 @@ func (r *networkRepository) FindAll(ctx context.Context, limit, offset int) ([]*
 	}
 
 	// Get paginated results
-	err := conn(ctx, r.db).Limit(limit).Offset(offset).Find(&gormModels).Error
+	err := conn(ctx, r.db).Order("id").Limit(limit).Offset(offset).Find(&gormModels).Error
 	if err != nil {
 		return nil, 0, domainErrors.NewInternalError("failed to find networks", err)
 	}

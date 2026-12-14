@@ -107,7 +107,7 @@ func (r *ipRepository) FindBySubnetID(ctx context.Context, subnetID, limit, offs
 
 	err = conn(ctx, r.db).
 		Where("subnet_id = ?", subnetID).
-		Order("created_at DESC").
+		Order("created_at DESC, id DESC").
 		Limit(limit).
 		Offset(offset).
 		Find(&gormModels).Error
@@ -152,7 +152,7 @@ func (r *ipRepository) FindAll(ctx context.Context, limit, offset int) ([]*entit
 		return nil, 0, domainErrors.NewInternalError("failed to count ip allocations", err)
 	}
 
-	err = conn(ctx, r.db).Order("created_at DESC").Limit(limit).Offset(offset).Find(&gormModels).Error
+	err = conn(ctx, r.db).Order("created_at DESC, id DESC").Limit(limit).Offset(offset).Find(&gormModels).Error
 	if err != nil {
 		return nil, 0, domainErrors.NewInternalError("failed to find ip allocations", err)
 	}
