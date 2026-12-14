@@ -81,7 +81,7 @@ func TestNewSubnet_InvalidNetworkID(t *testing.T) {
 
 			require.Error(t, err)
 			require.Nil(t, result)
-			require.Contains(t, err.Error(), "networkid is required")
+			require.Contains(t, err.Error(), "network block is required")
 		})
 	}
 }
@@ -222,7 +222,7 @@ func TestNewSubnet_InvalidVLAN(t *testing.T) {
 
 			require.Error(t, err)
 			require.Nil(t, result)
-			require.Contains(t, err.Error(), "vlanid must be between 1 and 4094")
+			require.Contains(t, err.Error(), "vlan id must be between 1 and 4094")
 		})
 	}
 }
@@ -308,8 +308,8 @@ func TestSubnet_UpdateRejectsInvalidValues(t *testing.T) {
 		{"Name too short", "A", "Test", nil, "at least 2 characters"},
 		{"Name too long", strings.Repeat("a", 65), "Test", nil, "must not exceed 64 characters"},
 		{"Description too long", "Test", strings.Repeat("d", 257), nil, "description must not exceed 256 characters"},
-		{"VLAN too low", "Test", "Test", &vlanTooLow, "vlanid must be between 1 and 4094"},
-		{"VLAN too high", "Test", "Test", &vlanTooHigh, "vlanid must be between 1 and 4094"},
+		{"VLAN too low", "Test", "Test", &vlanTooLow, "vlan id must be between 1 and 4094"},
+		{"VLAN too high", "Test", "Test", &vlanTooHigh, "vlan id must be between 1 and 4094"},
 	}
 
 	for _, tc := range testCases {

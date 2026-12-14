@@ -52,7 +52,7 @@ func (s *Subnet) Update(name, description string, vlanID *int) error {
 
 func (s *Subnet) Validate() error {
 	if s.NetworkID <= 0 {
-		return errors.NewValidationError("networkID", "subnet networkid is required")
+		return errors.NewValidationError("networkId", "subnet network block is required")
 	}
 
 	if err := iputil.ValidateIPv4(s.Network); err != nil {
@@ -84,7 +84,7 @@ func (s *Subnet) Validate() error {
 
 	if s.VlanID != nil {
 		if *s.VlanID < 1 || *s.VlanID > 4094 {
-			return errors.NewValidationError("vlanid", "subnet vlanid must be between 1 and 4094")
+			return errors.NewValidationError("vlanId", "subnet vlan id must be between 1 and 4094")
 		}
 	}
 
@@ -97,7 +97,7 @@ func (s *Subnet) ValidateWithinNetworkBlock(networkBlock *Network) error {
 	}
 
 	if s.NetworkID != networkBlock.ID {
-		return errors.NewValidationError("networkid", "subnet does not belong to this network block")
+		return errors.NewValidationError("networkId", "subnet does not belong to this network block")
 	}
 
 	contains, err := iputil.IsSubnetWithinNetworkBlock(s.Network, s.CIDR, networkBlock.Network, networkBlock.CIDR)

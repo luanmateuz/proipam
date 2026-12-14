@@ -79,7 +79,7 @@ func TestNewNetwork_InvalidOrganizationID(t *testing.T) {
 
 			require.Error(t, err)
 			require.Nil(t, result)
-			require.Contains(t, err.Error(), "organization id is required")
+			require.Contains(t, err.Error(), "organization is required")
 		})
 	}
 }

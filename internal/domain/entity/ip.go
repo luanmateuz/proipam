@@ -67,7 +67,7 @@ func (ip *IP) Update(ipAddress, macAddress string, status AllocationStatus, host
 // Validate validates the IP allocation.
 func (ip *IP) Validate() error {
 	if ip.SubnetID <= 0 {
-		return errors.NewValidationError("subnetID", "subnet ID is required")
+		return errors.NewValidationError("subnetId", "subnet is required")
 	}
 
 	if err := iputil.ValidateIPv4(ip.IPAddress); err != nil {

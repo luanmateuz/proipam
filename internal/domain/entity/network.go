@@ -46,9 +46,8 @@ func (n *Network) Update(description string, tags []string) error {
 }
 
 func (n *Network) Validate() error {
-	// TODO: add network validate
 	if n.OrganizationID <= 0 {
-		return errors.NewValidationError("organization_id", "organization id is required")
+		return errors.NewValidationError("organizationId", "organization is required")
 	}
 
 	if err := iputil.ValidateIPv4(n.Network); err != nil {

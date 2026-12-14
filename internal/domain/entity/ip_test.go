@@ -154,7 +154,7 @@ func TestNewIP_ValidationErrors(t *testing.T) {
 			status:      StatusAssigned,
 			hostname:    "server01",
 			note:        "",
-			expectedErr: "subnet ID is required",
+			expectedErr: "subnet is required",
 		},
 		{
 			name:        "negative subnet ID",
@@ -164,7 +164,7 @@ func TestNewIP_ValidationErrors(t *testing.T) {
 			status:      StatusAssigned,
 			hostname:    "server01",
 			note:        "",
-			expectedErr: "subnet ID is required",
+			expectedErr: "subnet is required",
 		},
 		{
 			name:        "empty hostname",

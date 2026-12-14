@@ -463,7 +463,7 @@ func TestUpdateSubnetUseCase_InvalidInputIsNotPersisted(t *testing.T) {
 		{
 			name:        "Vlan out of range",
 			input:       UpdateSubnetInput{ID: 1, Name: "Valid Name", Description: "Test", VlanID: &vlanTooHigh},
-			expectedErr: "vlanid must be between 1 and 4094",
+			expectedErr: "vlan id must be between 1 and 4094",
 		},
 	}
 
