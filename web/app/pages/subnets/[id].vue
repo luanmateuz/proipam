@@ -72,11 +72,29 @@ const addressPagination = ref({
 })
 
 // Discovery
+const DISCOVERY_POLL_INTERVAL = 1000
+const DISCOVERY_POLL_MAX_DELAY = 1000
+const DISCOVERY_POLL_MAX_FAILURES = 6
+
 const discovery = ref<SubnetDiscoveryResponse | null>(null)
+const discoveryError = ref<string | null>(null)
+const discoveryPollStopped = ref(false)
 const startingDiscovery = ref(false)
 let discoveryPoll: ReturnType<typeof setTimeout> | null = null
+let discoveryPollFailures = 0
+
+let disposed = false
 
 const discoveryEnabled = computed(() => discovery.value?.enabled ?? false)
+const discoveryTooltip = computed(() => {
+  if (!discovery.value && discoveryError.value) {
+    return 'The discovery status could not be loaded'
+  }
+
+  return discoveryEnabled.value
+    ? 'Send an ICMP echo to every usable address'
+    : 'Discovery is disabled, enable it with discovery.enabled'
+})
 const discoveryScan = computed(() => discovery.value?.scan ?? null)
 const sweepRunning = computed(() => discoveryScan.value?.status === 'running')
 
@@ -98,9 +116,7 @@ const addressStatusItems = [
   { value: 'unmanaged', label: 'Unmanaged' },
   { value: 'available', label: 'Available' },
   { value: 'assigned', label: 'Assigned' },
-  { value: 'reserved', label: 'Reserved' },
-  // { value: 'network', label: 'Network' },
-  // { value: 'broadcast', label: 'Broadcast' }
+  { value: 'reserved', label: 'Reserved' }
 ]
 
 const visibleAddresses = computed(() => {
@@ -183,12 +199,13 @@ onMounted(() => {
 })
 
 function reloadAll() {
-  loadSubnetData()
+  refreshSubnetData()
   loadAddresses()
 }
 
-// Stops polling when leaving the page, so a swwp does not keep a timer alive.
+// Stops polling when leaving the page, so a sweep does not keep a timer alive.
 onUnmounted(() => {
+  disposed = true
   cancelDiscoveryPoll()
 })
 
@@ -199,30 +216,80 @@ function cancelDiscoveryPoll() {
   }
 }
 
-async function loadDiscovery() {
+async function loadDiscovery(): Promise<boolean> {
   try {
     discovery.value = await api<SubnetDiscoveryResponse>(
       `/api/v1/subnets/${route.params.id}/discovery`
     )
+    discoveryError.value = null
+
+    return true
   } catch (error) {
-    discovery.value = null
-    getApiError(error)
+    discoveryError.value = getApiError(error)?.message ?? 'Failed to load the discovery status'
+
+    return false
   }
 }
 
-function scheduleDiscoveryPoll() {
+async function loadDiscoveryStatus() {
+  if (!(await loadDiscovery())) {
+    discoveryPollStopped.value = true
+    return
+  }
+
+  if (sweepRunning.value) {
+    scheduleDiscoveryPoll()
+  }
+}
+
+function scheduleDiscoveryPoll(delay = DISCOVERY_POLL_INTERVAL) {
   cancelDiscoveryPoll()
 
-  discoveryPoll = setTimeout(async () => {
-    await loadDiscovery()
+  if (disposed) {
+    return
+  }
 
-    if (sweepRunning.value) {
-      scheduleDiscoveryPoll()
+  discoveryPoll = setTimeout(pollDiscovery, delay)
+}
+
+async function pollDiscovery() {
+  discoveryPoll = null
+
+  const loaded = await loadDiscovery()
+
+  if (disposed) {
+    return
+  }
+
+  if (!loaded) {
+    discoveryPollFailures++
+
+    if (discoveryPollFailures >= DISCOVERY_POLL_MAX_FAILURES) {
+      discoveryPollStopped.value = true
       return
     }
 
-    await loadAddresses()
-  }, 1000)
+    scheduleDiscoveryPoll(
+      Math.min(DISCOVERY_POLL_INTERVAL * 2 ** (discoveryPollFailures - 1), DISCOVERY_POLL_MAX_DELAY)
+    )
+
+    return
+  }
+
+  discoveryPollFailures = 0
+
+  if (sweepRunning.value) {
+    scheduleDiscoveryPoll()
+    return
+  }
+
+  await loadAddresses()
+}
+
+function resumeDiscovery() {
+  discoveryPollFailures = 0
+  discoveryPollStopped.value = false
+  scheduleDiscoveryPoll(0)
 }
 
 async function startDiscovery() {
@@ -233,6 +300,10 @@ async function startDiscovery() {
       `/api/v1/subnets/${route.params.id}/discovery`,
       { method: 'POST' }
     )
+
+    discoveryError.value = null
+    discoveryPollFailures = 0
+    discoveryPollStopped.value = false
 
     toast.add({
       title: 'Discovery started',
@@ -248,7 +319,11 @@ async function startDiscovery() {
   }
 }
 
+let addressesRequest = 0
+
 async function loadAddresses() {
+  const request = ++addressesRequest
+
   loadingAddresses.value = true
   addressesError.value = null
 
@@ -259,15 +334,54 @@ async function loadAddresses() {
       `/api/v1/subnets/${route.params.id}/ips?page=${page}&limit=${limit}`
     )
 
+    if (request !== addressesRequest) {
+      return
+    }
+
     addresses.value = response.addresses || []
     addressesTotal.value = response.total || 0
   } catch (error) {
+    if (request !== addressesRequest) {
+      return
+    }
+
     addresses.value = []
     addressesTotal.value = 0
     addressesError.value
       = getApiError(error)?.message ?? 'Failed to load the address space'
   } finally {
-    loadingAddresses.value = false
+    if (request === addressesRequest) {
+      loadingAddresses.value = false
+    }
+  }
+}
+
+async function fetchSubnetData() {
+  const id = route.params.id
+  const response = await api<SubnetDetailResponse>(`/api/v1/subnets/${id}`)
+
+  if (!response?.subnet) {
+    throw new Error('API did not return subnet data')
+  }
+
+  const totalIPs = response.statistics?.totalIPs ?? 0
+  const currentAllocations = totalIPs > 0 && totalIPs <= IP_MAP_MAX_ADDRESSES
+    ? await loadAllocations(Number(id))
+    : []
+
+  subnet.value = response.subnet
+  block.value = response.network ?? null
+  statistics.value = response.statistics ?? null
+  allocations.value = currentAllocations
+
+  generateIPMap(response.subnet, currentAllocations, response.statistics)
+}
+
+async function refreshSubnetData() {
+  try {
+    await fetchSubnetData()
+  } catch (error) {
+    handleApiError(error)
   }
 }
 
@@ -276,33 +390,9 @@ async function loadSubnetData() {
   errorMessage.value = null
 
   try {
-    const id = route.params.id
-    const response = await api<SubnetDetailResponse>(`/api/v1/subnets/${id}`)
+    await fetchSubnetData()
 
-    if (!response?.subnet) {
-      throw new Error('API did not return subnet data')
-    }
-
-    subnet.value = response.subnet
-    block.value = response.network ?? null
-    statistics.value = response.statistics ?? null
-
-    const totalIPs = response.statistics?.totalIPs ?? 0
-
-    allocations.value = totalIPs > 0 && totalIPs <= IP_MAP_MAX_ADDRESSES ? await loadAllocations(Number(id)) : []
-
-    generateIPMap(response.subnet, allocations.value, response.statistics)
-
-    if (addresses.value.length === 0 && !addressesError.value) {
-      await loadAddresses()
-    }
-
-    await loadDiscovery()
-
-    // A sweep started before this page was opened is still worth following.
-    if (sweepRunning.value) {
-      scheduleDiscoveryPoll()
-    }
+    await Promise.all([loadAddresses(), loadDiscoveryStatus()])
   } catch (error) {
     subnet.value = null
     block.value = null
@@ -310,8 +400,7 @@ async function loadSubnetData() {
     allocations.value = []
     ipMap.value = []
 
-    errorMessage.value
-      = getApiError(error)?.message ?? 'Failed to load subnet data'
+    errorMessage.value = getApiError(error)?.message ?? 'Failed to load subnet data'
   } finally {
     loading.value = false
   }
@@ -490,7 +579,7 @@ class="rounded-none" />
               vlanId: subnet.vlanId,
               description: subnet.description
             }"
-@updated="loadSubnetData" />
+@updated="refreshSubnetData" />
 
             <SubnetsDeleteModal :subnet-name="subnet.name || 'Unnamed'" />
           </div>
@@ -843,8 +932,7 @@ color="neutral"
 variant="outline"
                   size="sm" />
 
-                <UTooltip
-                  :text="discoveryEnabled ? 'Send an ICMP echo to every usable address' : 'Discovery is disabled, enable it with discovery.enabled'">
+                <UTooltip :text="discoveryTooltip">
                   <UButton
 label="Run discovery"
 icon="i-lucide-radio"
@@ -875,7 +963,7 @@ size="sm"
                 <UIcon name="i-lucide-loader-circle" class="size-4 animate-spin text-info" />
                 <span class="text-sm text-muted">Pinging {{ discoveryScan.discoveredCount }} of {{
                   discoveryScan.totalAddresses }}
-                  addresses, {{ discoveryScan.respondedCount }} answerd so far.</span>
+                  addresses, {{ discoveryScan.respondedCount }} answered so far.</span>
               </div>
 
               <UProgress
@@ -913,6 +1001,28 @@ variant="subtle"
 size="sm">
                 {{ unmanagedOnPage }} unmanaged on this page
               </UBadge>
+            </div>
+
+            <!-- Discovery status could not be loaded -->
+            <div v-if="discoveryError" class="mt-3 flex flex-wrap items-center gap-2 bg-elevated/50 px-3 py-2">
+              <UIcon
+:name="discoveryPollStopped ? 'i-heroicons-exclamation-triangle' : 'i-lucide-loader-circle'"
+                :class="discoveryPollStopped ? 'size-4 text-error' : 'size-4 animate-spin text-warning'" />
+              <span v-if="discoveryPollStopped" class="text-sm text-muted">
+                Could not load the discovery status: {{ discoveryError }}
+              </span>
+              <span v-else class="text-sm text-muted">
+                Could not update the discovery status, trying again...
+              </span>
+
+              <UButton
+v-if="discoveryPollStopped"
+label="Try again"
+icon="i-heroicons-arrow-path"
+color="neutral"
+                variant="ghost"
+size="sm"
+@click="resumeDiscovery" />
             </div>
           </template>
 
