@@ -1,0 +1,40 @@
+version: 2
+
+before:
+  hooks:
+    - go mod download
+    - pnpm --dir web install --frozen-lockfile
+    - make ui-build
+    - make go-embed
+
+builds:
+  - id: proipam
+    main: ./cmd/api
+    binary: proipam
+    env:
+      - CGO_ENABLED=1
+    goos:
+      - linux
+    goarch:
+      - amd64
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w
+
+archives:
+  - formats: [tar.gz]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - proipam.example.yml
+
+checksum:
+  name_template: checksums.txt
+
+changelog:
+  sort: asc
+  filters:
+    exclude:
+      - "^docs:"
+      - "^test:"
+      - "^chore:"

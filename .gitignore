@@ -35,6 +35,9 @@ go.work.sum
 # Built binary
 /proipam
 
+# Goreleaser output
+dist/
+
 # SQLite database
 *.db
 
