@@ -1,10 +1,13 @@
 package entity
 
 import (
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/luanmateuz/proipam/pkg/errors"
 )
 
 func TestNewNetwork_Success(t *testing.T) {
@@ -76,7 +79,7 @@ func TestNewNetwork_InvalidOrganizationID(t *testing.T) {
 
 			require.Error(t, err)
 			require.Nil(t, result)
-			require.Contains(t, err.Error(), "organization id is required")
+			require.Contains(t, err.Error(), "organization is required")
 		})
 	}
 }
@@ -112,6 +115,8 @@ func TestNewNetwork_InvalidCIDR(t *testing.T) {
 		{"Negative CIDR", -1},
 		{"CIDR too large", 33},
 		{"Zero CIDR", 0},
+		{"/31 is not managed", 31},
+		{"/32 is not managed", 32},
 	}
 
 	for _, tc := range testCases {
@@ -180,7 +185,7 @@ func TestNetwork_Update(t *testing.T) {
 	newDescription := "Updated Description"
 	newTags := []string{"new-tag-1", "new-tag-2"}
 
-	network.Update(newDescription, newTags)
+	require.NoError(t, network.Update(newDescription, newTags))
 
 	require.Equal(t, newDescription, network.Description)
 	require.Equal(t, newTags, network.Tags)
@@ -188,13 +193,67 @@ func TestNetwork_Update(t *testing.T) {
 	require.True(t, network.UpdatedAt.After(originalUpdatedAt), "UpdatedAt should be updated")
 }
 
-func TestNetwork_Update_TrimWhitespace(t *testing.T) {
+func TestNetwork_UpdateTrimWhitespace(t *testing.T) {
 	network, _ := NewNetwork(1, "10.0.0.0", 8, "Original", []string{"old"})
 
-	network.Update("  New Description  ", []string{"  tag1  ", "", "tag2"})
+	require.NoError(t, network.Update("  New Description  ", []string{"  tag1  ", "", "tag2"}))
 
 	require.Equal(t, "New Description", network.Description)
 	require.Equal(t, []string{"tag1", "tag2"}, network.Tags)
+}
+
+func TestNetwork_UpdateRejectsInvalidValues(t *testing.T) {
+	testCases := []struct {
+		name        string
+		description string
+		tags        []string
+		expectedErr string
+	}{
+		{
+			name:        "Description too long",
+			description: strings.Repeat("d", 257),
+			tags:        []string{"tag"},
+			expectedErr: "description must not exceed 256 characters",
+		},
+		{
+			name:        "Too many tags",
+			description: "Valid",
+			tags:        []string{"1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11"},
+			expectedErr: "must not have more than 10 tags",
+		},
+		{
+			name:        "Tag too long",
+			description: "Valid",
+			tags:        []string{strings.Repeat("t", 33)},
+			expectedErr: "tag must not exceed 32 characters",
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			network, err := NewNetwork(1, "10.0.0.0", 8, "Valid description", []string{"tag"})
+			require.NoError(t, err)
+
+			err = network.Update(tc.description, tc.tags)
+
+			require.Error(t, err)
+			require.Contains(t, err.Error(), tc.expectedErr)
+		})
+	}
+}
+
+func TestNetwork_UpdateAcceptsBoundaryValues(t *testing.T) {
+	network, err := NewNetwork(1, "10.0.0.0", 8, "Valid description", []string{"tag"})
+	require.NoError(t, err)
+
+	tags := make([]string, 10)
+	for i := range tags {
+		tags[i] = strings.Repeat("t", 32)
+	}
+
+	require.NoError(t, network.Update(strings.Repeat("d", 256), tags))
+	require.Len(t, network.Description, 256)
+	require.Len(t, network.Tags, 10)
 }
 
 func TestNetwork_GetCIDRNotation(t *testing.T) {
@@ -285,12 +344,12 @@ func TestEmptyTag(t *testing.T) {
 		{
 			name:     "All empty",
 			input:    []string{"", "  ", "   "},
-			expected: nil,
+			expected: []string{},
 		},
 		{
 			name:     "Nil input",
 			input:    nil,
-			expected: nil,
+			expected: []string{},
 		},
 		{
 			name:     "Tags with whitespace",
@@ -302,6 +361,7 @@ func TestEmptyTag(t *testing.T) {
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			result := emptyTag(tc.input)
+			require.NotNil(t, result)
 			require.Equal(t, tc.expected, result)
 		})
 	}
@@ -327,4 +387,59 @@ func TestNewNetwork_CompleteValidation(t *testing.T) {
 
 	err = network.Validate()
 	require.NoError(t, err)
+}
+
+func TestNetwork_ValidateNoOverlap(t *testing.T) {
+	// The organization already holds 10.0.0.0/8.
+	existing := []*Network{
+		{ID: 3, OrganizationID: 1, Network: "10.0.0.0", CIDR: 8},
+	}
+
+	testCases := []struct {
+		name     string
+		network  string
+		cidr     int
+		overlaps bool
+	}{
+		{"identical range", "10.0.0.0", 8, true},
+		{"contained in the existing one", "10.1.0.0", 16, true},
+		{"last address of the existing one", "10.255.255.255", 32, true},
+		{"adjacent below", "9.0.0.0", 8, false},
+		{"adjacent above", "11.0.0.0", 8, false},
+		{"different private range", "192.168.0.0", 16, false},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			network := &Network{OrganizationID: 1, Network: tc.network, CIDR: tc.cidr}
+
+			err := network.ValidateNoOverlap(existing)
+
+			if !tc.overlaps {
+				require.NoError(t, err)
+				return
+			}
+
+			require.Error(t, err)
+
+			coreRuleErr := &errors.CoreRuleError{}
+			require.ErrorAs(t, err, &coreRuleErr)
+			require.Equal(t, "network_overlap", coreRuleErr.Rule)
+			require.Contains(t, err.Error(), "10.0.0.0/8", "the message must name the existing block")
+		})
+	}
+}
+
+func TestNetwork_ValidateNoOverlap_EmptyAndNil(t *testing.T) {
+	network := &Network{OrganizationID: 1, Network: "10.0.0.0", CIDR: 8}
+
+	require.NoError(t, network.ValidateNoOverlap(nil))
+	require.NoError(t, network.ValidateNoOverlap([]*Network{}))
+	require.NoError(t, network.ValidateNoOverlap([]*Network{nil}))
+}
+
+func TestNetwork_ValidateNoOverlap_SkipsItself(t *testing.T) {
+	network := &Network{ID: 4, OrganizationID: 1, Network: "10.0.0.0", CIDR: 8}
+
+	require.NoError(t, network.ValidateNoOverlap([]*Network{network}))
 }

@@ -1,7 +1,6 @@
 package handler
 
 import (
-	"log"
 	"net/http"
 	"strconv"
 
@@ -55,7 +54,6 @@ func (h *NetworkHandler) CreateNetwork(ctx *gin.Context) {
 
 	output, err := h.createUC.Execute(ctx.Request.Context(), input)
 	if err != nil {
-		log.Println(err)
 		handleError(ctx, err)
 		return
 	}
@@ -117,7 +115,7 @@ func (h *NetworkHandler) ListNetworks(ctx *gin.Context) {
 		Page:  page,
 	}
 
-	output, err := h.listUC.Execute(ctx, input)
+	output, err := h.listUC.Execute(ctx.Request.Context(), input)
 	if err != nil {
 		handleError(ctx, err)
 		return

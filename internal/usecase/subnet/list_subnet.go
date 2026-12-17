@@ -30,12 +30,14 @@ type ListSubnetOutput struct {
 
 type ListSubnetUseCase struct {
 	subnetRepository ports.SubnetRepository
+	ipRepository     ports.IPRepository
 	calculator       *service.IPCalculator
 }
 
-func NewListSubnetUseCase(subnetRepo ports.SubnetRepository, calculator *service.IPCalculator) *ListSubnetUseCase {
+func NewListSubnetUseCase(subnetRepo ports.SubnetRepository, ipRepository ports.IPRepository, calculator *service.IPCalculator) *ListSubnetUseCase {
 	return &ListSubnetUseCase{
 		subnetRepository: subnetRepo,
+		ipRepository:     ipRepository,
 		calculator:       calculator,
 	}
 }
@@ -64,9 +66,23 @@ func (uc *ListSubnetUseCase) Execute(ctx context.Context, input ListSubnetInput)
 		return nil, err
 	}
 
+	counts := map[int]ports.IPAllocationCounts{}
+	if len(subnets) > 0 {
+		subnetIDs := make([]int, 0, len(subnets))
+		for _, subnet := range subnets {
+			subnetIDs = append(subnetIDs, subnet.ID)
+		}
+
+		counts, err = uc.ipRepository.CountByStatusForSubnetIDs(ctx, subnetIDs)
+		if err != nil {
+			return nil, err
+		}
+	}
+
 	summaries := make([]*SubnetSummary, 0, len(subnets))
 	for _, subnet := range subnets {
-		stats := uc.calculator.GetSubnetStatistics(subnet)
+		allocations := counts[subnet.ID]
+		stats := uc.calculator.GetSubnetStatistics(subnet, allocations.Assigned, allocations.Reserved)
 
 		summaries = append(summaries, &SubnetSummary{
 			Subnet:       subnet,

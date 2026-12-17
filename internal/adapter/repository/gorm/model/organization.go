@@ -8,7 +8,6 @@ type Organization struct {
 	Code        string    `gorm:"type:text;size:10;not null;uniqueIndex:idx_organization_code"`
 	Description string    `gorm:"type:text"`
 	Contact     string    `gorm:"type:text"`
-	Active      bool      `gorm:"type:boolean;default:true;index:idx_organization_active"`
 	CreatedAt   time.Time `gorm:"not null"`
 	UpdatedAt   time.Time `gorm:"not null"`
 

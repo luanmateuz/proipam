@@ -17,10 +17,19 @@ func NewSubnetRepositoryMock(t interface {
 	mock.TestingT
 	Cleanup(func())
 }) *SubnetRepositoryMock {
+	if helper, ok := t.(interface{ Helper() }); ok {
+		helper.Helper()
+	}
+
 	mock := &SubnetRepositoryMock{}
 	mock.Mock.Test(t)
 
-	t.Cleanup(func() { mock.AssertExpectations(t) })
+	t.Cleanup(func() {
+		if helper, ok := t.(interface{ Helper() }); ok {
+			helper.Helper()
+		}
+		mock.AssertExpectations(t)
+	})
 
 	return mock
 }
@@ -36,6 +45,72 @@ type SubnetRepositoryMock_Expecter struct {
 
 func (_m *SubnetRepositoryMock) EXPECT() *SubnetRepositoryMock_Expecter {
 	return &SubnetRepositoryMock_Expecter{mock: &_m.Mock}
+}
+
+// CountIPs provides a mock function for the type SubnetRepositoryMock
+func (_mock *SubnetRepositoryMock) CountIPs(ctx context.Context, subnetID int) (int64, error) {
+	ret := _mock.Called(ctx, subnetID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CountIPs")
+	}
+
+	var r0 int64
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int) (int64, error)); ok {
+		return returnFunc(ctx, subnetID)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int) int64); ok {
+		r0 = returnFunc(ctx, subnetID)
+	} else {
+		r0 = ret.Get(0).(int64)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, int) error); ok {
+		r1 = returnFunc(ctx, subnetID)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// SubnetRepositoryMock_CountIPs_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CountIPs'
+type SubnetRepositoryMock_CountIPs_Call struct {
+	*mock.Call
+}
+
+// CountIPs is a helper method to define mock.On call
+//   - ctx context.Context
+//   - subnetID int
+func (_e *SubnetRepositoryMock_Expecter) CountIPs(ctx any, subnetID any) *SubnetRepositoryMock_CountIPs_Call {
+	return &SubnetRepositoryMock_CountIPs_Call{Call: _e.mock.On("CountIPs", ctx, subnetID)}
+}
+
+func (_c *SubnetRepositoryMock_CountIPs_Call) Run(run func(ctx context.Context, subnetID int)) *SubnetRepositoryMock_CountIPs_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 int
+		if args[1] != nil {
+			arg1 = args[1].(int)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *SubnetRepositoryMock_CountIPs_Call) Return(n int64, err error) *SubnetRepositoryMock_CountIPs_Call {
+	_c.Call.Return(n, err)
+	return _c
+}
+
+func (_c *SubnetRepositoryMock_CountIPs_Call) RunAndReturn(run func(ctx context.Context, subnetID int) (int64, error)) *SubnetRepositoryMock_CountIPs_Call {
+	_c.Call.Return(run)
+	return _c
 }
 
 // Create provides a mock function for the type SubnetRepositoryMock

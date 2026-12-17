@@ -23,7 +23,7 @@ func NewSubnetRepository(db *gorm.DB) ports.SubnetRepository {
 func (r *subnetRepository) Create(ctx context.Context, subnet *entity.Subnet) error {
 	gormModel := domainToSubnetModel(subnet)
 
-	if err := r.db.WithContext(ctx).Create(gormModel).Error; err != nil {
+	if err := conn(ctx, r.db).Create(gormModel).Error; err != nil {
 		if errors.Is(err, gorm.ErrDuplicatedKey) {
 			return domainErrors.NewConflictError("subnet", "subnet with this network and cidr already exists in network block")
 		}
@@ -43,7 +43,7 @@ func (r *subnetRepository) Create(ctx context.Context, subnet *entity.Subnet) er
 func (r *subnetRepository) FindByID(ctx context.Context, id int) (*entity.Subnet, error) {
 	var gormModel model.Subnet
 
-	err := r.db.WithContext(ctx).Where("id = ?", id).First(&gormModel).Error
+	err := conn(ctx, r.db).Where("id = ?", id).First(&gormModel).Error
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, domainErrors.NewNotFoundError(id, "subnet")
@@ -59,11 +59,11 @@ func (r *subnetRepository) FindByNetworkIDWithPagination(ctx context.Context, ne
 	var gormModels []model.Subnet
 	var totalCount int64
 
-	if err := r.db.WithContext(ctx).Model(&model.Subnet{}).Where("network_id = ?", networkID).Count(&totalCount).Error; err != nil {
+	if err := conn(ctx, r.db).Model(&model.Subnet{}).Where("network_id = ?", networkID).Count(&totalCount).Error; err != nil {
 		return nil, 0, domainErrors.NewInternalError("failed to count subnets by network id", err)
 	}
 
-	err := r.db.WithContext(ctx).
+	err := conn(ctx, r.db).
 		Where("network_id = ?", networkID).
 		Limit(limit).
 		Offset(offset).
@@ -86,11 +86,11 @@ func (r *subnetRepository) FindAllWithPagination(ctx context.Context, limit, off
 	var gormModels []model.Subnet
 	var totalCount int64
 
-	if err := r.db.WithContext(ctx).Model(&model.Subnet{}).Count(&totalCount).Error; err != nil {
+	if err := conn(ctx, r.db).Model(&model.Subnet{}).Count(&totalCount).Error; err != nil {
 		return nil, 0, domainErrors.NewInternalError("failed to count subnets", err)
 	}
 
-	err := r.db.WithContext(ctx).
+	err := conn(ctx, r.db).
 		Limit(limit).
 		Offset(offset).
 		Order("id DESC").
@@ -111,7 +111,7 @@ func (r *subnetRepository) FindAllWithPagination(ctx context.Context, limit, off
 func (r *subnetRepository) FindAll(ctx context.Context) ([]*entity.Subnet, error) {
 	var gormModels []model.Subnet
 
-	err := r.db.WithContext(ctx).Find(&gormModels).Error
+	err := conn(ctx, r.db).Find(&gormModels).Error
 	if err != nil {
 		return nil, domainErrors.NewInternalError("failed to find subnets", err)
 	}
@@ -136,7 +136,7 @@ func (r *subnetRepository) Update(ctx context.Context, subnet *entity.Subnet) er
 		"updated_at":  gormModel.UpdatedAt,
 	}
 
-	result := r.db.WithContext(ctx).Model(&model.Subnet{}).Where("id = ?", subnet.ID).Updates(updates)
+	result := conn(ctx, r.db).Model(&model.Subnet{}).Where("id = ?", subnet.ID).Updates(updates)
 
 	if result.Error != nil {
 		return domainErrors.NewInternalError("failed to update subnet", result.Error)
@@ -150,7 +150,7 @@ func (r *subnetRepository) Update(ctx context.Context, subnet *entity.Subnet) er
 }
 
 func (r *subnetRepository) Delete(ctx context.Context, id int) error {
-	result := r.db.WithContext(ctx).Delete(&model.Subnet{}, "id = ?", id)
+	result := conn(ctx, r.db).Delete(&model.Subnet{}, "id = ?", id)
 	if result.Error != nil {
 		return domainErrors.NewInternalError("failed to delete subnet", result.Error)
 	}
@@ -162,10 +162,21 @@ func (r *subnetRepository) Delete(ctx context.Context, id int) error {
 	return nil
 }
 
+func (r *subnetRepository) CountIPs(ctx context.Context, subnetID int) (int64, error) {
+	var count int64
+
+	err := conn(ctx, r.db).Model(&model.IP{}).Where("subnet_id = ?", subnetID).Count(&count).Error
+	if err != nil {
+		return 0, domainErrors.NewInternalError("failed to count ip addresses", err)
+	}
+
+	return count, nil
+}
+
 func (r *subnetRepository) ExistsByNetworkCIDR(ctx context.Context, networkID int, network string, cidr int) (bool, error) {
 	var count int64
 
-	if err := r.db.WithContext(ctx).Model(&model.Subnet{}).Where("network_id = ?  AND network = ? AND cidr = ?", networkID, network, cidr).Count(&count).Error; err != nil {
+	if err := conn(ctx, r.db).Model(&model.Subnet{}).Where("network_id = ?  AND network = ? AND cidr = ?", networkID, network, cidr).Count(&count).Error; err != nil {
 		return false, domainErrors.NewInternalError("failed to check subnet existence by network/cidr", err)
 	}
 
@@ -175,7 +186,7 @@ func (r *subnetRepository) ExistsByNetworkCIDR(ctx context.Context, networkID in
 func (r *subnetRepository) FindByNetworkBlockID(ctx context.Context, networkID int) ([]*entity.Subnet, error) {
 	var gormModels []model.Subnet
 
-	err := r.db.WithContext(ctx).Where("network_id = ?", networkID).Order("created_at DESC").Find(&gormModels).Error
+	err := conn(ctx, r.db).Where("network_id = ?", networkID).Order("created_at DESC").Find(&gormModels).Error
 	if err != nil {
 		return nil, domainErrors.NewInternalError("failed to find subnets by network block", err)
 	}

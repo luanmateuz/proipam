@@ -21,7 +21,6 @@ func TestGetOrganizationUseCase_Success(t *testing.T) {
 		Name:        "Test Organization",
 		Code:        "TEST-ORG",
 		Description: "An organization for test",
-		Active:      true,
 		CreatedAt:   time.Now().Add(-24 * time.Hour),
 		UpdatedAt:   time.Now(),
 	}
@@ -46,7 +45,6 @@ func TestGetOrganizationUseCase_Success(t *testing.T) {
 	require.Equal(t, expectedOrg.Code, output.Organization.Code)
 	require.Equal(t, expectedOrg.Description, output.Organization.Description)
 	require.Equal(t, expectedOrg.Contact, output.Organization.Contact)
-	require.Equal(t, expectedOrg.Active, output.Organization.Active)
 
 	mockOrgRepo.AssertExpectations(t)
 }

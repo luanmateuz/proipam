@@ -1,0 +1,42 @@
+# Example configuration
+# `proipam --config /path/to/proipam.yml`
+database:
+  # Env: PROIPAM_DATABASE_PATH
+  path: ./ipam.db
+
+log:
+  # Env: PROIPAM_LOG_LEVEL
+  # info, debug, warn or error
+  level: info
+  # Env: PROIPAM_LOG_FORMAT
+  # text or json
+  format: text
+  # Env: PROIPAM_LOG_OUTPUT
+  # stdout, stderr or path to file
+  output: stdout
+
+auth:
+  # Env: PROIPAM_AUTH_ENABLED
+  enabled: true
+  # Env: PROIPAM_AUTH_USERNAME
+  username: admin
+  # Env: PROIPAM_AUTH_PASSWORD
+  password: proipam
+  # Env: PROIPAM_AUTH_SESSION_TTL
+  session_ttl: 12h
+
+server:
+  # Env: PROIPAM_SERVER_PORT
+  port: 8080
+
+discovery:
+  # Env: PROIPAM_DISCOVERY_ENABLED
+  enabled: false
+  # Env: PROIPAM_DISCOVERY_TIMEOUT
+  timeout: 2s
+  # Env: PROIPAM_DISCOVERY_BATCH_SIZE
+  batch_size: 256
+  # Env: PROIPAM_DISCOVERY_MAX_ADDRESSES
+  max_addresses: 1024
+  # Env: PROIPAM_DISCOVERY_PRIVILEGED
+  privileged: false

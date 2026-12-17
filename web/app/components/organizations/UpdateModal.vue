@@ -2,6 +2,8 @@
 import * as z from 'zod'
 import type { FormError, FormSubmitEvent } from '@nuxt/ui'
 
+const api = useApi()
+
 const props = defineProps<{
   organization: {
     id: number
@@ -9,7 +11,6 @@ const props = defineProps<{
     code: string
     description: string
     contact: string
-    active: boolean
   }
 }>()
 
@@ -21,8 +22,14 @@ const schema = z.object({
 
   code: z
     .string()
+    .trim()
+    .toUpperCase()
     .min(2, 'Organization code must be at least 2 characters')
-    .max(10, 'Organization code must not exceed 10 characters'),
+    .max(10, 'Organization code must not exceed 10 characters')
+    .regex(
+      /^[A-Z0-9](?:[A-Z0-9-]*[A-Z0-9])?$/,
+      'Organization code must contain only letters, numbers, and hyphens'
+    ),
 
   description: z
     .string()
@@ -31,8 +38,6 @@ const schema = z.object({
   contact: z
     .string()
     .max(100, 'Organization contact must not exceed 100 characters'),
-
-  active: z.boolean()
 })
 
 type Schema = z.output<typeof schema>
@@ -41,8 +46,7 @@ const updateOrg = reactive<Schema>({
   name: props.organization.name,
   code: props.organization.code,
   description: props.organization.description || '',
-  contact: props.organization.contact || '',
-  active: props.organization.active
+  contact: props.organization.contact || ''
 })
 
 const isUpdateOrganizationModal = ref(false)
@@ -64,7 +68,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
   formErrors.value = []
 
   try {
-    await $fetch(`/app/v1/organizations/${props.organization.id}`, {
+    await api(`/api/v1/organizations/${props.organization.id}`, {
       method: 'PUT',
       body: event.data
     })
@@ -121,10 +125,6 @@ class="space-y-4"
 
         <UFormField label="Description" name="description" hint="Optional">
           <UTextarea v-model="updateOrg.description" class="w-full" />
-        </UFormField>
-
-        <UFormField label="Active" name="active">
-          <USwitch v-model="updateOrg.active" />
         </UFormField>
 
         <div class="flex justify-end gap-2">

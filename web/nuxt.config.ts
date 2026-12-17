@@ -3,8 +3,17 @@ export default defineNuxtConfig({
   modules: [
     '@nuxt/eslint',
     '@nuxt/ui',
-    '@vueuse/nuxt'
+    '@vueuse/nuxt',
+    'nuxt-echarts'
   ],
+
+  ssr: false,
+
+  echarts: {
+    renderer: 'canvas',
+    charts: ['BarChart', 'PieChart', 'LineChart'],
+    components: ['GridComponent', 'TooltipComponent', 'LegendComponent']
+  },
 
   compatibilityDate: '2026-10-06',
 
@@ -12,21 +21,17 @@ export default defineNuxtConfig({
     enabled: true
   },
 
-  ui: {
-    icons: ['heroicons']
-  },
-
   css: ['~/assets/css/main.css'],
 
-  routeRules: {
-    '/api/**': {
-      cors: true
+  icon: {
+    clientBundle: {
+      scan: true
     }
   },
 
   nitro: {
     devProxy: {
-      '/app': {
+      '/api': {
         target: 'http://localhost:8080/api',
         changeOrigin: true,
       }

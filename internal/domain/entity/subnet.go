@@ -9,15 +9,15 @@ import (
 )
 
 type Subnet struct {
-	ID          int
-	NetworkID   int // Network Block ID
-	Name        string
-	Network     string
-	CIDR        int
-	VlanID      *int
-	Description string
-	CreatedAt   time.Time
-	UpdatedAt   time.Time
+	ID          int       `json:"id"`
+	NetworkID   int       `json:"networkId"` // Network Block ID
+	Name        string    `json:"name"`
+	Network     string    `json:"network"`
+	CIDR        int       `json:"cidr"`
+	VlanID      *int      `json:"vlanId"`
+	Description string    `json:"description"`
+	CreatedAt   time.Time `json:"createdAt"`
+	UpdatedAt   time.Time `json:"updatedAt"`
 }
 
 func NewSubnet(networkID int, name, network string, cidr int, vlanID *int, description string) (*Subnet, error) {
@@ -41,23 +41,25 @@ func NewSubnet(networkID int, name, network string, cidr int, vlanID *int, descr
 	return subnet, nil
 }
 
-func (s *Subnet) Update(name, description string, vlanID *int) {
+func (s *Subnet) Update(name, description string, vlanID *int) error {
 	s.Name = strings.TrimSpace(name)
 	s.Description = strings.TrimSpace(description)
 	s.VlanID = vlanID
 	s.UpdatedAt = time.Now()
+
+	return s.Validate()
 }
 
 func (s *Subnet) Validate() error {
 	if s.NetworkID <= 0 {
-		return errors.NewValidationError("networkID", "subnet networkid is required")
+		return errors.NewValidationError("networkId", "subnet network block is required")
 	}
 
 	if err := iputil.ValidateIPv4(s.Network); err != nil {
 		return errors.NewValidationError("network", err.Error())
 	}
 
-	if err := iputil.ValidateCIRD(s.CIDR); err != nil {
+	if err := iputil.ValidateManagedCIDR(s.CIDR); err != nil {
 		return errors.NewValidationError("cidr", err.Error())
 	}
 
@@ -82,7 +84,7 @@ func (s *Subnet) Validate() error {
 
 	if s.VlanID != nil {
 		if *s.VlanID < 1 || *s.VlanID > 4094 {
-			return errors.NewValidationError("vlanid", "subnet vlanid must be between 1 and 4094")
+			return errors.NewValidationError("vlanId", "subnet vlan id must be between 1 and 4094")
 		}
 	}
 
@@ -95,7 +97,7 @@ func (s *Subnet) ValidateWithinNetworkBlock(networkBlock *Network) error {
 	}
 
 	if s.NetworkID != networkBlock.ID {
-		return errors.NewValidationError("networkid", "subnet does not belong to this network block")
+		return errors.NewValidationError("networkId", "subnet does not belong to this network block")
 	}
 
 	contains, err := iputil.IsSubnetWithinNetworkBlock(s.Network, s.CIDR, networkBlock.Network, networkBlock.CIDR)
@@ -105,6 +107,29 @@ func (s *Subnet) ValidateWithinNetworkBlock(networkBlock *Network) error {
 
 	if !contains {
 		return errors.NewCoreRuleError("subnet_containment", "subnet is not within the parent network block boundaries")
+	}
+
+	return nil
+}
+
+func (s *Subnet) ValidateNoOverlap(others []*Subnet) error {
+	for _, other := range others {
+		if other == nil {
+			continue
+		}
+
+		if other.ID != 0 && other.ID == s.ID {
+			continue
+		}
+
+		overlaps, err := iputil.RangesOverlap(s.Network, s.CIDR, other.Network, other.CIDR)
+		if err != nil {
+			return errors.NewValidationError("network", err.Error())
+		}
+
+		if overlaps {
+			return errors.NewCoreRuleError("subnet_overlap", "subnet "+s.GetCIDRNotation()+" overlaps the existing subnet "+other.GetCIDRNotation())
+		}
 	}
 
 	return nil
@@ -144,10 +169,13 @@ func (s *Subnet) ContainsIP(ip string) (bool, error) {
 }
 
 func (s *Subnet) IsReserved(ip string) bool {
-	networkAddr := s.GetNetworkAddress()
-	broadcastAddr := s.GetBroadcastAddress()
+	if iputil.ValidateIPv4(ip) != nil {
+		return false
+	}
 
-	return ip == networkAddr || ip == broadcastAddr
+	value := iputil.IPToUint32(ip)
+
+	return value == iputil.IPToUint32(s.GetNetworkAddress()) || value == iputil.IPToUint32(s.GetBroadcastAddress())
 }
 
 func (s *Subnet) CalculateUtilization(allocatedIPs int) float64 {

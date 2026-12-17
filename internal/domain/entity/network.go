@@ -9,14 +9,14 @@ import (
 )
 
 type Network struct {
-	ID             int
-	OrganizationID int
-	Network        string // Network Block
-	CIDR           int
-	Description    string
-	Tags           []string
-	CreatedAt      time.Time
-	UpdatedAt      time.Time
+	ID             int       `json:"id"`
+	OrganizationID int       `json:"organizationId"`
+	Network        string    `json:"network"` // Network Block
+	CIDR           int       `json:"cidr"`
+	Description    string    `json:"description"`
+	Tags           []string  `json:"tags"`
+	CreatedAt      time.Time `json:"createdAt"`
+	UpdatedAt      time.Time `json:"updatedAt"`
 }
 
 func NewNetwork(organizationID int, networkBlock string, cidr int, description string, tags []string) (*Network, error) {
@@ -37,23 +37,24 @@ func NewNetwork(organizationID int, networkBlock string, cidr int, description s
 	return network, nil
 }
 
-func (n *Network) Update(description string, tags []string) {
+func (n *Network) Update(description string, tags []string) error {
 	n.Description = strings.TrimSpace(description)
 	n.Tags = emptyTag(tags)
 	n.UpdatedAt = time.Now()
+
+	return n.Validate()
 }
 
 func (n *Network) Validate() error {
-	// TODO: add network validate
 	if n.OrganizationID <= 0 {
-		return errors.NewValidationError("organization_id", "organization id is required")
+		return errors.NewValidationError("organizationId", "organization is required")
 	}
 
 	if err := iputil.ValidateIPv4(n.Network); err != nil {
 		return errors.NewValidationError("network", err.Error())
 	}
 
-	if err := iputil.ValidateCIRD(n.CIDR); err != nil {
+	if err := iputil.ValidateManagedCIDR(n.CIDR); err != nil {
 		return errors.NewValidationError("cidr", err.Error())
 	}
 
@@ -62,11 +63,47 @@ func (n *Network) Validate() error {
 		return errors.NewValidationError("network", "network address does not match CIDR boundary, should be "+networkAddress)
 	}
 
+	if len(n.Description) > 256 {
+		return errors.NewValidationError("description", "network description must not exceed 256 characters")
+	}
+
+	if len(n.Tags) > 10 {
+		return errors.NewValidationError("tags", "network must not have more than 10 tags")
+	}
+
+	for _, tag := range n.Tags {
+		if len(tag) > 32 {
+			return errors.NewValidationError("tags", "network tag must not exceed 32 characters")
+		}
+	}
+
+	return nil
+}
+
+func (n *Network) ValidateNoOverlap(others []*Network) error {
+	for _, other := range others {
+		if other == nil {
+			continue
+		}
+
+		if other.ID != 0 && other.ID == n.ID {
+			continue
+		}
+
+		overlaps, err := iputil.RangesOverlap(n.Network, n.CIDR, other.Network, other.CIDR)
+		if err != nil {
+			return errors.NewValidationError("network", err.Error())
+		}
+
+		if overlaps {
+			return errors.NewCoreRuleError("network_overlap", "network block "+n.GetCIDRNotation()+" overlaps the existing block "+other.GetCIDRNotation())
+		}
+	}
 	return nil
 }
 
 func emptyTag(tags []string) []string {
-	var tagsFilter []string
+	tagsFilter := []string{}
 	for _, t := range tags {
 		t = strings.TrimSpace(t)
 		if t == "" {

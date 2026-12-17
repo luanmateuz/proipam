@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import * as z from 'zod'
 import type { FormError, FormSubmitEvent } from '@nuxt/ui'
-import type { Organization, OrganizationsResponse } from '~/types'
+import type { Organization } from '~/types'
+
+const api = useApi()
 
 const props = defineProps<{
   network: {
@@ -27,8 +29,8 @@ const schema = z.object({
   cidr: z
     .number()
     .int()
-    .min(1)
-    .max(32, 'Network CIDR must not exceed 32'),
+    .min(8, 'Network CIDR must be at least 8')
+    .max(30, 'Network CIDR must not exceed 30'),
 
   description: z
     .string()
@@ -99,19 +101,22 @@ function resetForm() {
   formErrors.value = []
 }
 
-onMounted(() => {
-  loadOrganizations()
-})
+async function loadOrganization() {
+  const organizationId = props.network.organizationId
 
-async function loadOrganizations() {
+  if (organizationId == null) {
+    organizations.value = []
+    return
+  }
+
   try {
-    const response = await $fetch<OrganizationsResponse>(
-      '/app/v1/organizations'
-    )
-
-    organizations.value = response.organizations || []
+    organizations.value = [
+      await api<Organization>(
+        `/api/v1/organizations/${organizationId}`
+      )
+    ]
   } catch (error) {
-    console.error('Failed to load organizations:', error)
+    handleApiError(error)
   }
 }
 
@@ -127,7 +132,7 @@ async function updateNetworkBlockSubmit(
   }
 
   try {
-    await $fetch(`/app/v1/networks/${props.network.id}`, {
+    await api(`/api/v1/networks/${props.network.id}`, {
       method: 'PUT',
       body: data
     })
@@ -168,6 +173,7 @@ watch(
 watch(isUpdateNetworkModal, (open) => {
   if (open) {
     resetForm()
+    loadOrganization()
   }
 })
 </script>
@@ -227,8 +233,8 @@ v-model.number="updateNetworkBlock.cidr"
 disabled
 class="w-full"
 type="number"
-min="1"
-max="32"
+min="8"
+max="30"
             placeholder="e.g., 16" />
         </UFormField>
 

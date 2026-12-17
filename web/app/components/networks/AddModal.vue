@@ -3,6 +3,9 @@ import * as z from 'zod'
 import type { FormError, FormSubmitEvent } from '@nuxt/ui'
 import type { Organization, OrganizationsResponse } from '~/types'
 
+const api = useApi()
+const { fetchAll } = useFetchAll()
+
 const schema = z.object({
   organizationId: z.unknown(),
   // .number()
@@ -14,8 +17,8 @@ const schema = z.object({
   cidr: z
     .number()
     .int()
-    .min(1)
-    .max(32, 'Network CIDR must not exceed 32'),
+    .min(8, 'Network CIDR must be at least 8')
+    .max(30, 'Network CIDR must not exceed 30'),
 
   description: z
     .string()
@@ -71,8 +74,10 @@ const emit = defineEmits<{
   created: []
 }>()
 
-onMounted(() => {
-  loadOrganizations()
+watch(isNewNetworkModal, (open) => {
+  if (open) {
+    loadOrganizations()
+  }
 })
 
 function resetForm() {
@@ -89,13 +94,12 @@ function resetForm() {
 
 async function loadOrganizations() {
   try {
-    const response = await $fetch<OrganizationsResponse>(
-      '/app/v1/organizations'
+    organizations.value = await fetchAll<OrganizationsResponse, Organization>(
+      '/api/v1/organizations',
+      response => response.organizations
     )
-
-    organizations.value = response.organizations || []
   } catch (error) {
-    console.error('Failed to load organizations:', error)
+    handleApiError(error)
   }
 }
 
@@ -105,7 +109,7 @@ async function createNetworkBlock(
   formErrors.value = []
 
   try {
-    await $fetch('/app/v1/networks', {
+    await api('/api/v1/networks', {
       method: 'POST',
       body: event.data
     })
@@ -166,9 +170,6 @@ searchable />
         <UFormField
 label="CIDR"
 name="cidr"
-type="number"
-minx="1"
-max="32"
 required
 :hint="newNetworkBlock.network && newNetworkBlock.cidr
           ? `${newNetworkBlock.network} / ${newNetworkBlock.cidr}`
@@ -178,8 +179,8 @@ required
 v-model.number="newNetworkBlock.cidr"
 class="w-full"
 type="number"
-min="1"
-max="32"
+min="8"
+max="30"
             placeholder="e.g., 16" />
         </UFormField>
 

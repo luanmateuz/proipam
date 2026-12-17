@@ -8,28 +8,35 @@ import (
 	"github.com/luanmateuz/proipam/pkg/errors"
 )
 
-var orgCodePattern = regexp.MustCompile(`^[A-Z0-9][A-Z0-9-]{1,18}[A-Z0-9]$`)
+const (
+	MinOrganizationCodeLength = 3
+	MaxOrganizationCodeLength = 10
+)
+
+var orgCodePattern = regexp.MustCompile(`^[A-Z0-9](?:[A-Z0-9-]*[A-Z0-9])?$`)
+
+func NormalizeOrganizationCode(code string) string {
+	return strings.ToUpper(strings.TrimSpace(code))
+}
 
 // Organization represents a top-level organizational unit that owns IP's network block.
 type Organization struct {
-	ID          int
-	Name        string
-	Code        string
-	Description string
-	Contact     string // Responsible
-	Active      bool
-	CreatedAt   time.Time
-	UpdatedAt   time.Time
+	ID          int       `json:"id"`
+	Name        string    `json:"name"`
+	Code        string    `json:"code"`
+	Description string    `json:"description"`
+	Contact     string    `json:"contact"` // Responsible
+	CreatedAt   time.Time `json:"createdAt"`
+	UpdatedAt   time.Time `json:"updatedAt"`
 }
 
 // NewOrganization creates a new organization.
 func NewOrganization(name, code, description, contact string) (*Organization, error) {
 	org := &Organization{
 		Name:        strings.TrimSpace(name),
-		Code:        strings.ToUpper(strings.TrimSpace(code)),
+		Code:        NormalizeOrganizationCode(code),
 		Description: strings.TrimSpace(description),
 		Contact:     strings.TrimSpace(contact),
-		Active:      true,
 		CreatedAt:   time.Now(),
 		UpdatedAt:   time.Now(),
 	}
@@ -44,7 +51,7 @@ func NewOrganization(name, code, description, contact string) (*Organization, er
 // Update updates the organization.
 func (o *Organization) Update(name, code, description, contact string) error {
 	o.Name = strings.TrimSpace(name)
-	o.Code = strings.ToUpper(strings.TrimSpace(code))
+	o.Code = NormalizeOrganizationCode(code)
 	o.Description = strings.TrimSpace(description)
 	o.Contact = strings.TrimSpace(contact)
 	o.UpdatedAt = time.Now()
@@ -71,8 +78,8 @@ func (o *Organization) Validate() error {
 	if o.Code == "" {
 		return errors.NewValidationError("code", "organization code is required")
 	}
-	if len(o.Code) < 2 || len(o.Code) > 10 {
-		return errors.NewValidationError("code", "organization code must be 2-10 characters")
+	if len(o.Code) < MinOrganizationCodeLength || len(o.Code) > MaxOrganizationCodeLength {
+		return errors.NewValidationError("code", "organization code must be 3-10 characters")
 	}
 	if !orgCodePattern.MatchString(o.Code) {
 		return errors.NewValidationError("code",
@@ -88,21 +95,4 @@ func (o *Organization) Validate() error {
 	}
 
 	return nil
-}
-
-// IsActive returns true if the organization is active.
-func (o *Organization) IsActive() bool {
-	return o.Active
-}
-
-// Active marks the organization as active.
-func (o *Organization) Activate() {
-	o.Active = true
-	o.UpdatedAt = time.Now()
-}
-
-// Dectivate marks the organization as inactive.
-func (o *Organization) Dectivate() {
-	o.Active = false
-	o.UpdatedAt = time.Now()
 }

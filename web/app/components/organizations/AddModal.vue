@@ -2,6 +2,8 @@
 import * as z from 'zod'
 import type { FormError, FormSubmitEvent } from '@nuxt/ui'
 
+const api = useApi()
+
 const schema = z.object({
   name: z
     .string()
@@ -10,8 +12,14 @@ const schema = z.object({
 
   code: z
     .string()
+    .trim()
+    .toUpperCase()
     .min(2, 'Organization code must be at least 2 characters')
-    .max(10, 'Organization code must not exceed 10 characters'),
+    .max(10, 'Organization code must not exceed 10 characters')
+    .regex(
+    /^[A-Z0-9](?:[A-Z0-9-]*[A-Z0-9])?$/,
+    'Organization code must contain only letters, numbers, and hyphens'
+    ),
 
   description: z
     .string()
@@ -61,7 +69,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
   formErrors.value = []
 
   try {
-    await $fetch('/app/v1/organizations', {
+    await api('/api/v1/organizations', {
       method: 'POST',
       body: event.data
     })

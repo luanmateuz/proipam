@@ -8,18 +8,14 @@ import (
 
 // IPToUnit32 converts an IPv4 address string to uint32.
 func IPToUint32(ip string) uint32 {
-	parsedIP := net.ParseIP(ip)
-	if parsedIP == nil {
+	addr, err := ParseIPv4(ip)
+	if err != nil {
 		return 0
 	}
 
-	// Convert to IPv4 (4 bytes)
-	ipv4 := parsedIP.To4()
-	if ipv4 == nil {
-		return 0
-	}
+	octets := addr.As4()
 
-	return binary.BigEndian.Uint32(ipv4)
+	return binary.BigEndian.Uint32(octets[:])
 }
 
 // Uint32ToIP converts a uint32 to an IPv4 address string.

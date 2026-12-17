@@ -5,6 +5,7 @@ import (
 
 	"github.com/luanmateuz/proipam/internal/domain/entity"
 	"github.com/luanmateuz/proipam/internal/ports"
+	"github.com/luanmateuz/proipam/internal/usecase/audit"
 	"github.com/luanmateuz/proipam/pkg/errors"
 )
 
@@ -21,31 +22,42 @@ type CreateOrganizationOutput struct {
 
 type CreateOrganizationUseCase struct {
 	orgRepository ports.OrganizationRepository
+	audit         *audit.Recorder
 }
 
-func NewCreateOrganizationUseCase(orgRepository ports.OrganizationRepository) *CreateOrganizationUseCase {
+func NewCreateOrganizationUseCase(orgRepository ports.OrganizationRepository, recorder *audit.Recorder) *CreateOrganizationUseCase {
 	return &CreateOrganizationUseCase{
 		orgRepository: orgRepository,
+		audit:         recorder,
 	}
 }
 
 func (uc *CreateOrganizationUseCase) Execute(ctx context.Context, input CreateOrganizationInput) (*CreateOrganizationOutput, error) {
-	exists, err := uc.orgRepository.ExistsByCode(ctx, input.Code, 0)
-	if err != nil {
-		return nil, err
-	}
-	if exists {
-		return nil, errors.NewConflictError("organization", "organization with this code already exists")
-	}
+	var org *entity.Organization
 
-	org, err := entity.NewOrganization(
-		input.Name, input.Code, input.Description, input.Contact,
-	)
-	if err != nil {
-		return nil, err
-	}
+	err := uc.audit.Run(ctx, func(ctx context.Context) (*entity.AuditEvent, error) {
+		exists, err := uc.orgRepository.ExistsByCode(ctx, entity.NormalizeOrganizationCode(input.Code), 0)
+		if err != nil {
+			return nil, err
+		}
+		if exists {
+			return nil, errors.NewConflictError("organization", "organization with this code already exists")
+		}
 
-	if err := uc.orgRepository.Create(ctx, org); err != nil {
+		org, err = entity.NewOrganization(
+			input.Name, input.Code, input.Description, input.Contact,
+		)
+		if err != nil {
+			return nil, err
+		}
+
+		if err := uc.orgRepository.Create(ctx, org); err != nil {
+			return nil, err
+		}
+
+		return audit.Created(entity.AuditOrganization, org.ID, org)
+	})
+	if err != nil {
 		return nil, err
 	}
 

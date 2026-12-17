@@ -1,10 +1,13 @@
 package entity
 
 import (
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/luanmateuz/proipam/pkg/errors"
 )
 
 func TestNewSubnet_Success(t *testing.T) {
@@ -78,7 +81,7 @@ func TestNewSubnet_InvalidNetworkID(t *testing.T) {
 
 			require.Error(t, err)
 			require.Nil(t, result)
-			require.Contains(t, err.Error(), "networkid is required")
+			require.Contains(t, err.Error(), "network block is required")
 		})
 	}
 }
@@ -114,6 +117,9 @@ func TestNewSubnet_InvalidCIDR(t *testing.T) {
 		{"Negative CIDR", -1},
 		{"CIDR too large", 33},
 		{"Zero CIDR", 0},
+		{"CIDR shoter than /8", 7},
+		{"/31 is not managed", 31},
+		{"/32 is not managed", 32},
 	}
 
 	for _, tc := range testCases {
@@ -216,7 +222,7 @@ func TestNewSubnet_InvalidVLAN(t *testing.T) {
 
 			require.Error(t, err)
 			require.Nil(t, result)
-			require.Contains(t, err.Error(), "vlanid must be between 1 and 4094")
+			require.Contains(t, err.Error(), "vlan id must be between 1 and 4094")
 		})
 	}
 }
@@ -257,7 +263,7 @@ func TestSubnet_Update(t *testing.T) {
 	newDescription := "Updated Description"
 	newVlanID := 200
 
-	subnet.Update(newName, newDescription, &newVlanID)
+	require.NoError(t, subnet.Update(newName, newDescription, &newVlanID))
 
 	require.Equal(t, newName, subnet.Name)
 	require.Equal(t, newDescription, subnet.Description)
@@ -266,25 +272,58 @@ func TestSubnet_Update(t *testing.T) {
 	require.True(t, subnet.UpdatedAt.After(originalUpdatedAt), "UpdatedAt should be updated")
 }
 
-func TestSubnet_Update_TrimWhitespace(t *testing.T) {
+func TestSubnet_UpdateTrimWhitespace(t *testing.T) {
 	subnet, _ := NewSubnet(1, "Original", "192.168.1.0", 24, nil, "Original")
 
 	vlanID := 100
-	subnet.Update("  New Name  ", "  New Description  ", &vlanID)
+	require.NoError(t, subnet.Update("  New Name  ", "  New Description  ", &vlanID))
 
 	require.Equal(t, "New Name", subnet.Name)
 	require.Equal(t, "New Description", subnet.Description)
 }
 
-func TestSubnet_Update_RemoveVLAN(t *testing.T) {
+func TestSubnet_UpdateRemoveVLAN(t *testing.T) {
 	vlanID := 100
 	subnet, _ := NewSubnet(1, "Test", "192.168.1.0", 24, &vlanID, "Test")
 
 	require.NotNil(t, subnet.VlanID)
 
-	subnet.Update("Test", "Test", nil)
+	require.NoError(t, subnet.Update("Test", "Test", nil))
 
 	require.Nil(t, subnet.VlanID)
+}
+
+func TestSubnet_UpdateRejectsInvalidValues(t *testing.T) {
+	vlanTooLow := 0
+	vlanTooHigh := 4095
+
+	testCases := []struct {
+		name        string
+		subnetName  string
+		description string
+		vlanID      *int
+		expectedErr string
+	}{
+		{"Empty name", "", "Test", nil, "name is required"},
+		{"Name too short", "A", "Test", nil, "at least 2 characters"},
+		{"Name too long", strings.Repeat("a", 65), "Test", nil, "must not exceed 64 characters"},
+		{"Description too long", "Test", strings.Repeat("d", 257), nil, "description must not exceed 256 characters"},
+		{"VLAN too low", "Test", "Test", &vlanTooLow, "vlan id must be between 1 and 4094"},
+		{"VLAN too high", "Test", "Test", &vlanTooHigh, "vlan id must be between 1 and 4094"},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			vlanID := 100
+			subnet, err := NewSubnet(1, "Valid Name", "192.168.1.0", 24, &vlanID, "Valid description")
+			require.NoError(t, err)
+
+			err = subnet.Update(tc.subnetName, tc.description, tc.vlanID)
+
+			require.Error(t, err)
+			require.Contains(t, err.Error(), tc.expectedErr)
+		})
+	}
 }
 
 func TestSubnet_GetCIDRNotation(t *testing.T) {
@@ -497,6 +536,8 @@ func TestSubnet_IsReserved(t *testing.T) {
 		{"First usable IP not reserved", "192.168.1.1", false},
 		{"Last usable IP not reserved", "192.168.1.254", false},
 		{"Middle IP not reserved", "192.168.1.100", false},
+		{"Invalid address is not reported as reserved", "not-an-ip", false},
+		{"Mapped form of the network address is not a valid IPv4", "::ffff:192.168.1.0", false},
 	}
 
 	for _, tc := range testCases {
@@ -545,6 +586,32 @@ func TestSubnet_ValidateWithinNetworkBlock_Success(t *testing.T) {
 
 	err = subnet.ValidateWithinNetworkBlock(networkBlock)
 	require.NoError(t, err)
+}
+
+func TestSubnet_ValidateWithinNetworkBlock_SameSizeAsBloc(t *testing.T) {
+	networkBlock, err := NewNetwork(1, "192.168.1.0", 24, "Home network", nil)
+	require.NoError(t, err)
+	networkBlock.ID = 1
+
+	subnet, err := NewSubnet(networkBlock.ID, "LAN", "192.168.1.0", 24, nil, "")
+	require.NoError(t, err)
+
+	require.NoError(t, subnet.ValidateWithinNetworkBlock(networkBlock))
+}
+
+func TestSubnet_ValidateWithinNetworkBlock_ShorterThanBlock(t *testing.T) {
+	networkBlock, err := NewNetwork(1, "192.168.1.0", 24, "Home network", nil)
+	require.NoError(t, err)
+	networkBlock.ID = 1
+
+	subnet, err := NewSubnet(networkBlock.ID, "Too large", "192.168.0.0", 23, nil, "")
+	require.NoError(t, err)
+
+	err = subnet.ValidateWithinNetworkBlock(networkBlock)
+
+	validationErr := &errors.ValidationError{}
+	require.ErrorAs(t, err, &validationErr)
+	require.Contains(t, err.Error(), "must not be shorter than network block CIDR /24")
 }
 
 func TestSubnet_ValidateWithinNetworkBlock_NilNetwork(t *testing.T) {
@@ -720,4 +787,78 @@ func TestSubnet_EdgeCases(t *testing.T) {
 		require.NoError(t, err)
 		require.Empty(t, subnet.Description)
 	})
+}
+
+func TestSubnet_ValidateNoOverlap(t *testing.T) {
+	// The block already holds 10.0.1.0/24.
+	existing := []*Subnet{
+		{ID: 7, NetworkID: 1, Name: "Existing", Network: "10.0.1.0", CIDR: 24},
+	}
+
+	testCases := []struct {
+		name      string
+		network   string
+		cidr      int
+		overlaps  bool
+		reasoning string
+	}{
+		{"identical range", "10.0.1.0", 24, true, "same block twice"},
+		{"contained in the existing one", "10.0.1.128", 25, true, "a /25 inside the /24"},
+		{"contains the existing one", "10.0.0.0", 23, true, "a /23 swallowing the /24"},
+		{"same address, longer prefix", "10.0.1.0", 25, true, "shares the lower half"},
+		{"adjacent below", "10.0.0.0", 24, false, "ends right before it starts"},
+		{"adjacent above", "10.0.2.0", 24, false, "starts right after it ends"},
+		{"far away", "10.0.9.0", 24, false, "no shared address"},
+		{"single address inside", "10.0.1.50", 32, true, "one address of the /24"},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			subnet := &Subnet{NetworkID: 1, Name: "New", Network: tc.network, CIDR: tc.cidr}
+
+			err := subnet.ValidateNoOverlap(existing)
+
+			if !tc.overlaps {
+				require.NoError(t, err, tc.reasoning)
+				return
+			}
+
+			require.Error(t, err, tc.reasoning)
+
+			coreRuleErr := &errors.CoreRuleError{}
+			require.ErrorAs(t, err, &coreRuleErr)
+			require.Equal(t, "subnet_overlap", coreRuleErr.Rule)
+			require.Contains(t, err.Error(), "10.0.1.0/24", "the message must name the existing subnet")
+		})
+	}
+}
+
+func TestSubnet_ValidateNoOverlap_EmptyAndNil(t *testing.T) {
+	subnet := &Subnet{NetworkID: 1, Name: "Only", Network: "10.0.1.0", CIDR: 24}
+
+	require.NoError(t, subnet.ValidateNoOverlap(nil))
+	require.NoError(t, subnet.ValidateNoOverlap([]*Subnet{}))
+	require.NoError(t, subnet.ValidateNoOverlap([]*Subnet{nil}))
+}
+
+func TestSubnet_ValidateNoOverlap_SkipsItself(t *testing.T) {
+	subnet := &Subnet{ID: 5, NetworkID: 1, Name: "Self", Network: "10.0.1.0", CIDR: 24}
+
+	// A persisted subnet always overlaps itself, which must not be reported.
+	require.NoError(t, subnet.ValidateNoOverlap([]*Subnet{subnet}))
+}
+
+func TestSubnet_ValidateNoOverlap_FindsOverlapBeyondTheFirstEntry(t *testing.T) {
+	existing := []*Subnet{
+		{ID: 1, NetworkID: 1, Name: "A", Network: "10.0.1.0", CIDR: 24},
+		{ID: 2, NetworkID: 1, Name: "B", Network: "10.0.2.0", CIDR: 24},
+		{ID: 3, NetworkID: 1, Name: "C", Network: "10.0.3.0", CIDR: 24},
+	}
+
+	subnet := &Subnet{NetworkID: 1, Name: "New", Network: "10.0.3.64", CIDR: 26}
+
+	err := subnet.ValidateNoOverlap(existing)
+
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "10.0.3.0/24")
 }

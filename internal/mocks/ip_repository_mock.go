@@ -8,6 +8,7 @@ import (
 	"context"
 
 	"github.com/luanmateuz/proipam/internal/domain/entity"
+	"github.com/luanmateuz/proipam/internal/ports"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -17,10 +18,19 @@ func NewIPRepositoryMock(t interface {
 	mock.TestingT
 	Cleanup(func())
 }) *IPRepositoryMock {
+	if helper, ok := t.(interface{ Helper() }); ok {
+		helper.Helper()
+	}
+
 	mock := &IPRepositoryMock{}
 	mock.Mock.Test(t)
 
-	t.Cleanup(func() { mock.AssertExpectations(t) })
+	t.Cleanup(func() {
+		if helper, ok := t.(interface{ Helper() }); ok {
+			helper.Helper()
+		}
+		mock.AssertExpectations(t)
+	})
 
 	return mock
 }
@@ -100,6 +110,74 @@ func (_c *IPRepositoryMock_CountByNetworkBlockID_Call) Return(n int64, err error
 }
 
 func (_c *IPRepositoryMock_CountByNetworkBlockID_Call) RunAndReturn(run func(ctx context.Context, networkID int) (int64, error)) *IPRepositoryMock_CountByNetworkBlockID_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// CountByStatusForSubnetIDs provides a mock function for the type IPRepositoryMock
+func (_mock *IPRepositoryMock) CountByStatusForSubnetIDs(ctx context.Context, subnetIDs []int) (map[int]ports.IPAllocationCounts, error) {
+	ret := _mock.Called(ctx, subnetIDs)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CountByStatusForSubnetIDs")
+	}
+
+	var r0 map[int]ports.IPAllocationCounts
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, []int) (map[int]ports.IPAllocationCounts, error)); ok {
+		return returnFunc(ctx, subnetIDs)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, []int) map[int]ports.IPAllocationCounts); ok {
+		r0 = returnFunc(ctx, subnetIDs)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(map[int]ports.IPAllocationCounts)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, []int) error); ok {
+		r1 = returnFunc(ctx, subnetIDs)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// IPRepositoryMock_CountByStatusForSubnetIDs_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CountByStatusForSubnetIDs'
+type IPRepositoryMock_CountByStatusForSubnetIDs_Call struct {
+	*mock.Call
+}
+
+// CountByStatusForSubnetIDs is a helper method to define mock.On call
+//   - ctx context.Context
+//   - subnetIDs []int
+func (_e *IPRepositoryMock_Expecter) CountByStatusForSubnetIDs(ctx any, subnetIDs any) *IPRepositoryMock_CountByStatusForSubnetIDs_Call {
+	return &IPRepositoryMock_CountByStatusForSubnetIDs_Call{Call: _e.mock.On("CountByStatusForSubnetIDs", ctx, subnetIDs)}
+}
+
+func (_c *IPRepositoryMock_CountByStatusForSubnetIDs_Call) Run(run func(ctx context.Context, subnetIDs []int)) *IPRepositoryMock_CountByStatusForSubnetIDs_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 []int
+		if args[1] != nil {
+			arg1 = args[1].([]int)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *IPRepositoryMock_CountByStatusForSubnetIDs_Call) Return(intToIPAllocationCounts map[int]ports.IPAllocationCounts, err error) *IPRepositoryMock_CountByStatusForSubnetIDs_Call {
+	_c.Call.Return(intToIPAllocationCounts, err)
+	return _c
+}
+
+func (_c *IPRepositoryMock_CountByStatusForSubnetIDs_Call) RunAndReturn(run func(ctx context.Context, subnetIDs []int) (map[int]ports.IPAllocationCounts, error)) *IPRepositoryMock_CountByStatusForSubnetIDs_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -370,6 +448,74 @@ func (_c *IPRepositoryMock_FindAll_Call) RunAndReturn(run func(ctx context.Conte
 	return _c
 }
 
+// FindByID provides a mock function for the type IPRepositoryMock
+func (_mock *IPRepositoryMock) FindByID(ctx context.Context, id int) (*entity.IP, error) {
+	ret := _mock.Called(ctx, id)
+
+	if len(ret) == 0 {
+		panic("no return value specified for FindByID")
+	}
+
+	var r0 *entity.IP
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int) (*entity.IP, error)); ok {
+		return returnFunc(ctx, id)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int) *entity.IP); ok {
+		r0 = returnFunc(ctx, id)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*entity.IP)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, int) error); ok {
+		r1 = returnFunc(ctx, id)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// IPRepositoryMock_FindByID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindByID'
+type IPRepositoryMock_FindByID_Call struct {
+	*mock.Call
+}
+
+// FindByID is a helper method to define mock.On call
+//   - ctx context.Context
+//   - id int
+func (_e *IPRepositoryMock_Expecter) FindByID(ctx any, id any) *IPRepositoryMock_FindByID_Call {
+	return &IPRepositoryMock_FindByID_Call{Call: _e.mock.On("FindByID", ctx, id)}
+}
+
+func (_c *IPRepositoryMock_FindByID_Call) Run(run func(ctx context.Context, id int)) *IPRepositoryMock_FindByID_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 int
+		if args[1] != nil {
+			arg1 = args[1].(int)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *IPRepositoryMock_FindByID_Call) Return(iP *entity.IP, err error) *IPRepositoryMock_FindByID_Call {
+	_c.Call.Return(iP, err)
+	return _c
+}
+
+func (_c *IPRepositoryMock_FindByID_Call) RunAndReturn(run func(ctx context.Context, id int) (*entity.IP, error)) *IPRepositoryMock_FindByID_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // FindBySubnetID provides a mock function for the type IPRepositoryMock
 func (_mock *IPRepositoryMock) FindBySubnetID(ctx context.Context, subnetID int, limit int, offset int) ([]*entity.IP, int64, error) {
 	ret := _mock.Called(ctx, subnetID, limit, offset)
@@ -452,6 +598,137 @@ func (_c *IPRepositoryMock_FindBySubnetID_Call) Return(iPs []*entity.IP, n int64
 }
 
 func (_c *IPRepositoryMock_FindBySubnetID_Call) RunAndReturn(run func(ctx context.Context, subnetID int, limit int, offset int) ([]*entity.IP, int64, error)) *IPRepositoryMock_FindBySubnetID_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// FindBySubnetIDAndIPAddresses provides a mock function for the type IPRepositoryMock
+func (_mock *IPRepositoryMock) FindBySubnetIDAndIPAddresses(ctx context.Context, subnetID int, ipAddresses []string) ([]*entity.IP, error) {
+	ret := _mock.Called(ctx, subnetID, ipAddresses)
+
+	if len(ret) == 0 {
+		panic("no return value specified for FindBySubnetIDAndIPAddresses")
+	}
+
+	var r0 []*entity.IP
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int, []string) ([]*entity.IP, error)); ok {
+		return returnFunc(ctx, subnetID, ipAddresses)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int, []string) []*entity.IP); ok {
+		r0 = returnFunc(ctx, subnetID, ipAddresses)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]*entity.IP)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, int, []string) error); ok {
+		r1 = returnFunc(ctx, subnetID, ipAddresses)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// IPRepositoryMock_FindBySubnetIDAndIPAddresses_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindBySubnetIDAndIPAddresses'
+type IPRepositoryMock_FindBySubnetIDAndIPAddresses_Call struct {
+	*mock.Call
+}
+
+// FindBySubnetIDAndIPAddresses is a helper method to define mock.On call
+//   - ctx context.Context
+//   - subnetID int
+//   - ipAddresses []string
+func (_e *IPRepositoryMock_Expecter) FindBySubnetIDAndIPAddresses(ctx any, subnetID any, ipAddresses any) *IPRepositoryMock_FindBySubnetIDAndIPAddresses_Call {
+	return &IPRepositoryMock_FindBySubnetIDAndIPAddresses_Call{Call: _e.mock.On("FindBySubnetIDAndIPAddresses", ctx, subnetID, ipAddresses)}
+}
+
+func (_c *IPRepositoryMock_FindBySubnetIDAndIPAddresses_Call) Run(run func(ctx context.Context, subnetID int, ipAddresses []string)) *IPRepositoryMock_FindBySubnetIDAndIPAddresses_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 int
+		if args[1] != nil {
+			arg1 = args[1].(int)
+		}
+		var arg2 []string
+		if args[2] != nil {
+			arg2 = args[2].([]string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *IPRepositoryMock_FindBySubnetIDAndIPAddresses_Call) Return(iPs []*entity.IP, err error) *IPRepositoryMock_FindBySubnetIDAndIPAddresses_Call {
+	_c.Call.Return(iPs, err)
+	return _c
+}
+
+func (_c *IPRepositoryMock_FindBySubnetIDAndIPAddresses_Call) RunAndReturn(run func(ctx context.Context, subnetID int, ipAddresses []string) ([]*entity.IP, error)) *IPRepositoryMock_FindBySubnetIDAndIPAddresses_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Update provides a mock function for the type IPRepositoryMock
+func (_mock *IPRepositoryMock) Update(ctx context.Context, ip *entity.IP) error {
+	ret := _mock.Called(ctx, ip)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Update")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *entity.IP) error); ok {
+		r0 = returnFunc(ctx, ip)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// IPRepositoryMock_Update_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Update'
+type IPRepositoryMock_Update_Call struct {
+	*mock.Call
+}
+
+// Update is a helper method to define mock.On call
+//   - ctx context.Context
+//   - ip *entity.IP
+func (_e *IPRepositoryMock_Expecter) Update(ctx any, ip any) *IPRepositoryMock_Update_Call {
+	return &IPRepositoryMock_Update_Call{Call: _e.mock.On("Update", ctx, ip)}
+}
+
+func (_c *IPRepositoryMock_Update_Call) Run(run func(ctx context.Context, ip *entity.IP)) *IPRepositoryMock_Update_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *entity.IP
+		if args[1] != nil {
+			arg1 = args[1].(*entity.IP)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *IPRepositoryMock_Update_Call) Return(err error) *IPRepositoryMock_Update_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *IPRepositoryMock_Update_Call) RunAndReturn(run func(ctx context.Context, ip *entity.IP) error) *IPRepositoryMock_Update_Call {
 	_c.Call.Return(run)
 	return _c
 }

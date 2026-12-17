@@ -367,5 +367,85 @@ func TestListNetworkUseCase_SecondPage(t *testing.T) {
 	require.Equal(t, 4, output.Networks[1].Network.ID)
 
 	mockNetworkRepo.AssertExpectations(t)
+	mockSubnetRepo.AssertExpectations(t)
+	mockIPRepo.AssertExpectations(t)
+}
+
+func TestListNetworkUseCase_CountSubnetsError(t *testing.T) {
+	mockNetworkRepo := mocks.NewNetworkRepositoryMock(t)
+	mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
+	mockIPRepo := mocks.NewIPRepositoryMock(t)
+	calculator := service.NewIPCalculator()
+	ctx := context.Background()
+
+	dbError := errors.NewInternalError("failed to count subnets", nil)
+
+	mockNetworkRepo.EXPECT().FindAll(ctx, 10, 0).Return([]*entity.Network{newExistingNetwork()}, int64(1), nil).Once()
+	mockNetworkRepo.EXPECT().CountSubnets(ctx, 1).Return(int64(0), dbError).Once()
+
+	useCase := NewListNetworkUseCase(mockNetworkRepo, mockSubnetRepo, mockIPRepo, calculator)
+
+	output, err := useCase.Execute(ctx, ListNetworkInput{Page: 1, Limit: 10})
+
+	require.Error(t, err)
+	require.Nil(t, output)
+	require.Equal(t, dbError, err)
+
+	mockNetworkRepo.AssertExpectations(t)
+	mockSubnetRepo.AssertExpectations(t)
+	mockIPRepo.AssertExpectations(t)
+}
+
+func TestListNetworkUseCase_CountAllocationsError(t *testing.T) {
+	mockNetworkRepo := mocks.NewNetworkRepositoryMock(t)
+	mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
+	mockIPRepo := mocks.NewIPRepositoryMock(t)
+	calculator := service.NewIPCalculator()
+	ctx := context.Background()
+
+	dbError := errors.NewInternalError("failed to count allocations", nil)
+
+	mockNetworkRepo.EXPECT().FindAll(ctx, 10, 0).Return([]*entity.Network{newExistingNetwork()}, int64(1), nil).Once()
+	mockNetworkRepo.EXPECT().CountSubnets(ctx, 1).Return(int64(1), nil).Once()
+	mockIPRepo.EXPECT().CountByNetworkBlockID(ctx, 1).Return(int64(0), dbError).Once()
+
+	useCase := NewListNetworkUseCase(mockNetworkRepo, mockSubnetRepo, mockIPRepo, calculator)
+
+	output, err := useCase.Execute(ctx, ListNetworkInput{Page: 1, Limit: 10})
+
+	require.Error(t, err)
+	require.Nil(t, output)
+	require.Equal(t, dbError, err)
+
+	mockNetworkRepo.AssertExpectations(t)
+	mockSubnetRepo.AssertExpectations(t)
+	mockIPRepo.AssertExpectations(t)
+}
+
+func TestListNetworkUseCase_AllocatedAboveUsableHasNoAvailableIPs(t *testing.T) {
+	mockNetworkRepo := mocks.NewNetworkRepositoryMock(t)
+	mockSubnetRepo := mocks.NewSubnetRepositoryMock(t)
+	mockIPRepo := mocks.NewIPRepositoryMock(t)
+	calculator := service.NewIPCalculator()
+	ctx := context.Background()
+
+	small := &entity.Network{ID: 9, OrganizationID: 1, Network: "192.168.0.0", CIDR: 30}
+
+	mockNetworkRepo.EXPECT().FindAll(ctx, 10, 0).Return([]*entity.Network{small}, int64(1), nil).Once()
+	mockNetworkRepo.EXPECT().CountSubnets(ctx, 9).Return(int64(0), nil).Once()
+	mockIPRepo.EXPECT().CountByNetworkBlockID(ctx, 9).Return(int64(5), nil).Once()
+
+	useCase := NewListNetworkUseCase(mockNetworkRepo, mockSubnetRepo, mockIPRepo, calculator)
+
+	output, err := useCase.Execute(ctx, ListNetworkInput{Page: 1, Limit: 10})
+
+	require.NoError(t, err)
+	require.Len(t, output.Networks, 1)
+	require.Equal(t, uint32(small.GetUsableIPs()), output.Networks[0].UsableIPs)
+	require.Equal(t, uint32(5), output.Networks[0].AllocatedIPs)
+	require.Equal(t, uint32(0), output.Networks[0].AvailableIPs)
+
+	mockNetworkRepo.AssertExpectations(t)
+	mockSubnetRepo.AssertExpectations(t)
 	mockIPRepo.AssertExpectations(t)
 }
