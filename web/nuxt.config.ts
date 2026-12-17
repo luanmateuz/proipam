@@ -8,7 +8,7 @@ export default defineNuxtConfig({
   ],
 
   ssr: false,
-  
+
   echarts: {
     renderer: 'canvas',
     charts: ['BarChart', 'PieChart', 'LineChart'],
@@ -22,6 +22,12 @@ export default defineNuxtConfig({
   },
 
   css: ['~/assets/css/main.css'],
+
+  icon: {
+    clientBundle: {
+      scan: true
+    }
+  },
 
   nitro: {
     devProxy: {
